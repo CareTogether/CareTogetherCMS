@@ -1,7 +1,9 @@
 import { atom, useSetAtom, useStore } from 'jotai';
+import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { useEffect, useRef } from 'react';
 import { api } from '../Api/Api';
 import { useAccountInfo } from '../Authentication/Auth';
+import { ACTIONABLE_DASHBOARD_FEATURE_FLAG } from '../featureFlags';
 import { RecentRecordKey, type RecentRecordType } from '../GeneratedClient';
 import {
   selectedLocationContextState,
@@ -18,11 +20,15 @@ export function useRecordVisit(type: RecentRecordType, id?: string) {
   const lastVisit = useRef<string | null>(null);
   const refresh = useSetAtom(recentRecordsRevisionAtom);
   const store = useStore();
+  // Visits only feed the dashboard's Recently accessed list, so nothing is
+  // stored while the actionable dashboard is off.
+  const enabled =
+    useFeatureFlagEnabled(ACTIONABLE_DASHBOARD_FEATURE_FLAG) === true;
 
   useEffect(() => {
     const scope = { organizationId, locationId };
     const visit = nextRecordVisit(lastVisit.current, scope, userId, type, id);
-    if (!visit || !id) return;
+    if (!enabled || !visit || !id) return;
     lastVisit.current = visit;
 
     void api.recentRecords
@@ -34,5 +40,5 @@ export function useRecordVisit(type: RecentRecordType, id?: string) {
         }
       })
       .catch(() => undefined);
-  }, [id, locationId, organizationId, refresh, store, type, userId]);
+  }, [enabled, id, locationId, organizationId, refresh, store, type, userId]);
 }
