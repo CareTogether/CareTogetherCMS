@@ -9,15 +9,20 @@ import {
   MenuItem,
   MenuList,
   Toolbar,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   AddCircle as AddCircleIcon,
   CloudUpload as CloudUploadIcon,
+  Add,
+  ArrowDropDown,
   MoreVert as MoreVertIcon,
   Print as PrintIcon,
 } from '@mui/icons-material';
 import type { MouseEvent, ReactNode } from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { RecordHeader } from '../Generic/RecordHeader';
 import {
   personFullName,
   type PrintableFamilyMember,
@@ -37,6 +42,7 @@ type FamilyScreenActionsMenuV2Props = {
   hasFamilyActions: boolean;
   hasMoreMenuActions: boolean;
   header: ReactNode;
+  title: ReactNode;
   isDesktop: boolean;
   menuAnchor: Element | null;
   onAddAdult: () => void;
@@ -67,7 +73,8 @@ export function FamilyScreenActionsMenuV2({
   hasFamilyActions,
   hasMoreMenuActions,
   header,
-  isDesktop,
+  title,
+  isDesktop: isTabletOrDesktop,
   menuAnchor,
   onAddAdult,
   onAddChild,
@@ -88,11 +95,206 @@ export function FamilyScreenActionsMenuV2({
   showToggleTestFamilyAction,
   toggleTestFamilyLabel,
 }: FamilyScreenActionsMenuV2Props) {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
+  const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null);
   const pendingDrawerAction = useRef<(() => void) | null>(null);
 
   function closeMenuBeforeOpening(action: () => void) {
     pendingDrawerAction.current = action;
     onCloseMenu();
+  }
+
+  function openPendingDrawer() {
+    const action = pendingDrawerAction.current;
+    pendingDrawerAction.current = null;
+    action?.();
+  }
+
+  const moreMenu = (
+    <Menu
+      id="family-more-menu"
+      anchorEl={menuAnchor}
+      keepMounted
+      open={Boolean(menuAnchor)}
+      onClose={onCloseMenu}
+      slotProps={{
+        backdrop: {
+          invisible: false,
+          sx: {
+            backgroundColor: {
+              xs: 'rgba(0, 0, 0, 0.5)',
+              lg: 'transparent',
+            },
+          },
+        },
+        paper: {
+          sx: (theme) => ({
+            [theme.breakpoints.down('lg')]: {
+              '& .MuiMenuItem-root': { minHeight: 48 },
+            },
+          }),
+        },
+        transition: {
+          onExited: openPendingDrawer,
+        },
+      }}
+    >
+      <MenuList dense={isTabletOrDesktop}>
+        {!isTabletOrDesktop && canEditFamilyInfo && (
+          <MenuItem onClick={() => closeMenuBeforeOpening(onAddAdult)}>
+            <ListItemIcon>
+              <AddCircleIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText className="ph-unmask" primary="Add adult" />
+          </MenuItem>
+        )}
+        {!isTabletOrDesktop && canEditFamilyInfo && (
+          <MenuItem onClick={() => closeMenuBeforeOpening(onAddChild)}>
+            <ListItemIcon>
+              <AddCircleIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText className="ph-unmask" primary="Add child" />
+          </MenuItem>
+        )}
+        {!isTabletOrDesktop && canEditFamilyInfo && hasMoreMenuActions && (
+          <Divider />
+        )}
+        {roleRemovalActions.map((action) => (
+          <MenuItem key={action.key} onClick={action.onClick}>
+            <ListItemText primary={action.label} />
+          </MenuItem>
+        ))}
+        {roleResetActions.map((action) => (
+          <MenuItem key={action.key} onClick={action.onClick}>
+            <ListItemText primary={action.label} />
+          </MenuItem>
+        ))}
+
+        <MenuItem onClick={onPrintNotes}>
+          <ListItemText primary="Print notes" />
+        </MenuItem>
+
+        {familyMemberPrintInformationEnabled &&
+          printableFamilyMembers.map((member) => (
+            <MenuItem
+              key={`${member.kind}:${member.person.id}`}
+              onClick={() => onPrintFamilyMemberInformation(member)}
+            >
+              <ListItemIcon>
+                <PrintIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText
+                primary={
+                  <>
+                    <span className="ph-unmask">Print </span>
+                    {personFullName(member.person)}
+                    <span className="ph-unmask"> information</span>
+                  </>
+                }
+              />
+            </MenuItem>
+          ))}
+
+        {showCompleteOtherAction && (
+          <MenuItem onClick={onCompleteOther}>
+            <ListItemText primary="Complete other..." />
+          </MenuItem>
+        )}
+
+        {showToggleTestFamilyAction && (
+          <MenuItem onClick={onToggleTestFamily}>
+            <ListItemText
+              className="ph-unmask"
+              primary={toggleTestFamilyLabel}
+            />
+          </MenuItem>
+        )}
+
+        {showDeleteFamilyAction && (
+          <MenuItem onClick={onDeleteFamily}>
+            <ListItemText className="ph-unmask" primary="Delete family" />
+          </MenuItem>
+        )}
+      </MenuList>
+    </Menu>
+  );
+
+  if (!isDesktop) {
+    const addActions = [
+      { label: 'Add adult', onSelect: onAddAdult },
+      { label: 'Add child', onSelect: onAddChild },
+    ];
+
+    return (
+      <>
+        <RecordHeader
+          title={title}
+          titleVariant="h4"
+          actions={{
+            canAddNotes,
+            canUploadDocuments,
+            onAddNote,
+            onUploadDocuments,
+            extra: canEditFamilyInfo && (
+              <>
+                <Button
+                  className="ph-unmask"
+                  variant="outlined"
+                  size="small"
+                  startIcon={<Add />}
+                  endIcon={<ArrowDropDown />}
+                  aria-label="Add family member"
+                  aria-controls={addMenuAnchor ? 'family-add-menu' : undefined}
+                  aria-haspopup="menu"
+                  aria-expanded={Boolean(addMenuAnchor)}
+                  onClick={(event) => setAddMenuAnchor(event.currentTarget)}
+                  sx={{ textTransform: 'none' }}
+                >
+                  Add
+                </Button>
+                <Menu
+                  id="family-add-menu"
+                  anchorEl={addMenuAnchor}
+                  open={Boolean(addMenuAnchor)}
+                  onClose={() => setAddMenuAnchor(null)}
+                  slotProps={{
+                    transition: { onExited: openPendingDrawer },
+                  }}
+                >
+                  {addActions.map(({ label, onSelect }) => (
+                    <MenuItem
+                      key={label}
+                      className="ph-unmask"
+                      onClick={() => {
+                        pendingDrawerAction.current = onSelect;
+                        setAddMenuAnchor(null);
+                      }}
+                    >
+                      {label}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
+            ),
+          }}
+          menu={
+            (isTabletOrDesktop ? hasMoreMenuActions : hasFamilyActions)
+              ? {
+                  'aria-label': 'family actions',
+                  'aria-controls': menuAnchor ? 'family-more-menu' : undefined,
+                  'aria-expanded': Boolean(menuAnchor),
+                  onClick: onOpenMenu,
+                }
+              : undefined
+          }
+        />
+        <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
+          {header}
+        </Box>
+        {moreMenu}
+      </>
+    );
   }
 
   return (
@@ -120,27 +322,6 @@ export function FamilyScreenActionsMenuV2({
           }}
         >
           {header}
-          {!isDesktop && hasFamilyActions && (
-            <IconButton
-              aria-label="family actions"
-              aria-controls={menuAnchor ? 'family-more-menu' : undefined}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(menuAnchor)}
-              onClick={onOpenMenu}
-              size="small"
-              sx={{
-                border: 1,
-                borderColor: 'primary.main',
-                borderRadius: 1,
-                color: 'primary.main',
-                flex: '0 0 auto',
-                width: 44,
-                height: 44,
-              }}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          )}
         </Box>
       </Box>
       <Box
@@ -153,7 +334,7 @@ export function FamilyScreenActionsMenuV2({
           gap: 1,
         }}
       >
-        {isDesktop && canUploadDocuments && (
+        {canUploadDocuments && (
           <Button
             className="ph-unmask"
             onClick={onUploadDocuments}
@@ -165,7 +346,7 @@ export function FamilyScreenActionsMenuV2({
             Upload
           </Button>
         )}
-        {isDesktop && canEditFamilyInfo && (
+        {canEditFamilyInfo && (
           <Button
             className="ph-unmask"
             onClick={onAddAdult}
@@ -176,7 +357,7 @@ export function FamilyScreenActionsMenuV2({
             Adult
           </Button>
         )}
-        {isDesktop && canEditFamilyInfo && (
+        {canEditFamilyInfo && (
           <Button
             className="ph-unmask"
             onClick={onAddChild}
@@ -187,7 +368,7 @@ export function FamilyScreenActionsMenuV2({
             Child
           </Button>
         )}
-        {isDesktop && canAddNotes && (
+        {canAddNotes && (
           <Button
             className="ph-unmask"
             onClick={onAddNote}
@@ -199,7 +380,7 @@ export function FamilyScreenActionsMenuV2({
             Note
           </Button>
         )}
-        {isDesktop && hasMoreMenuActions && (
+        {hasMoreMenuActions && (
           <IconButton
             aria-label="family actions"
             aria-controls={menuAnchor ? 'family-more-menu' : undefined}
@@ -212,114 +393,7 @@ export function FamilyScreenActionsMenuV2({
           </IconButton>
         )}
       </Box>
-      <Menu
-        id="family-more-menu"
-        anchorEl={menuAnchor}
-        keepMounted
-        open={Boolean(menuAnchor)}
-        onClose={onCloseMenu}
-        slotProps={{
-          backdrop: {
-            invisible: false,
-            sx: {
-              backgroundColor: {
-                xs: 'rgba(0, 0, 0, 0.5)',
-                lg: 'transparent',
-              },
-            },
-          },
-          paper: {
-            sx: (theme) => ({
-              [theme.breakpoints.down('lg')]: {
-                '& .MuiMenuItem-root': { minHeight: 48 },
-              },
-            }),
-          },
-          transition: {
-            onExited: () => {
-              const action = pendingDrawerAction.current;
-              pendingDrawerAction.current = null;
-              action?.();
-            },
-          },
-        }}
-      >
-        <MenuList dense={isDesktop}>
-          {!isDesktop && canEditFamilyInfo && (
-            <MenuItem onClick={() => closeMenuBeforeOpening(onAddAdult)}>
-              <ListItemIcon>
-                <AddCircleIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText className="ph-unmask" primary="Adult" />
-            </MenuItem>
-          )}
-          {!isDesktop && canEditFamilyInfo && (
-            <MenuItem onClick={() => closeMenuBeforeOpening(onAddChild)}>
-              <ListItemIcon>
-                <AddCircleIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText className="ph-unmask" primary="Child" />
-            </MenuItem>
-          )}
-          {!isDesktop && canEditFamilyInfo && hasMoreMenuActions && <Divider />}
-          {roleRemovalActions.map((action) => (
-            <MenuItem key={action.key} onClick={action.onClick}>
-              <ListItemText primary={action.label} />
-            </MenuItem>
-          ))}
-          {roleResetActions.map((action) => (
-            <MenuItem key={action.key} onClick={action.onClick}>
-              <ListItemText primary={action.label} />
-            </MenuItem>
-          ))}
-
-          <MenuItem onClick={onPrintNotes}>
-            <ListItemText primary="Print notes" />
-          </MenuItem>
-
-          {familyMemberPrintInformationEnabled &&
-            printableFamilyMembers.map((member) => (
-              <MenuItem
-                key={`${member.kind}:${member.person.id}`}
-                onClick={() => onPrintFamilyMemberInformation(member)}
-              >
-                <ListItemIcon>
-                  <PrintIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={
-                    <>
-                      <span className="ph-unmask">Print </span>
-                      {personFullName(member.person)}
-                      <span className="ph-unmask"> information</span>
-                    </>
-                  }
-                />
-              </MenuItem>
-            ))}
-
-          {showCompleteOtherAction && (
-            <MenuItem onClick={onCompleteOther}>
-              <ListItemText primary="Complete other..." />
-            </MenuItem>
-          )}
-
-          {showToggleTestFamilyAction && (
-            <MenuItem onClick={onToggleTestFamily}>
-              <ListItemText
-                className="ph-unmask"
-                primary={toggleTestFamilyLabel}
-              />
-            </MenuItem>
-          )}
-
-          {showDeleteFamilyAction && (
-            <MenuItem onClick={onDeleteFamily}>
-              <ListItemText className="ph-unmask" primary="Delete family" />
-            </MenuItem>
-          )}
-        </MenuList>
-      </Menu>
+      {moreMenu}
     </Toolbar>
   );
 }

@@ -68,7 +68,7 @@ import {
 } from './FamilyMemberPrintData';
 import { FamilyMemberPrintDocument } from './FamilyMemberPrintDocument';
 import { FamilyScreenActionsMenuV2 } from './FamilyScreenActionsMenuV2';
-import { FamilyQuickActionsV2 } from './FamilyQuickActionsV2';
+import { familyLastName } from './FamilyUtils';
 import { FamilyPrimaryHeaderInfoV2 } from './FamilyPrimaryHeaderInfoV2';
 import { FamilyCaseWorkspaceHeaderV2 } from './FamilyCaseWorkspaceHeaderV2';
 import { FamilyCaseHistoryTabV2 } from './FamilyCaseHistoryTabV2';
@@ -768,6 +768,11 @@ export function FamilyScreenV2() {
         }
         hasFamilyActions={familyActionsMenu.hasFamilyActions}
         hasMoreMenuActions={familyActionsMenu.hasMoreMenuActions}
+        title={
+          <>
+            {familyLastName(family)} <span className="ph-unmask">Family</span>
+          </>
+        }
         header={
           <FamilyPrimaryHeaderInfoV2
             family={family}
@@ -1036,12 +1041,6 @@ export function FamilyScreenV2() {
           </Grid>
         )}
       </Grid>
-      <FamilyQuickActionsV2
-        canAddNotes={familyActionsMenu.canAddNotes}
-        canUploadDocuments={familyActionsMenu.canUploadDocuments}
-        onAddNote={openAddNoteDialog}
-        onUploadDocuments={openUploadDocumentDialog}
-      />
     </Container>
   );
 }

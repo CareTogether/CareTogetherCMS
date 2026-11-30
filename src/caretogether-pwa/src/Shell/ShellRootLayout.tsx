@@ -5,6 +5,10 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import {
+  recordActionBottomClearance,
+  recordActionSideNavBottomClearance,
+} from '../Generic/recordActionLayout';
 import { ShellBottomNavigation } from './ShellBottomNavigation';
 import { ShellAppBar } from './ShellAppBar';
 import { ShellSideNavigation } from './ShellSideNavigation';
@@ -76,6 +80,13 @@ function ShellRootLayout({ children }: React.PropsWithChildren) {
             paddingBottom: {
               xs: `${MOBILE_BOTTOM_SAFE_AREA}px`,
               md: `${DESKTOP_BOTTOM_SAFE_AREA}px`,
+            },
+            '&:has([data-record-action-dock])': {
+              paddingBottom: {
+                xs: recordActionBottomClearance,
+                sm: `max(var(--shell-bottom-clearance), ${recordActionBottomClearance})`,
+                md: `max(var(--shell-bottom-clearance), ${recordActionSideNavBottomClearance})`,
+              },
             },
             backgroundColor: '#fff',
           }}

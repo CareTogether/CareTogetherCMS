@@ -75,6 +75,8 @@ export function ShellBottomNavigation() {
         left: 0,
         right: 0,
         zIndex: theme.zIndex.appBar,
+        pb: 'env(safe-area-inset-bottom)',
+        bgcolor: 'primary.dark',
       }}
     >
       <BottomNavigation

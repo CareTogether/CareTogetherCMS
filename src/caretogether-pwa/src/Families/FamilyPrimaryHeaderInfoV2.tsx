@@ -1,5 +1,13 @@
 import { TestFamilyBadge } from './TestFamilyBadge';
-import { Box, Chip, IconButton, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  Chip,
+  IconButton,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import {
   Check as CheckIcon,
   ContentCopy as ContentCopyIcon,
@@ -76,6 +84,8 @@ export function FamilyPrimaryHeaderInfoV2({
   primaryPhoneNumber,
   onCopied,
 }: FamilyPrimaryHeaderInfoV2Props) {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const familyTypeChip = family.partneringFamilyInfo ? (
     <Chip icon={<HandshakeIcon />} label="Client" />
   ) : family.volunteerFamilyInfo ? (
@@ -94,12 +104,14 @@ export function FamilyPrimaryHeaderInfoV2({
           mb: 0.5,
         }}
       >
-        <Typography variant="h4">
-          {familyLastName(family)}{' '}
-          <Box component="span" className="ph-unmask">
-            Family
-          </Box>
-        </Typography>
+        {isDesktop && (
+          <Typography variant="h4">
+            {familyLastName(family)}{' '}
+            <Box component="span" className="ph-unmask">
+              Family
+            </Box>
+          </Typography>
+        )}
         <TestFamilyBadge family={family} />
         {familyTypeChip}
       </Box>

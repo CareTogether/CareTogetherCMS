@@ -24,6 +24,7 @@ type FunctionAssignmentsSectionProps = {
   assignments: AssignedIndividualVolunteer[];
   policies: FunctionAssignmentPolicy[];
   canEdit: boolean;
+  stackHeader?: boolean;
   onAssign: (personId: string, assignmentRole: string) => Promise<void>;
   onUnassign: (personId: string, assignmentRole: string) => Promise<void>;
 };
@@ -174,6 +175,7 @@ export function FunctionAssignmentsSection({
   assignments,
   policies,
   canEdit,
+  stackHeader = false,
   onAssign,
   onUnassign,
 }: FunctionAssignmentsSectionProps) {
@@ -196,9 +198,14 @@ export function FunctionAssignmentsSection({
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
+        direction={stackHeader ? 'column' : { xs: 'column', sm: 'row' }}
         spacing={2}
-        sx={{ alignItems: { xs: 'stretch', sm: 'center' }, mb: 1 }}
+        sx={{
+          alignItems: stackHeader
+            ? 'flex-start'
+            : { xs: 'stretch', sm: 'center' },
+          mb: 1,
+        }}
       >
         <Typography variant="h3">{title}</Typography>
         {canEdit && (
