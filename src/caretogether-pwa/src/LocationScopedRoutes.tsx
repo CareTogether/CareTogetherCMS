@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { Navigate, useLocation, useRoutes } from 'react-router-dom';
 import { Calendar } from './Calendar/Calendar';
-import { Dashboard } from './Dashboard/Dashboard';
+import { DashboardRoute } from './Dashboard/DashboardRoute';
 import { InboxScreen } from './Inbox/InboxScreen';
 import { FamilyScreenRoute } from './Families/FamilyScreenRoute';
 import { clientsRoutes } from './V1Cases/ClientsScreenRoute';
@@ -38,7 +38,7 @@ function CommunitiesToOrganizationsRedirect() {
 }
 
 export const locationScopedRoutes = [
-  { index: true, element: <Dashboard />, locationSwitch: 'same-path' },
+  { index: true, element: <DashboardRoute />, locationSwitch: 'same-path' },
   { path: 'calendar', element: <Calendar />, locationSwitch: 'same-path' },
   { path: 'inbox', element: <InboxScreen />, locationSwitch: 'same-path' },
   { path: 'inbox/*', element: <InboxScreen />, locationSwitch: 'dashboard' },

@@ -9,13 +9,13 @@ import {
 import { useScreenTitle } from '../Shell/ShellScreenTitle';
 import { CalendarScheduler } from './CalendarScheduler';
 
-function Calendar() {
+function Calendar({ title = 'Calendar' }: { title?: string }) {
   const isV2 =
     useFeatureFlagEnabled(FAMILY_SCREEN_V2_EARLY_ACCESS_FEATURE_FLAG) === true;
   const organizationConfiguration = useOrganizationConfiguration();
   const locationConfiguration = useLocationConfiguration();
 
-  useScreenTitle('Calendar');
+  useScreenTitle(title);
 
   return (
     <Container disableGutters maxWidth={false} sx={{ minWidth: 0 }}>
@@ -27,7 +27,7 @@ function Calendar() {
             component="h1"
             sx={{ mt: { xs: 1, sm: 2 }, mb: { xs: 1, sm: 2 }, flexShrink: 0 }}
           >
-            Calendar
+            {title}
           </Typography>
         )}
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
