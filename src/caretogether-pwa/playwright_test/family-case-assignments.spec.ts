@@ -731,16 +731,26 @@ test.describe('UIV2 case function assignments @pr', () => {
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole('button', { name: 'Keep editing' }).click();
     await expect(confirmation).toBeHidden();
-    await page
-      .locator('.MuiDrawer-root')
-      .filter({
-        has: page.getByRole('heading', {
-          name: 'Edit Case Manager',
-          exact: true,
-        }),
-      })
-      .locator('.MuiBackdrop-root')
-      .click({ position: { x: 8, y: 8 }, timeout: 5_000 });
+    const drawer = page.locator('.MuiDrawer-root').filter({
+      has: page.getByRole('heading', {
+        name: 'Edit Case Manager',
+        exact: true,
+      }),
+    });
+    const backdrop = drawer.locator('.MuiBackdrop-root');
+    const paperBox = await drawer.locator('.MuiDrawer-paper').boundingBox();
+    const backdropBox = await backdrop.boundingBox();
+    if (!paperBox || !backdropBox)
+      throw new Error('The assignment drawer or backdrop is not visible');
+    const exposedWidth = paperBox.x - backdropBox.x;
+    expect(exposedWidth).toBeGreaterThan(0);
+    await backdrop.click({
+      position: {
+        x: exposedWidth / 2,
+        y: paperBox.y + paperBox.height / 2 - backdropBox.y,
+      },
+      timeout: 5_000,
+    });
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole('button', { name: 'Keep editing' }).click();
     await expect(confirmation).toBeHidden();

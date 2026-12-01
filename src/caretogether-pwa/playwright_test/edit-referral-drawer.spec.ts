@@ -128,8 +128,6 @@ async function prepareReferral(
     await route.fulfill({ json: [record] });
   });
 
-  await page.goto(`${ATLANTIS_ROUTE}referrals`);
-
   return {
     commands,
     referral: record.referral.referral,
@@ -366,7 +364,9 @@ test.describe('edit referral drawer @pr', () => {
       await expect(items.nth(1)).toBeFocused();
       if (width < 1200) {
         for (const item of await items.all()) {
-          expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+          await expect
+            .poll(async () => (await item.boundingBox())?.height ?? 0)
+            .toBeGreaterThanOrEqual(48);
         }
       }
       await page.keyboard.press('Escape');

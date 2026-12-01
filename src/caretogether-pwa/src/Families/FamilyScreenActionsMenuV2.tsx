@@ -7,7 +7,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  MenuList,
   Toolbar,
   useMediaQuery,
   useTheme,
@@ -21,7 +20,7 @@ import {
   Print as PrintIcon,
 } from '@mui/icons-material';
 import type { MouseEvent, ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RecordHeader } from '../Generic/RecordHeader';
 import {
   personFullName,
@@ -99,6 +98,24 @@ export function FamilyScreenActionsMenuV2({
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null);
   const pendingDrawerAction = useRef<(() => void) | null>(null);
+  const restoreMenuFocus = useRef<Document | null>(null);
+
+  useLayoutEffect(() => {
+    if (menuAnchor && !menuAnchor.isConnected) {
+      restoreMenuFocus.current = menuAnchor.ownerDocument;
+      onCloseMenu();
+    }
+  });
+
+  useEffect(() => {
+    if (menuAnchor || !restoreMenuFocus.current) return;
+
+    const ownerDocument = restoreMenuFocus.current;
+    restoreMenuFocus.current = null;
+    ownerDocument
+      .querySelector<HTMLElement>('button[aria-controls="family-more-menu"]')
+      ?.focus();
+  }, [menuAnchor]);
 
   function closeMenuBeforeOpening(action: () => void) {
     pendingDrawerAction.current = action;
@@ -128,6 +145,7 @@ export function FamilyScreenActionsMenuV2({
             },
           },
         },
+        list: { dense: isTabletOrDesktop, 'aria-label': 'family actions' },
         paper: {
           sx: (theme) => ({
             [theme.breakpoints.down('lg')]: {
@@ -140,262 +158,264 @@ export function FamilyScreenActionsMenuV2({
         },
       }}
     >
-      <MenuList dense={isTabletOrDesktop}>
-        {!isTabletOrDesktop && canEditFamilyInfo && (
-          <MenuItem onClick={() => closeMenuBeforeOpening(onAddAdult)}>
-            <ListItemIcon>
-              <AddCircleIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText className="ph-unmask" primary="Add adult" />
-          </MenuItem>
-        )}
-        {!isTabletOrDesktop && canEditFamilyInfo && (
-          <MenuItem onClick={() => closeMenuBeforeOpening(onAddChild)}>
-            <ListItemIcon>
-              <AddCircleIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText className="ph-unmask" primary="Add child" />
-          </MenuItem>
-        )}
-        {!isTabletOrDesktop && canEditFamilyInfo && hasMoreMenuActions && (
-          <Divider />
-        )}
-        {roleRemovalActions.map((action) => (
-          <MenuItem key={action.key} onClick={action.onClick}>
-            <ListItemText primary={action.label} />
-          </MenuItem>
-        ))}
-        {roleResetActions.map((action) => (
-          <MenuItem key={action.key} onClick={action.onClick}>
-            <ListItemText primary={action.label} />
-          </MenuItem>
-        ))}
-
-        <MenuItem onClick={onPrintNotes}>
-          <ListItemText primary="Print notes" />
+      {!isTabletOrDesktop && canEditFamilyInfo && (
+        <MenuItem onClick={() => closeMenuBeforeOpening(onAddAdult)}>
+          <ListItemIcon>
+            <AddCircleIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText className="ph-unmask" primary="Add adult" />
         </MenuItem>
+      )}
+      {!isTabletOrDesktop && canEditFamilyInfo && (
+        <MenuItem onClick={() => closeMenuBeforeOpening(onAddChild)}>
+          <ListItemIcon>
+            <AddCircleIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText className="ph-unmask" primary="Add child" />
+        </MenuItem>
+      )}
+      {!isTabletOrDesktop && canEditFamilyInfo && hasMoreMenuActions && (
+        <Divider component="li" />
+      )}
+      {roleRemovalActions.map((action) => (
+        <MenuItem key={action.key} onClick={action.onClick}>
+          <ListItemText primary={action.label} />
+        </MenuItem>
+      ))}
+      {roleResetActions.map((action) => (
+        <MenuItem key={action.key} onClick={action.onClick}>
+          <ListItemText primary={action.label} />
+        </MenuItem>
+      ))}
 
-        {familyMemberPrintInformationEnabled &&
-          printableFamilyMembers.map((member) => (
-            <MenuItem
-              key={`${member.kind}:${member.person.id}`}
-              onClick={() => onPrintFamilyMemberInformation(member)}
-            >
-              <ListItemIcon>
-                <PrintIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText
-                primary={
-                  <>
-                    <span className="ph-unmask">Print </span>
-                    {personFullName(member.person)}
-                    <span className="ph-unmask"> information</span>
-                  </>
-                }
-              />
-            </MenuItem>
-          ))}
+      <MenuItem onClick={onPrintNotes}>
+        <ListItemText primary="Print notes" />
+      </MenuItem>
 
-        {showCompleteOtherAction && (
-          <MenuItem onClick={onCompleteOther}>
-            <ListItemText primary="Complete other..." />
-          </MenuItem>
-        )}
-
-        {showToggleTestFamilyAction && (
-          <MenuItem onClick={onToggleTestFamily}>
+      {familyMemberPrintInformationEnabled &&
+        printableFamilyMembers.map((member) => (
+          <MenuItem
+            key={`${member.kind}:${member.person.id}`}
+            onClick={() => onPrintFamilyMemberInformation(member)}
+          >
+            <ListItemIcon>
+              <PrintIcon fontSize="small" />
+            </ListItemIcon>
             <ListItemText
-              className="ph-unmask"
-              primary={toggleTestFamilyLabel}
+              primary={
+                <>
+                  <span className="ph-unmask">Print </span>
+                  {personFullName(member.person)}
+                  <span className="ph-unmask"> information</span>
+                </>
+              }
             />
           </MenuItem>
-        )}
+        ))}
 
-        {showDeleteFamilyAction && (
-          <MenuItem onClick={onDeleteFamily}>
-            <ListItemText className="ph-unmask" primary="Delete family" />
-          </MenuItem>
-        )}
-      </MenuList>
+      {showCompleteOtherAction && (
+        <MenuItem onClick={onCompleteOther}>
+          <ListItemText primary="Complete other..." />
+        </MenuItem>
+      )}
+
+      {showToggleTestFamilyAction && (
+        <MenuItem onClick={onToggleTestFamily}>
+          <ListItemText className="ph-unmask" primary={toggleTestFamilyLabel} />
+        </MenuItem>
+      )}
+
+      {showDeleteFamilyAction && (
+        <MenuItem onClick={onDeleteFamily}>
+          <ListItemText className="ph-unmask" primary="Delete family" />
+        </MenuItem>
+      )}
     </Menu>
   );
 
-  if (!isDesktop) {
-    const addActions = [
-      { label: 'Add adult', onSelect: onAddAdult },
-      { label: 'Add child', onSelect: onAddChild },
-    ];
+  function renderHeader() {
+    if (!isDesktop) {
+      const addActions = [
+        { label: 'Add adult', onSelect: onAddAdult },
+        { label: 'Add child', onSelect: onAddChild },
+      ];
+
+      return (
+        <>
+          <RecordHeader
+            title={title}
+            titleVariant="h4"
+            actions={{
+              canAddNotes,
+              canUploadDocuments,
+              onAddNote,
+              onUploadDocuments,
+              extra: canEditFamilyInfo && (
+                <>
+                  <Button
+                    className="ph-unmask"
+                    variant="outlined"
+                    size="small"
+                    startIcon={<Add />}
+                    endIcon={<ArrowDropDown />}
+                    aria-label="Add family member"
+                    aria-controls={addMenuAnchor ? 'family-add-menu' : undefined}
+                    aria-haspopup="menu"
+                    aria-expanded={Boolean(addMenuAnchor)}
+                    onClick={(event) => setAddMenuAnchor(event.currentTarget)}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    Add
+                  </Button>
+                  <Menu
+                    id="family-add-menu"
+                    anchorEl={addMenuAnchor}
+                    open={Boolean(addMenuAnchor)}
+                    onClose={() => setAddMenuAnchor(null)}
+                    slotProps={{
+                      transition: { onExited: openPendingDrawer },
+                    }}
+                  >
+                    {addActions.map(({ label, onSelect }) => (
+                      <MenuItem
+                        key={label}
+                        className="ph-unmask"
+                        onClick={() => {
+                          pendingDrawerAction.current = onSelect;
+                          setAddMenuAnchor(null);
+                        }}
+                      >
+                        {label}
+                      </MenuItem>
+                    ))}
+                  </Menu>
+                </>
+              ),
+            }}
+            menu={
+              (isTabletOrDesktop ? hasMoreMenuActions : hasFamilyActions)
+                ? {
+                    'aria-label': 'family actions',
+                    'aria-controls': 'family-more-menu',
+                    'aria-expanded': Boolean(menuAnchor),
+                    onClick: onOpenMenu,
+                  }
+                : undefined
+            }
+          />
+          {header && (
+            <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
+              {header}
+            </Box>
+          )}
+        </>
+      );
+    }
 
     return (
-      <>
-        <RecordHeader
-          title={title}
-          titleVariant="h4"
-          actions={{
-            canAddNotes,
-            canUploadDocuments,
-            onAddNote,
-            onUploadDocuments,
-            extra: canEditFamilyInfo && (
-              <>
-                <Button
-                  className="ph-unmask"
-                  variant="outlined"
-                  size="small"
-                  startIcon={<Add />}
-                  endIcon={<ArrowDropDown />}
-                  aria-label="Add family member"
-                  aria-controls={addMenuAnchor ? 'family-add-menu' : undefined}
-                  aria-haspopup="menu"
-                  aria-expanded={Boolean(addMenuAnchor)}
-                  onClick={(event) => setAddMenuAnchor(event.currentTarget)}
-                  sx={{ textTransform: 'none' }}
-                >
-                  Add
-                </Button>
-                <Menu
-                  id="family-add-menu"
-                  anchorEl={addMenuAnchor}
-                  open={Boolean(addMenuAnchor)}
-                  onClose={() => setAddMenuAnchor(null)}
-                  slotProps={{
-                    transition: { onExited: openPendingDrawer },
-                  }}
-                >
-                  {addActions.map(({ label, onSelect }) => (
-                    <MenuItem
-                      key={label}
-                      className="ph-unmask"
-                      onClick={() => {
-                        pendingDrawerAction.current = onSelect;
-                        setAddMenuAnchor(null);
-                      }}
-                    >
-                      {label}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </>
-            ),
-          }}
-          menu={
-            (isTabletOrDesktop ? hasMoreMenuActions : hasFamilyActions)
-              ? {
-                  'aria-label': 'family actions',
-                  'aria-controls': menuAnchor ? 'family-more-menu' : undefined,
-                  'aria-expanded': Boolean(menuAnchor),
-                  onClick: onOpenMenu,
-                }
-              : undefined
-          }
-        />
-        {header && (
-          <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
+      <Toolbar
+        variant="dense"
+        disableGutters={true}
+        sx={{
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 2,
+          py: 1,
+        }}
+      >
+        <Box
+          data-tour="family-screen-header"
+          sx={{ flex: '1 1 320px', minWidth: 0 }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: 1,
+            }}
+          >
             {header}
           </Box>
-        )}
-        {moreMenu}
-      </>
+        </Box>
+        <Box
+          data-tour="family-screen-actions"
+          sx={{
+            display: 'flex',
+            flex: '0 1 auto',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            gap: 1,
+          }}
+        >
+          {canUploadDocuments && (
+            <Button
+              className="ph-unmask"
+              onClick={onUploadDocuments}
+              variant="contained"
+              size="small"
+              startIcon={<CloudUploadIcon />}
+              sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
+            >
+              Upload
+            </Button>
+          )}
+          {canEditFamilyInfo && (
+            <Button
+              className="ph-unmask"
+              onClick={onAddAdult}
+              variant="contained"
+              size="small"
+              startIcon={<AddCircleIcon />}
+            >
+              Adult
+            </Button>
+          )}
+          {canEditFamilyInfo && (
+            <Button
+              className="ph-unmask"
+              onClick={onAddChild}
+              variant="contained"
+              size="small"
+              startIcon={<AddCircleIcon />}
+            >
+              Child
+            </Button>
+          )}
+          {canAddNotes && (
+            <Button
+              className="ph-unmask"
+              onClick={onAddNote}
+              variant="contained"
+              size="small"
+              startIcon={<AddCircleIcon />}
+              sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
+            >
+              Note
+            </Button>
+          )}
+          {hasMoreMenuActions && (
+            <IconButton
+              aria-label="family actions"
+              aria-controls="family-more-menu"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(menuAnchor)}
+              onClick={onOpenMenu}
+              size="small"
+            >
+              <MoreVertIcon />
+            </IconButton>
+          )}
+        </Box>
+      </Toolbar>
     );
   }
 
   return (
-    <Toolbar
-      variant="dense"
-      disableGutters={true}
-      sx={{
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 2,
-        py: 1,
-      }}
-    >
-      <Box
-        data-tour="family-screen-header"
-        sx={{ flex: '1 1 320px', minWidth: 0 }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 1,
-          }}
-        >
-          {header}
-        </Box>
-      </Box>
-      <Box
-        data-tour="family-screen-actions"
-        sx={{
-          display: 'flex',
-          flex: '0 1 auto',
-          flexWrap: 'wrap',
-          justifyContent: 'flex-end',
-          gap: 1,
-        }}
-      >
-        {canUploadDocuments && (
-          <Button
-            className="ph-unmask"
-            onClick={onUploadDocuments}
-            variant="contained"
-            size="small"
-            startIcon={<CloudUploadIcon />}
-            sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
-          >
-            Upload
-          </Button>
-        )}
-        {canEditFamilyInfo && (
-          <Button
-            className="ph-unmask"
-            onClick={onAddAdult}
-            variant="contained"
-            size="small"
-            startIcon={<AddCircleIcon />}
-          >
-            Adult
-          </Button>
-        )}
-        {canEditFamilyInfo && (
-          <Button
-            className="ph-unmask"
-            onClick={onAddChild}
-            variant="contained"
-            size="small"
-            startIcon={<AddCircleIcon />}
-          >
-            Child
-          </Button>
-        )}
-        {canAddNotes && (
-          <Button
-            className="ph-unmask"
-            onClick={onAddNote}
-            variant="contained"
-            size="small"
-            startIcon={<AddCircleIcon />}
-            sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
-          >
-            Note
-          </Button>
-        )}
-        {hasMoreMenuActions && (
-          <IconButton
-            aria-label="family actions"
-            aria-controls={menuAnchor ? 'family-more-menu' : undefined}
-            aria-haspopup="menu"
-            aria-expanded={Boolean(menuAnchor)}
-            onClick={onOpenMenu}
-            size="small"
-          >
-            <MoreVertIcon />
-          </IconButton>
-        )}
-      </Box>
+    <>
+      {renderHeader()}
       {moreMenu}
-    </Toolbar>
+    </>
   );
 }

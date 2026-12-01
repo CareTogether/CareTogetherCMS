@@ -808,26 +808,37 @@ test.describe('family quick actions @pr', () => {
         name: 'Add note',
         exact: true,
       });
+      await expect(note).toBeVisible();
+      const notePoint = await note.evaluate((button) => {
+        const bounds = button.getBoundingClientRect();
+        return {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+        };
+      });
       await note.focus();
       await note.press('Enter');
-      await expect(
-        page.getByRole('heading', { name: 'Add New Note', exact: true })
-      ).toBeVisible();
-      expect(
-        await page.evaluate(() => {
-          const dock = document.querySelector(
-            '[role="toolbar"][aria-label="Record actions"]'
-          )!;
-          const bounds = dock.querySelector('button')!.getBoundingClientRect();
-          return dock.contains(
-            document.elementFromPoint(
-              bounds.x + bounds.width / 2,
-              bounds.y + bounds.height / 2
-            )
-          );
-        })
-      ).toBe(false);
-      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      const noteHeading = page.getByRole('heading', {
+        name: 'Add New Note',
+        exact: true,
+      });
+      const noteDrawer = page
+        .locator('.MuiDrawer-root')
+        .filter({ has: noteHeading });
+      await expect(noteHeading).toBeVisible();
+      await expect
+        .poll(() =>
+          noteDrawer.evaluate(
+            (drawer, point) =>
+              drawer.contains(document.elementFromPoint(point.x, point.y)),
+            notePoint
+          )
+        )
+        .toBe(true);
+      await noteDrawer
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .click();
+      await expect(noteDrawer).toBeHidden();
       await expect(note).toBeFocused();
       const upload = toolbar.getByRole('button', {
         name: 'Upload',
@@ -835,13 +846,18 @@ test.describe('family quick actions @pr', () => {
       });
       await upload.focus();
       await upload.press('Space');
-      await expect(
-        page.getByRole('heading', {
-          name: 'Upload Family Documents',
-          exact: true,
-        })
-      ).toBeVisible();
-      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      const uploadHeading = page.getByRole('heading', {
+        name: 'Upload Family Documents',
+        exact: true,
+      });
+      const uploadDrawer = page
+        .locator('.MuiDrawer-root')
+        .filter({ has: uploadHeading });
+      await expect(uploadHeading).toBeVisible();
+      await uploadDrawer
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .click();
+      await expect(uploadDrawer).toBeHidden();
       await expect(upload).toBeFocused();
     });
   }
@@ -946,15 +962,39 @@ test.describe('responsive family actions @pr', () => {
       );
       const items = menu.getByRole('menuitem');
       await page.keyboard.press('ArrowDown');
-      const focusedItem = menu.locator('[role="menuitem"]:focus');
-      await expect(focusedItem).toHaveCount(1);
-      const firstFocusedText = await focusedItem.textContent();
+      const activeItem = () =>
+        menu.evaluate((element) => {
+          const focused = document.activeElement;
+          if (!focused || !element.contains(focused)) return null;
+          const activeId = focused.getAttribute('aria-activedescendant');
+          const item = activeId
+            ? document.getElementById(activeId)
+            : focused.closest('[role="menuitem"]');
+          return item?.matches('[role="menuitem"]') && element.contains(item)
+            ? (item.textContent?.trim() ?? null)
+            : null;
+        });
+      await expect
+        .poll(activeItem, {
+          message: 'ArrowDown must activate a Family menu item',
+        })
+        .not.toBeNull();
+      const firstItem = await activeItem();
       await page.keyboard.press('ArrowDown');
-      await expect(focusedItem).toHaveCount(1);
-      await expect(focusedItem).not.toHaveText(firstFocusedText!);
+      await expect
+        .poll(
+          async () => {
+            const item = await activeItem();
+            return item !== null && item !== firstItem;
+          },
+          { message: 'ArrowDown must move to a different Family menu item' }
+        )
+        .toBe(true);
       if (width < 1200) {
         for (const item of await items.all()) {
-          expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+          await expect
+            .poll(async () => (await item.boundingBox())?.height ?? 0)
+            .toBeGreaterThanOrEqual(48);
         }
       }
       await page.keyboard.press('Escape');
