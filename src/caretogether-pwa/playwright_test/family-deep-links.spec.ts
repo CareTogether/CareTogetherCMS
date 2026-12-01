@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { ignoreModuleLevelDirectives } from './support/harnessBuild';
 import { ATLANTIS_ROUTE } from './support/constants';
 import {
+  RECORD_ACTION_DOCK_HEIGHT,
+  RECORD_HEADER_CONTROL_SIZE,
+} from '../src/Generic/recordActionLayout';
+import {
   FamilyRecordsAggregate,
   Note,
   NoteStatus,
@@ -112,13 +116,15 @@ documentsTest.describe(
             import {theme} from '../src/theme';
             import {CombinedFamilyInfo,Permission,V1Referral} from '../src/GeneratedClient';
             import {FamilyDocumentsSectionV2} from '../src/Families/FamilyDocumentsSectionV2';
-            import {FamilyQuickActionsV2} from '../src/Families/FamilyQuickActionsV2';
+            import {RecordHeader} from '../src/Generic/RecordHeader';
+            import {SHELL_APP_BAR_HEIGHT} from '../src/Shell/shellLayoutConstants';
             const root=createRoot(document.getElementById('root'));
             let options={};
             window.documentTest={calls:[],scope:{organizationId:'org',locationId:'location'},pending:[],deferred:false,failPreview:false,failDownload:false};
             const doc=(id,name,day=1)=>({uploadedDocumentId:id,uploadedFileName:name,timestampUtc:'2026-01-0'+day+'T00:00:00Z',userId:'uploader'});
             function Screen({options}) {
               const desktop=useMediaQuery(theme.breakpoints.up('md'));
+              const desktopActions=useMediaQuery(theme.breakpoints.up('lg'));
               const offset=desktop?(options.expanded===false?48:190):0, nav=desktop?0:56, clearance=desktop?90:146;
               const documents=options.empty?[]:[doc('image','duplicate.png',4),doc('pdf','x'.repeat(100)+'.pdf',3),doc('word','report.docx',2),doc(undefined,'Missing id.pdf'),{uploadedDocumentId:'unknown'}];
               if(options.many&&!options.empty) for(let i=0;i<25;i++)documents.push(doc('extra-'+i,'extra-'+i+'.txt'));
@@ -126,9 +132,9 @@ documentsTest.describe(
               const referrals=options.referrals===false||options.empty?[]:[V1Referral.fromJS({referralId:'referral',title:'Intake',uploadedDocuments:[doc('ref-image','duplicate.png',5)]})];
               const permissions=p=>p===Permission.ReadFamilyDocuments?options.read!==false:p===Permission.DeleteFamilyDocuments?options.delete!==false:true;
               return <Box sx={{'--shell-content-inline-offset':offset+'px','--shell-bottom-navigation-height':nav+'px','--shell-bottom-clearance':clearance+'px'}}>
-                <Box sx={{ml:offset+'px'}}><Container maxWidth={false} sx={{px:{xs:2,sm:3},pb:clearance+'px'}}>
+                <Box sx={{ml:offset+'px'}}><Container maxWidth={false} sx={{px:{xs:2,sm:3},pb:clearance+'px',mt:SHELL_APP_BAR_HEIGHT}}>
+                  {!desktopActions&&<RecordHeader title="Family" titleVariant="h4" actions={{canAddNotes:true,canUploadDocuments:true,onAddNote:()=>{},onUploadDocuments:()=>{}}}/>}
                   <FamilyDocumentsSectionV2 family={family} referrals={referrals} permissions={permissions} organizationId="org" locationId={window.documentTest.scope.locationId} uploaderLabel={id=>id?'Uploader Person':undefined}/>
-                  <FamilyQuickActionsV2 canAddNotes canUploadDocuments onAddNote={()=>{}} onUploadDocuments={()=>{}}/>
                 </Container></Box>
                 {!desktop&&<Box aria-label="Fixture navigation" sx={{position:'fixed',bottom:0,left:0,right:0,height:56}}/>}
               </Box>;
@@ -213,9 +219,9 @@ documentsTest.describe(
           scrollTo(0, document.documentElement.scrollHeight)
         );
         const last = (await list.getByRole('button').last().boundingBox())!;
-        const dock = (await page
-          .getByRole('toolbar', { name: 'Family quick actions' })
-          .boundingBox())!;
+        const toolbar = page.getByRole('toolbar', { name: 'Record actions' });
+        await expect(toolbar).toBeInViewport();
+        const dock = (await toolbar.boundingBox())!;
         expect(last.y + last.height).toBeLessThanOrEqual(dock.y);
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth)
@@ -656,12 +662,41 @@ test.describe('family quick actions @pr', () => {
   for (const width of [320, 390, 600, 768, 899, 900, 1024, 1199, 1200, 1440]) {
     test(`persistent quick actions at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      if (width >= 600 && width < 1200) {
+        await page.route('**/Records', async (route) => {
+          const response = await route.fetch();
+          const records = (await response.json()).map(
+            RecordsAggregate.fromJS
+          ) as RecordsAggregate[];
+          const target = records.find(
+            (record) =>
+              record instanceof FamilyRecordsAggregate &&
+              record.family?.family?.id === SKYWALKER_FAMILY_ID
+          );
+          if (!(target instanceof FamilyRecordsAggregate) || !target.family)
+            throw new Error('Missing Family fixture');
+          target.family.notes = [
+            ...(target.family.notes ?? []),
+            Note.fromJS({
+              id: '8a322da8-0012-471d-b327-a07e89935031',
+              contents: Array.from(
+                { length: 40 },
+                (_, index) => 'Family case history line ' + (index + 1)
+              ).join('\n'),
+              isPinned: true,
+              status: NoteStatus.Approved,
+              createdTimestampUtc: '2026-01-15T10:00:00Z',
+            }),
+          ];
+          await route.fulfill({ response, json: records });
+        });
+      }
       await page.goto(familyRoute(SKYWALKER_FAMILY_ID));
       await expect(
         page.getByRole('button', { name: 'family actions', exact: true })
       ).toBeVisible();
       const toolbar = page.getByRole('toolbar', {
-        name: 'Family quick actions',
+        name: 'Record actions',
         exact: true,
       });
       if (width >= 1200) {
@@ -674,123 +709,103 @@ test.describe('family quick actions @pr', () => {
         ).toHaveCount(1);
         return;
       }
-      await expect(
-        toolbar.getByRole('button', { name: 'Add Note', exact: true })
-      ).toBeVisible();
-      await expect(
-        toolbar.getByRole('button', { name: 'Upload Document', exact: true })
-      ).toBeVisible();
-      await expect(toolbar.getByRole('button')).toHaveCount(2);
-      for (const button of await toolbar.getByRole('button').all()) {
-        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      }
-      const layout = await toolbar.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const buttons = Array.from(element.querySelectorAll('button'));
-        return {
-          width: element.getBoundingClientRect().width,
-          right:
-            element.getBoundingClientRect().right -
-            Number.parseFloat(style.paddingRight),
-          left:
-            element.getBoundingClientRect().left +
-            Number.parseFloat(style.paddingLeft),
-          buttonWidth: buttons.reduce(
-            (sum, button) => sum + button.getBoundingClientRect().width,
-            0
-          ),
-          lastRight: buttons.at(-1)!.getBoundingClientRect().right,
-          firstLeft: buttons[0].getBoundingClientRect().left,
-          shadow: style.boxShadow,
-          borders: [
-            style.borderTopWidth,
-            style.borderRightWidth,
-            style.borderBottomWidth,
-            style.borderLeftWidth,
-          ],
-        };
+      const noteAction = page.getByRole('button', {
+        name: 'Add note',
+        exact: true,
       });
-      expect(layout.buttonWidth).toBeLessThan(layout.width);
-      expect(
-        Math.abs(
-          (layout.firstLeft + layout.lastRight) / 2 -
-            (layout.left + layout.right) / 2
-        )
-      ).toBeLessThanOrEqual(1);
+      const uploadAction = page.getByRole('button', {
+        name: 'Upload',
+        exact: true,
+      });
+      const isTablet = width >= 600;
+      const scrollToStart = () => page.evaluate(() => window.scrollTo(0, 0));
+      const scrollToEnd = () =>
+        page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight)
+        );
+      await scrollToStart();
+      if (isTablet) {
+        await expect(toolbar).toHaveCount(0);
+        await expect(noteAction).toBeInViewport();
+        await expect(uploadAction).toBeInViewport();
+      } else {
+        await expect(toolbar).toBeInViewport();
+      }
+      await scrollToEnd();
+      await expect(toolbar).toBeInViewport();
+      await expect(noteAction).toHaveCount(1);
+      await expect(uploadAction).toHaveCount(1);
+      for (const button of await toolbar.getByRole('button').all()) {
+        expect((await button.boundingBox())!.height).toBe(
+          RECORD_HEADER_CONTROL_SIZE
+        );
+      }
+      const layout = await toolbar.evaluate((element) => ({
+        shadow: getComputedStyle(element).boxShadow,
+        borders: ['Top', 'Right', 'Bottom', 'Left'].map((side) =>
+          getComputedStyle(element).getPropertyValue(
+            'border-' + side.toLowerCase() + '-width'
+          )
+        ),
+      }));
       expect(layout.shadow).toBe('none');
       expect(layout.borders).toEqual(['1px', '0px', '0px', '0px']);
-      const navigationHeight =
-        width < 900
-          ? (await page
-              .getByRole('button', {
-                name: 'Open navigation menu',
-                exact: true,
-              })
-              .locator('..')
-              .boundingBox())!.height
-          : 0;
-      for (const position of ['start', 'middle', 'bottom']) {
-        await page.evaluate((position) => {
-          const maximum = document.documentElement.scrollHeight - innerHeight;
-          window.scrollTo(
-            0,
-            position === 'start'
-              ? 0
-              : position === 'middle'
-                ? maximum / 2
-                : maximum
-          );
-        }, position);
-        await expect(toolbar).toBeInViewport();
-        const dock = (await toolbar.boundingBox())!;
-        expect(dock.height).toBe(57);
-        expect(
-          Math.abs(dock.y + dock.height - (900 - navigationHeight))
-        ).toBeLessThanOrEqual(1);
-      }
-      await page.evaluate(() =>
-        window.scrollTo(0, document.documentElement.scrollHeight)
-      );
-      await expect(toolbar).toBeInViewport();
       const bounds = (await toolbar.boundingBox())!;
-      const header = (await page.getByRole('banner').boundingBox())!;
-      expect(bounds.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect(bounds.height).toBe(RECORD_ACTION_DOCK_HEIGHT);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width);
+
       if (width < 900) {
-        const navigation = (await page
+        const navigationTop = await page
           .getByRole('button', { name: 'Open navigation menu', exact: true })
-          .boundingBox())!;
+          .locator('..')
+          .evaluate((element) => element.getBoundingClientRect().top);
         expect(
-          Math.abs(bounds.y + bounds.height - navigation.y)
+          Math.abs(bounds.y + bounds.height - navigationTop)
         ).toBeLessThanOrEqual(1);
       } else {
-        const header = page.getByRole('banner');
-        const expand = header.getByRole('button', {
+        expect(Math.abs(bounds.y + bounds.height - 900)).toBeLessThanOrEqual(1);
+        const expand = page.getByRole('button', {
           name: 'Expand sidebar',
           exact: true,
         });
+        const collapse = page.getByRole('button', {
+          name: 'Collapse sidebar',
+          exact: true,
+        });
         if (await expand.isVisible()) await expand.click();
-        expect((await toolbar.boundingBox())!.x).toBe(190);
-        await header
-          .getByRole('button', { name: 'Collapse sidebar', exact: true })
-          .click();
-        expect((await toolbar.boundingBox())!.x).toBe(48);
+        await expect
+          .poll(async () => (await toolbar.boundingBox())?.x)
+          .toBe(190);
+        await collapse.click();
+        await expect
+          .poll(async () => (await toolbar.boundingBox())?.x)
+          .toBe(48);
         await expand.click();
-        expect((await toolbar.boundingBox())!.x).toBe(190);
+        await expect
+          .poll(async () => (await toolbar.boundingBox())?.x)
+          .toBe(190);
       }
-      expect(
-        (await toolbar.locator('..').boundingBox())!.y
-      ).toBeLessThanOrEqual(bounds.y);
+
+      await scrollToStart();
+      if (isTablet) {
+        await expect(toolbar).toHaveCount(0);
+        await expect(noteAction).toBeInViewport();
+        await expect(uploadAction).toBeInViewport();
+      } else {
+        await expect(toolbar).toBeInViewport();
+      }
+
       await page.setViewportSize({ width: 1200, height: 900 });
       await expect(toolbar).toHaveCount(0);
       await page.setViewportSize({ width, height: 900 });
-      await expect(toolbar).toBeVisible();
+      await scrollToEnd();
+      await expect(toolbar).toBeInViewport();
       const note = toolbar.getByRole('button', {
-        name: 'Add Note',
+        name: 'Add note',
         exact: true,
       });
       await note.focus();
@@ -801,7 +816,7 @@ test.describe('family quick actions @pr', () => {
       expect(
         await page.evaluate(() => {
           const dock = document.querySelector(
-            '[role="toolbar"][aria-label="Family quick actions"]'
+            '[role="toolbar"][aria-label="Record actions"]'
           )!;
           const bounds = dock.querySelector('button')!.getBoundingClientRect();
           return dock.contains(
@@ -815,7 +830,7 @@ test.describe('family quick actions @pr', () => {
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(note).toBeFocused();
       const upload = toolbar.getByRole('button', {
-        name: 'Upload Document',
+        name: 'Upload',
         exact: true,
       });
       await upload.focus();
@@ -873,15 +888,15 @@ test.describe('family quick actions @pr', () => {
         page.getByRole('button', { name: 'family actions', exact: true })
       ).toBeVisible();
       const toolbar = page.getByRole('toolbar', {
-        name: 'Family quick actions',
+        name: 'Record actions',
         exact: true,
       });
       await expect(toolbar).toHaveCount(notes || upload ? 1 : 0);
       await expect(
-        toolbar.getByRole('button', { name: 'Add Note', exact: true })
+        page.getByRole('button', { name: 'Add note', exact: true })
       ).toHaveCount(notes ? 1 : 0);
       await expect(
-        toolbar.getByRole('button', { name: 'Upload Document', exact: true })
+        page.getByRole('button', { name: 'Upload', exact: true })
       ).toHaveCount(upload ? 1 : 0);
       if (notes || upload) {
         const centered = await toolbar.evaluate((element) => {
@@ -946,16 +961,21 @@ test.describe('responsive family actions @pr', () => {
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
       await trigger.click();
+      await backdrop.click({ position: { x: 1, y: 1 } });
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+
       await page.setViewportSize({
         width: width < 1200 ? 1200 : 390,
         height: 900,
       });
+      await expect(menu).toBeHidden();
+      await trigger.click();
       await expect(backdrop).toHaveCSS(
         'background-color',
         width < 1200 ? 'rgba(0, 0, 0, 0)' : 'rgba(0, 0, 0, 0.5)'
       );
-      await page.setViewportSize({ width, height: 900 });
-      await backdrop.click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
     });
@@ -970,7 +990,9 @@ test.describe('responsive family actions @pr', () => {
       .getByRole('button', { name: 'family actions', exact: true })
       .click();
     const menu = page.locator('#family-more-menu');
-    await menu.getByRole('menuitem', { name: 'Adult', exact: true }).click();
+    await menu
+      .getByRole('menuitem', { name: 'Add adult', exact: true })
+      .click();
     await expect(
       page.getByRole('heading', { name: /Add Adult to/ })
     ).toBeVisible();

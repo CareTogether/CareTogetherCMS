@@ -693,16 +693,30 @@ test.describe('UIV2 case function assignments @pr', () => {
     await clearAssignedPerson(page, 'Han Solo');
     const workspace = page.locator('[data-tour="family-type-tools"]');
     const section = page.locator('#family-screen-section-select');
-    await section.dispatchEvent('mousedown', { button: 0 });
-    await page
-      .locator('[role="option"][data-value="documents"]')
-      .dispatchEvent('click');
+    const selectSectionBehindDrawer = async (
+      value: 'documents' | 'overview'
+    ) => {
+      await expect(section).toHaveAttribute('aria-expanded', 'false');
+      await section.dispatchEvent(
+        'keydown',
+        { key: 'ArrowDown' },
+        { timeout: 5_000 }
+      );
+      await expect(section).toHaveAttribute('aria-expanded', 'true');
+      const listbox = page
+        .getByRole('listbox', { includeHidden: true })
+        .filter({
+          has: page.locator(`[role="option"][data-value="${value}"]`),
+        });
+      await listbox
+        .locator(`[role="option"][data-value="${value}"]`)
+        .dispatchEvent('click', undefined, { timeout: 5_000 });
+      await expect(section).toHaveAttribute('aria-expanded', 'false');
+    };
+    await selectSectionBehindDrawer('documents');
     await expect(workspace).toHaveCount(0);
     await expect(field).toHaveValue('');
-    await section.dispatchEvent('mousedown', { button: 0 });
-    await page
-      .locator('[role="option"][data-value="overview"]')
-      .dispatchEvent('click');
+    await selectSectionBehindDrawer('overview');
     await expect(workspace).toHaveCount(1);
     await expect(field).toHaveValue('');
     await page.setViewportSize({ width: 600, height: 900 });
@@ -718,8 +732,15 @@ test.describe('UIV2 case function assignments @pr', () => {
     await confirmation.getByRole('button', { name: 'Keep editing' }).click();
     await expect(confirmation).toBeHidden();
     await page
-      .locator('.MuiDrawer-root:visible .MuiBackdrop-root')
-      .click({ position: { x: 8, y: 8 } });
+      .locator('.MuiDrawer-root')
+      .filter({
+        has: page.getByRole('heading', {
+          name: 'Edit Case Manager',
+          exact: true,
+        }),
+      })
+      .locator('.MuiBackdrop-root')
+      .click({ position: { x: 8, y: 8 }, timeout: 5_000 });
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole('button', { name: 'Keep editing' }).click();
     await expect(confirmation).toBeHidden();

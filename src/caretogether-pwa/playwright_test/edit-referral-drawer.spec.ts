@@ -2,6 +2,10 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { ATLANTIS_ROUTE } from './support/constants';
 import {
+  RECORD_ACTION_DOCK_HEIGHT,
+  RECORD_HEADER_CONTROL_SIZE,
+} from '../src/Generic/recordActionLayout';
+import {
   CustomFieldType,
   CustomFieldValidation,
   Permission,
@@ -60,7 +64,11 @@ const referralRecord: ReferralRecord = {
 
 async function prepareReferral(
   page: Page,
-  options: { canEdit?: boolean; status?: V1ReferralStatus } = {}
+  options: {
+    canEdit?: boolean;
+    status?: V1ReferralStatus;
+    scrollable?: boolean;
+  } = {}
 ) {
   const commands: unknown[] = [];
   const record: ReferralRecord = {
@@ -70,6 +78,13 @@ async function prepareReferral(
       referral: {
         ...referralRecord.referral.referral,
         status: options.status ?? referralRecord.referral.referral.status,
+        ...(options.scrollable && {
+          uploadedDocuments: Array.from({ length: 30 }, (_, index) => ({
+            uploadedDocumentId: `fixture-document-${index}`,
+            uploadedFileName: `Intake document ${index + 1}.pdf`,
+            timestampUtc: '2026-01-15T10:00:00Z',
+          })),
+        }),
       },
       userPermissions:
         options.canEdit === false
@@ -137,16 +152,16 @@ test.describe('edit referral drawer @pr', () => {
           page.getByText(referral.title, { exact: true })
         ).toBeVisible();
         const dock = page.getByRole('toolbar', {
-          name: 'Referral quick actions',
+          name: 'Record actions',
           exact: true,
         });
         await expect(dock).toHaveCount(canEdit ? 1 : 0);
-        const note = dock.getByRole('button', {
-          name: 'Add Note',
+        const note = page.getByRole('button', {
+          name: 'Add note',
           exact: true,
         });
-        const upload = dock.getByRole('button', {
-          name: 'Upload Document',
+        const upload = page.getByRole('button', {
+          name: 'Upload',
           exact: true,
         });
         await expect(note).toHaveCount(canEdit ? 1 : 0);
@@ -209,7 +224,9 @@ test.describe('edit referral drawer @pr', () => {
   ]) {
     test(`responsive referral actions at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      const { referral } = await prepareReferral(page);
+      const { referral } = await prepareReferral(page, {
+        scrollable: width >= 600 && width < 1200,
+      });
       await page.goto(`${ATLANTIS_ROUTE}referrals/${referral.referralId}`);
       await expect(
         page.getByText(referral.title, { exact: true })
@@ -222,7 +239,7 @@ test.describe('edit referral drawer @pr', () => {
         exact: true,
       });
       const dock = page.getByRole('toolbar', {
-        name: 'Referral quick actions',
+        name: 'Record actions',
         exact: true,
       });
       if (width >= 1200) {
@@ -260,64 +277,74 @@ test.describe('edit referral drawer @pr', () => {
         }
         return;
       }
-      await expect(dock.getByRole('button')).toHaveCount(2);
-      const alignment = await dock.evaluate((element) => {
-        const style = getComputedStyle(element),
-          rect = element.getBoundingClientRect();
-        const buttons = Array.from(element.querySelectorAll('button')).map(
-          (button) => button.getBoundingClientRect()
-        );
-        return {
-          center:
-            (rect.left +
-              Number.parseFloat(style.paddingLeft) +
-              rect.right -
-              Number.parseFloat(style.paddingRight)) /
-            2,
-          group: (buttons[0].left + buttons[1].right) / 2,
-          heights: buttons.map((button) => button.height),
-        };
-      });
-      expect(Math.abs(alignment.center - alignment.group)).toBeLessThanOrEqual(
-        1
-      );
-      alignment.heights.forEach((height) =>
-        expect(height).toBeGreaterThanOrEqual(48)
-      );
-      for (const scroll of [0, 400, 100000]) {
-        await page.evaluate((y) => scrollTo(0, y), scroll);
+      const note = page.getByRole('button', { name: 'Add note', exact: true });
+      const upload = page.getByRole('button', { name: 'Upload', exact: true });
+      const header = page.locator('header').filter({ has: trigger });
+      const isTablet = width >= 600;
+      const scrollToStart = () => page.evaluate(() => window.scrollTo(0, 0));
+
+      await scrollToStart();
+      if (isTablet) {
+        await expect(dock).toHaveCount(0);
+        await expect(
+          header.getByRole('button', { name: 'Add note', exact: true })
+        ).toBeInViewport();
+        await expect(
+          header.getByRole('button', { name: 'Upload', exact: true })
+        ).toBeInViewport();
+      } else {
         await expect(dock).toBeInViewport();
-        const geometry = (await dock.boundingBox())!;
-        expect(geometry.height).toBe(57);
-        const navigation =
-          width < 900
-            ? await page
-                .getByRole('button', {
-                  name: 'Open navigation menu',
-                  exact: true,
-                })
-                .locator('..')
-                .boundingBox()
-            : null;
-        expect(
-          Math.abs(geometry.y + geometry.height - (navigation?.y ?? 900))
-        ).toBeLessThanOrEqual(1);
       }
-      expect((await dock.locator('..').boundingBox())!.y).toBeLessThanOrEqual(
-        (await dock.boundingBox())!.y
+
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight)
       );
+      await expect(dock).toBeInViewport();
+      await expect(note).toHaveCount(1);
+      await expect(upload).toHaveCount(1);
+      const geometry = (await dock.boundingBox())!;
+      expect(geometry.height).toBe(RECORD_ACTION_DOCK_HEIGHT);
+      for (const button of await dock.getByRole('button').all()) {
+        expect((await button.boundingBox())!.height).toBe(
+          RECORD_HEADER_CONTROL_SIZE
+        );
+      }
+      const navigationTop =
+        width < 900
+          ? await page
+              .getByRole('button', {
+                name: 'Open navigation menu',
+                exact: true,
+              })
+              .locator('..')
+              .evaluate((element) => element.getBoundingClientRect().top)
+          : 900;
+      expect(
+        Math.abs(geometry.y + geometry.height - navigationTop)
+      ).toBeLessThanOrEqual(1);
       if (width >= 900) {
-        const expand = page
-          .getByRole('banner')
-          .getByRole('button', { name: 'Expand sidebar', exact: true });
+        const expand = page.getByRole('button', {
+          name: 'Expand sidebar',
+          exact: true,
+        });
+        const collapse = page.getByRole('button', {
+          name: 'Collapse sidebar',
+          exact: true,
+        });
         if (await expand.isVisible()) await expand.click();
-        expect((await dock.boundingBox())!.x).toBe(190);
-        await page
-          .getByRole('banner')
-          .getByRole('button', { name: 'Collapse sidebar', exact: true })
-          .click();
-        expect((await dock.boundingBox())!.x).toBe(48);
+        await expect.poll(async () => (await dock.boundingBox())?.x).toBe(190);
+        await collapse.click();
+        await expect.poll(async () => (await dock.boundingBox())?.x).toBe(48);
         await expand.click();
+      }
+
+      await scrollToStart();
+      if (isTablet) {
+        await expect(dock).toHaveCount(0);
+        await expect(note).toBeInViewport();
+        await expect(upload).toBeInViewport();
+      } else {
+        await expect(dock).toBeInViewport();
       }
       await trigger.focus();
       await trigger.press('Enter');
@@ -329,7 +356,7 @@ test.describe('edit referral drawer @pr', () => {
       );
       const items = menu.getByRole('menuitem');
       await expect(
-        menu.getByRole('menuitem', { name: 'Add Note', exact: true })
+        menu.getByRole('menuitem', { name: 'Add note', exact: true })
       ).toHaveCount(0);
       await expect(
         menu.getByRole('menuitem', { name: 'Upload', exact: true })
