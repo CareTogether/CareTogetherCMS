@@ -41,7 +41,7 @@ type FamilyScreenActionsMenuV2Props = {
   familyMemberPrintInformationEnabled: boolean;
   hasFamilyActions: boolean;
   hasMoreMenuActions: boolean;
-  header: ReactNode;
+  header?: ReactNode;
   title: ReactNode;
   isDesktop: boolean;
   menuAnchor: Element | null;
@@ -289,9 +289,11 @@ export function FamilyScreenActionsMenuV2({
               : undefined
           }
         />
-        <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
-          {header}
-        </Box>
+        {header && (
+          <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
+            {header}
+          </Box>
+        )}
         {moreMenu}
       </>
     );

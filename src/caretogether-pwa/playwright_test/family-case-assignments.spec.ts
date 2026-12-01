@@ -569,7 +569,7 @@ test.describe('UIV2 case function assignments @pr', () => {
     }
   });
 
-  test('switching selected cases discards an open assignment draft', async ({
+  test('switching selected cases retains each case assignment draft', async ({
     page,
   }) => {
     await openFamily(page);
@@ -596,6 +596,76 @@ test.describe('UIV2 case function assignments @pr', () => {
       page.getByRole('combobox', { name: 'Assigned person' })
     ).toHaveValue('Han Solo');
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Discard assignment changes?' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: /Closed Case/ }).click();
+    await page
+      .getByRole('button', { name: 'Edit Case Manager', exact: true })
+      .click();
+    await expect(
+      page.getByRole('combobox', { name: 'Assigned person' })
+    ).toHaveValue('');
+  });
+
+  test('preserves a dirty assignment through workspace remount and resize', async ({
+    page,
+  }) => {
+    const commands = await prepareAssignments(page, {
+      commandRole: assignmentRole,
+    });
+    await page.setViewportSize({ width: 600, height: 900 });
+    await openFamily(page);
+    await page.setViewportSize({ width: 599, height: 900 });
+    const edit = page.getByRole('button', {
+      name: 'Edit Case Manager',
+      exact: true,
+    });
+    const field = page.getByRole('combobox', { name: 'Assigned person' });
+    const confirmation = page.getByRole('dialog', {
+      name: 'Discard assignment changes?',
+    });
+    await edit.click();
+    await clearAssignedPerson(page, 'Han Solo');
+    const workspace = page.locator('[data-tour="family-type-tools"]');
+    const section = page.locator('#family-screen-section-select');
+    await section.dispatchEvent('mousedown', { button: 0 });
+    await page
+      .locator('[role="option"][data-value="documents"]')
+      .dispatchEvent('click');
+    await expect(workspace).toHaveCount(0);
+    await expect(field).toHaveValue('');
+    await section.dispatchEvent('mousedown', { button: 0 });
+    await page
+      .locator('[role="option"][data-value="overview"]')
+      .dispatchEvent('click');
+    await expect(workspace).toHaveCount(1);
+    await expect(field).toHaveValue('');
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect(field).toHaveValue('');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    await expect(field).toHaveValue('');
+
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    await page
+      .locator('.MuiDrawer-root:visible .MuiBackdrop-root')
+      .click({ position: { x: 8, y: 8 } });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    await page.getByRole('button', { name: 'Close assignment editor' }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(field).toHaveCount(0);
+    await edit.click();
+    await expect(field).toHaveValue('Han Solo');
+    expect(commands).toEqual([]);
   });
 });
 

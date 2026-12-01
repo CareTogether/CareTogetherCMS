@@ -14,6 +14,7 @@ import {
   V1Referral,
   RoleRemovalReason,
   Note,
+  FamilyRecordsAggregate,
 } from '../GeneratedClient';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
@@ -40,6 +41,7 @@ import { useDialogHandle } from '../Hooks/useDialogHandle';
 import {
   useRequiredSelectedLocationContext,
   useVisibleReferrals,
+  visibleAggregatesForScopeData,
 } from '../Model/Data';
 import { useAppNavigate } from '../Hooks/useAppNavigate';
 import { AssignmentsSection } from '../Families/AssignmentsSectionV2';
@@ -70,7 +72,12 @@ import { FamilyMemberPrintDocument } from './FamilyMemberPrintDocument';
 import { FamilyScreenActionsMenuV2 } from './FamilyScreenActionsMenuV2';
 import { familyLastName } from './FamilyUtils';
 import { FamilyPrimaryHeaderInfoV2 } from './FamilyPrimaryHeaderInfoV2';
+import { usePrimaryContactDraft } from './usePrimaryContactDraft';
 import { FamilyCaseWorkspaceHeaderV2 } from './FamilyCaseWorkspaceHeaderV2';
+import { useFamilyCaseAssignmentEditor } from './useFamilyCaseAssignmentEditor';
+import { api } from '../Api/Api';
+import { useSetAtom } from 'jotai';
+import { FunctionAssignmentsEditorDrawer } from '../FunctionAssignments/FunctionAssignmentsSection';
 import { FamilyCaseHistoryTabV2 } from './FamilyCaseHistoryTabV2';
 import { FamilyOverviewTabV2 } from './FamilyOverviewTabV2';
 import type { FamilyScreenTab } from './FamilyScreenTabs';
@@ -141,6 +148,12 @@ export function FamilyScreenV2() {
   const { setAndShowGlobalSnackBar } = useGlobalSnackBar();
 
   const permissions = useFamilyPermissions(family);
+  const primaryContactDraft = usePrimaryContactDraft({
+    scope: JSON.stringify([organizationId, locationId, currentUserId, familyId]),
+    savedValue: family?.family?.primaryFamilyContactPersonId,
+    canEdit: permissions(Permission.EditFamilyInfo),
+    saveContact: (adultId) => directoryModel.updatePrimaryFamilyContact(familyId, adultId),
+  });
   const functionAssignmentsEnabled = useFeatureFlagEnabled(
     FUNCTION_ASSIGNMENTS_FEATURE_FLAG
   );
@@ -191,6 +204,45 @@ export function FamilyScreenV2() {
   });
   const [closeCaseDrawerOpen, setCloseCaseDrawerOpen] = useState(false);
   const v1CasesModel = useV1CasesModel();
+  const functionAssignmentPolicies =
+    policy.referralPolicy?.functionAssignmentPolicies ?? [];
+  const assignmentCommands = {
+    onAssign: (caseId: string, personId: string, role: string) =>
+      v1CasesModel.assignIndividualVolunteerToV1Case(
+        familyId, caseId, personId, role
+      ),
+    onUnassign: (caseId: string, personId: string, role: string) =>
+      v1CasesModel.unassignIndividualVolunteerFromV1Case(
+        familyId, caseId, personId, role
+      ),
+  };
+  const setAssignmentRecords = useSetAtom(
+    visibleAggregatesForScopeData({ organizationId, locationId })
+  );
+  const assignmentEditor = useFamilyCaseAssignmentEditor({
+    scope: JSON.stringify([currentUserId, organizationId, locationId, familyId]),
+    selectedCase: selectedV1Case,
+    policies: functionAssignmentPolicies,
+    canEdit: Boolean(currentUserId && family?.partneringFamilyInfo && canEditFunctionAssignments),
+    ...assignmentCommands,
+    refreshRecords: () => setAssignmentRecords({ type: 'refresh' }),
+    readAssignments: async (caseId) => {
+      const records = await api.records.listVisibleAggregates(organizationId, locationId);
+      const record = records.find(
+        (item) => item instanceof FamilyRecordsAggregate && item.family?.family?.id === familyId
+      );
+      if (!(record instanceof FamilyRecordsAggregate) ||
+          !record.family?.userPermissions?.includes(Permission.ViewV1CaseFunctionAssignments) ||
+          !record.family.userPermissions.includes(Permission.EditV1CaseFunctionAssignments)) return undefined;
+
+      const caseInfo = record.family.partneringFamilyInfo;
+      const savedCase = caseInfo?.openV1Case?.id === caseId
+        ? caseInfo.openV1Case
+        : caseInfo?.closedV1Cases?.find((item) => item.id === caseId);
+      return savedCase ? savedCase.assignedIndividualVolunteers ?? [] : undefined;
+    },
+  });
+  const assignmentDrawer = assignmentEditor.drawer;
   const [openNewV1CaseDialogOpen, setOpenNewV1CaseDialogOpen] = useState(false);
   const [uploadDocumentDialogOpen, setUploadDocumentDialogOpen] =
     useState(false);
@@ -733,6 +785,58 @@ export function FamilyScreenV2() {
       ),
   }));
 
+  const primaryHeader = (
+    <FamilyPrimaryHeaderInfoV2
+      family={family}
+      primaryContactDraft={primaryContactDraft}
+      primaryEmailAddress={primaryEmailAddress}
+      primaryPhoneNumber={primaryPhoneNumber}
+      primaryAddressText={primaryAddressText}
+      onCopied={setAndShowGlobalSnackBar}
+    />
+  );
+  const overviewContext = (
+    <>
+      <Box data-tour="family-type-tools">
+        <RoleSummaryCardsSection
+          cards={roleSummaryCards}
+          removedRoles={removedRoleSummaries}
+          onCardClick={(card) => {
+            setSelectedRemovedRoleId(null);
+            setSelectedRoleSummaryCardId(card.id);
+          }}
+          onRemovedRoleClick={(removedRole) => {
+            setSelectedRoleSummaryCardId(null);
+            setSelectedRemovedRoleId(removedRole.id);
+          }}
+        />
+        {isPartneringFamily && (
+          <FamilyCaseWorkspaceHeaderV2
+            activeCaseArrangements={activeCaseArrangements}
+            canViewFunctionAssignments={canViewFunctionAssignments}
+            canEditFunctionAssignments={canEditFunctionAssignments}
+            functionAssignmentPolicies={functionAssignmentPolicies}
+            onEditFunctionAssignment={assignmentEditor.openEditor}
+            canCloseV1Case={!!canCloseV1Case}
+            canReopenSelectedV1Case={canReopenSelectedV1Case}
+            currentReferral={currentReferral}
+            family={family}
+            referralsEnabled={referralsEnabled}
+            selectedV1Case={selectedV1Case}
+            onArrangementOpen={setSelectedArrangementRowId}
+            onCloseCase={() => setCloseCaseDrawerOpen(true)}
+            onOpenNewCase={() => setOpenNewV1CaseDialogOpen(true)}
+            onReopenCase={() => void reopenCaseNow()}
+          />
+        )}
+      </Box>
+      <FamilyPinnedNotesV2
+        notes={pinnedNotes}
+        noteAuthorLookup={noteAuthorLookup}
+      />
+    </>
+  );
+
   return (
     <Container disableGutters maxWidth={false}>
       {familyMemberPrintInformationEnabled && (
@@ -773,15 +877,7 @@ export function FamilyScreenV2() {
             {familyLastName(family)} <span className="ph-unmask">Family</span>
           </>
         }
-        header={
-          <FamilyPrimaryHeaderInfoV2
-            family={family}
-            primaryEmailAddress={primaryEmailAddress}
-            primaryPhoneNumber={primaryPhoneNumber}
-            primaryAddressText={primaryAddressText}
-            onCopied={setAndShowGlobalSnackBar}
-          />
-        }
+        header={isDesktop ? primaryHeader : undefined}
         isDesktop={isDesktop}
         menuAnchor={familyMoreMenuAnchor}
         onAddAdult={openAddAdultDialog}
@@ -808,6 +904,19 @@ export function FamilyScreenV2() {
         }
         toggleTestFamilyLabel={familyActionsMenu.toggleTestFamilyLabel}
       />
+      {assignmentDrawer && (
+        <FunctionAssignmentsEditorDrawer
+          key={assignmentDrawer.key}
+          open
+          title={'Edit ' + assignmentDrawer.role}
+          assignments={assignmentDrawer.assignments}
+          policies={[assignmentDrawer.policy]}
+          control={assignmentDrawer.control}
+          onClose={assignmentDrawer.control.onClose}
+          onAssign={(personId, role) => assignmentCommands.onAssign(assignmentDrawer.caseId, personId, role)}
+          onUnassign={(personId, role) => assignmentCommands.onUnassign(assignmentDrawer.caseId, personId, role)}
+        />
+      )}
       <FamilyScreenWorkflowCoordinatorV2
         addAdultDialogOpen={addAdultDialogOpen}
         addChildDialogOpen={addChildDialogOpen}
@@ -863,61 +972,7 @@ export function FamilyScreenV2() {
         organizationId={organizationId}
         onClose={() => setUploadDocumentDialogOpen(false)}
       />
-      <Box data-tour="family-type-tools">
-        <RoleSummaryCardsSection
-          cards={roleSummaryCards}
-          removedRoles={removedRoleSummaries}
-          onCardClick={(card) => {
-            setSelectedRemovedRoleId(null);
-            setSelectedRoleSummaryCardId(card.id);
-          }}
-          onRemovedRoleClick={(removedRole) => {
-            setSelectedRoleSummaryCardId(null);
-            setSelectedRemovedRoleId(removedRole.id);
-          }}
-        />
-        {isPartneringFamily && (
-          <FamilyCaseWorkspaceHeaderV2
-            activeCaseArrangements={activeCaseArrangements}
-            canViewFunctionAssignments={canViewFunctionAssignments}
-            canEditFunctionAssignments={canEditFunctionAssignments}
-            functionAssignmentPolicies={
-              policy.referralPolicy?.functionAssignmentPolicies ?? []
-            }
-            onAssign={(v1CaseId, personId, assignmentRole) =>
-              v1CasesModel.assignIndividualVolunteerToV1Case(
-                familyId,
-                v1CaseId,
-                personId,
-                assignmentRole
-              )
-            }
-            onUnassign={(v1CaseId, personId, assignmentRole) =>
-              v1CasesModel.unassignIndividualVolunteerFromV1Case(
-                familyId,
-                v1CaseId,
-                personId,
-                assignmentRole
-              )
-            }
-            canCloseV1Case={!!canCloseV1Case}
-            canReopenSelectedV1Case={canReopenSelectedV1Case}
-            currentReferral={currentReferral}
-            family={family}
-            referralsEnabled={referralsEnabled}
-            selectedV1Case={selectedV1Case}
-            onArrangementOpen={setSelectedArrangementRowId}
-            onCloseCase={() => setCloseCaseDrawerOpen(true)}
-            onOpenNewCase={() => setOpenNewV1CaseDialogOpen(true)}
-            onReopenCase={() => void reopenCaseNow()}
-          />
-        )}
-      </Box>
-
-      <FamilyPinnedNotesV2
-        notes={pinnedNotes}
-        noteAuthorLookup={noteAuthorLookup}
-      />
+      {isDesktop && overviewContext}
       <ResponsiveScreenTabs
         ariaLabel="Family screen sections"
         idPrefix="family-screen"
@@ -926,6 +981,14 @@ export function FamilyScreenV2() {
         isDesktop={isDesktop}
         onChange={setSelectedTab}
       />
+      {!isDesktop && showOverview && (
+        <>
+          <Box data-tour="family-screen-header" sx={{ pb: 1 }}>
+            {primaryHeader}
+          </Box>
+          {overviewContext}
+        </>
+      )}
       <Grid container spacing={0}>
         {showTimelineAndNotes && (
           <Grid item xs={12} spacing={0}>

@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { CombinedFamilyInfo } from '../GeneratedClient';
 import { familyLastName } from './FamilyUtils';
 import { PrimaryContactEditor } from './PrimaryContactEditor';
+import type { usePrimaryContactDraft } from './usePrimaryContactDraft';
 import { v2Typography } from './v2Typography';
 
 type ContactInfoCopyButtonProps = {
@@ -71,6 +72,7 @@ function ContactInfoCopyButton({
 
 type FamilyPrimaryHeaderInfoV2Props = {
   family: CombinedFamilyInfo;
+  primaryContactDraft: ReturnType<typeof usePrimaryContactDraft>;
   primaryAddressText?: string;
   primaryEmailAddress?: string;
   primaryPhoneNumber?: string;
@@ -79,6 +81,7 @@ type FamilyPrimaryHeaderInfoV2Props = {
 
 export function FamilyPrimaryHeaderInfoV2({
   family,
+  primaryContactDraft,
   primaryAddressText,
   primaryEmailAddress,
   primaryPhoneNumber,
@@ -125,7 +128,7 @@ export function FamilyPrimaryHeaderInfoV2({
         }}
       >
         <Box>
-          <PrimaryContactEditor family={family} />
+          <PrimaryContactEditor family={family} draft={primaryContactDraft} />
         </Box>
         {primaryEmailAddress && (
           <Box

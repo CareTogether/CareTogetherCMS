@@ -6,6 +6,8 @@ import { ignoreModuleLevelDirectives } from './support/harnessBuild';
 import { ATLANTIS_ROUTE } from './support/constants';
 import {
   FamilyRecordsAggregate,
+  Note,
+  NoteStatus,
   Permission,
   RecordsAggregate,
 } from '../src/GeneratedClient';
@@ -975,6 +977,160 @@ test.describe('responsive family actions @pr', () => {
     await expect(menu).toBeHidden();
     await expect(menu.locator('.MuiBackdrop-root')).toBeHidden();
   });
+});
+
+test('keeps Family V2 overview context under the phone selector only @pr', async ({
+  page,
+}) => {
+  const pinnedNoteText = 'Pinned note for Family section navigation';
+  await page.route('**/Records', async (route) => {
+    const response = await route.fetch();
+    const records = (await response.json()).map(
+      RecordsAggregate.fromJS
+    ) as RecordsAggregate[];
+    const record = records.find(
+      (item) =>
+        item instanceof FamilyRecordsAggregate &&
+        item.family?.family?.id === DOE_FAMILY_ID
+    );
+    if (!(record instanceof FamilyRecordsAggregate) || !record.family) {
+      throw new Error('Seeded Doe family was not found');
+    }
+    record.family.notes = [
+      ...(record.family.notes ?? []),
+      Note.fromJS({
+        id: '11b52312-4510-4a3e-a0f1-647c042e824f',
+        contents: pinnedNoteText,
+        isPinned: true,
+        status: NoteStatus.Approved,
+        createdTimestampUtc: '2026-01-15T10:00:00Z',
+      }),
+    ];
+    await route.fulfill({ response, json: records });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(familyRoute(DOE_FAMILY_ID));
+
+  const heading = page.getByRole('heading', { level: 1 });
+  const section = page.locator('#family-screen-section-select');
+  const contact = page.locator('[data-tour="family-screen-header"]');
+  const context = page.locator('[data-tour="family-type-tools"]');
+  const members = page.getByText('Family Members', { exact: true });
+  const pinnedNote = page.getByText(pinnedNoteText, { exact: true });
+  const selectedPanel = section.locator(
+    'xpath=ancestor::div[contains(@class,"MuiFormControl-root")][1]/following-sibling::*[1]'
+  );
+  const selectSection = async (name: RegExp) => {
+    await section.click();
+    await page.getByRole('option', { name }).click();
+  };
+
+  for (const width of [320, 390, 599]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(section).toHaveCount(1);
+    await expect(heading).toBeVisible();
+    await expect(contact).toContainText('Primary Contact:');
+    await expect(context).toBeVisible();
+    await expect(members).toBeVisible();
+    await expect(pinnedNote).toBeVisible();
+    expect(
+      await section.evaluate((element) => {
+        const formControl = element.closest('.MuiFormControl-root');
+        return Boolean(formControl?.previousElementSibling?.matches('header'));
+      })
+    ).toBe(true);
+  }
+
+  await selectSection(/^Documents/);
+  await expect(contact).toHaveCount(0);
+  await expect(context).toHaveCount(0);
+  await expect(members).toHaveCount(0);
+  await expect(pinnedNote).toHaveCount(0);
+  await expect(
+    selectedPanel
+      .getByRole('searchbox', { name: 'Search documents' })
+      .or(selectedPanel.getByText('No documents yet.', { exact: true }))
+  ).toBeVisible();
+
+  await selectSection(/^Timeline & Notes/);
+  await expect(contact).toHaveCount(0);
+  await expect(context).toHaveCount(0);
+  await expect(
+    selectedPanel.getByText('Timeline', { exact: true })
+  ).toBeVisible();
+
+  for (const width of [600, 768, 900, 1200]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tabs = page.getByRole('tablist', { name: 'Family screen sections' });
+    await expect(section).toHaveCount(0);
+    await expect(tabs).toHaveCount(1);
+    await expect(
+      tabs.getByRole('tab', { name: /Timeline & Notes/ })
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(contact).toContainText('Primary Contact:');
+    await expect(context).toBeVisible();
+    await expect(pinnedNote.first()).toBeVisible();
+    expect(
+      await tabs.evaluate((element) => {
+        const context = document.querySelector(
+          '[data-tour="family-type-tools"]'
+        );
+        return Boolean(
+          context &&
+            context.compareDocumentPosition(element) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+        );
+      })
+    ).toBe(true);
+  }
+});
+
+test('retains a Family V2 primary-contact draft through sections and header remounts @pr', async ({
+  page,
+}) => {
+  let saveRequests = 0;
+  await page.route('**/Records/atomicRecordsCommand', async (route) => {
+    saveRequests += 1;
+    await route.abort();
+  });
+  await page.setViewportSize({ width: 599, height: 900 });
+  await page.goto(familyRoute(SKYWALKER_FAMILY_ID));
+
+  const header = page.locator('[data-tour="family-screen-header"]');
+  const edit = header.getByRole('button', { name: 'Edit', exact: true });
+  await edit.click();
+  const contact = header.getByRole('combobox', { name: 'Primary Contact' });
+  const original = await contact.innerText();
+  await contact.click();
+  const alternative = page
+    .getByRole('option')
+    .and(page.locator(':not([aria-disabled="true"])'))
+    .filter({ hasNotText: original })
+    .first();
+  const draft = await alternative.innerText();
+  await alternative.click();
+  await expect(contact).toHaveText(draft);
+
+  const section = page.locator('#family-screen-section-select');
+  await section.click();
+  await page.getByRole('option', { name: /^Documents/ }).click();
+  await expect(contact).toHaveCount(0);
+  await section.click();
+  await page.getByRole('option', { name: /^Overview/ }).click();
+  await expect(contact).toHaveText(draft);
+
+  for (const width of [600, 1200, 599]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(contact).toHaveText(draft);
+    await expect(header.getByRole('button', { name: 'Save' })).toBeEnabled();
+  }
+  expect(saveRequests).toBe(0);
+
+  await header.getByRole('button', { name: 'Cancel' }).click();
+  await edit.click();
+  await expect(contact).toHaveText(original);
+  await expect(header.getByRole('button', { name: 'Save' })).toBeDisabled();
+  expect(saveRequests).toBe(0);
 });
 
 test.describe('family deep links @pr', () => {
