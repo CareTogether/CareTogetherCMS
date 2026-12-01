@@ -60,6 +60,12 @@ import {
 import { personNameString } from './PersonName';
 import { useGlobalSnackBar } from '../Hooks/useGlobalSnackBar';
 import { ApprovalLedgerSection } from '../Approvals/ApprovalLedgerSection';
+import {
+  clearApprovalTarget,
+  findExpiringRequirementRow,
+  readApprovalTarget,
+  uniqueMatch,
+} from '../Hooks/workResolutionTarget';
 import { ApprovalTabLabel } from '../Approvals/ApprovalTabLabel';
 import { approvalMobileTabLabel } from '../Approvals/approvalTabPresentation';
 import { RoleSummaryCardsSection } from './RoleSummaryCardsSection';
@@ -109,6 +115,11 @@ export function FamilyScreenV2() {
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
+  const notesSectionRequested = searchParams.get('section') === 'notes';
+  const approvalTarget =
+    searchParams.has('arrangementId') || searchParams.has('familyMemberId')
+      ? undefined
+      : readApprovalTarget(searchParams);
   const familyMemberIdFromQuery =
     searchParams.get('familyMemberId') ?? undefined;
   const arrangementIdFromQuery = searchParams.get('arrangementId') ?? undefined;
@@ -477,6 +488,57 @@ export function FamilyScreenV2() {
     selectedV1Case,
   });
 
+  const canLinkRenewal =
+    permissions(Permission.ViewApprovalStatus) &&
+    permissions(Permission.ViewApprovalProgress) &&
+    !!family?.volunteerFamilyInfo;
+  const linkedRequirementRow =
+    canLinkRenewal && approvalTarget?.kind === 'requirement'
+      ? findExpiringRequirementRow(
+          approvalLedgerRows,
+          approvalTarget.name,
+          approvalTarget.personId ? 'person' : 'family',
+          approvalTarget.personId ?? familyId
+        )
+      : undefined;
+  const linkedRole =
+    permissions(Permission.ViewApprovalStatus) &&
+    approvalTarget?.kind === 'role'
+      ? uniqueMatch(
+          roleSummaryCards,
+          (card) =>
+            card.roleName === approvalTarget.name &&
+            card.subject.scope ===
+              (approvalTarget.personId ? 'person' : 'family') &&
+            (approvalTarget.personId
+              ? card.subject.id === approvalTarget.personId
+              : card.context.kind === 'Volunteer Family' &&
+                card.context.volunteerFamilyId === familyId)
+        )
+      : undefined;
+  const openApprovalsFromLink =
+    canLinkRenewal && approvalTarget?.kind === 'requirement';
+  const openMobileOverviewFromRoleLink = !isDesktop && linkedRole !== undefined;
+  useEffect(() => {
+    if (openApprovalsFromLink) setSelectedTab('approvals');
+    else if (notesSectionRequested) setSelectedTab('timelineAndNotes');
+    else if (openMobileOverviewFromRoleLink) setSelectedTab('overview');
+  }, [
+    openApprovalsFromLink,
+    notesSectionRequested,
+    openMobileOverviewFromRoleLink,
+    location.key,
+    setSelectedTab,
+  ]);
+
+  function closeApprovalTarget() {
+    const params = clearApprovalTarget(searchParams);
+    navigate(
+      { pathname: location.pathname, search: params.toString() },
+      { replace: true }
+    );
+  }
+
   useEffect(() => {
     if (!familyMemberPrintRequested || !familyMemberToPrint) return;
 
@@ -514,6 +576,8 @@ export function FamilyScreenV2() {
   function removeSearchParam(paramName: string) {
     const nextSearchParams = new URLSearchParams(location.search);
     nextSearchParams.delete(paramName);
+    if (paramName === 'arrangementId')
+      nextSearchParams.delete('arrangementRequirement');
 
     const searchParamsString = nextSearchParams.size
       ? `?${nextSearchParams.toString()}`
@@ -800,6 +864,7 @@ export function FamilyScreenV2() {
       <Box data-tour="family-type-tools">
         <RoleSummaryCardsSection
           cards={roleSummaryCards}
+          linkedCardId={linkedRole?.id}
           removedRoles={removedRoleSummaries}
           onCardClick={(card) => {
             setSelectedRemovedRoleId(null);
@@ -937,7 +1002,9 @@ export function FamilyScreenV2() {
         selectedArrangementRow={selectedArrangementRow}
         selectedFamilyMemberRow={selectedFamilyMemberRow}
         selectedRemovedRole={selectedRemovedRole}
-        selectedRoleSummaryCard={selectedRoleSummaryCard}
+        selectedRoleSummaryCard={
+          (canLinkRenewal ? linkedRole : undefined) ?? selectedRoleSummaryCard
+        }
         selectedV1Case={selectedV1Case}
         uploadDocumentDialogOpen={false}
         onAddAdultClose={(_event: object | undefined, reason: string) =>
@@ -962,6 +1029,7 @@ export function FamilyScreenV2() {
         onRoleDetailsClose={() => {
           setSelectedRoleSummaryCardId(null);
           setSelectedRemovedRoleId(null);
+          if (linkedRole) closeApprovalTarget();
         }}
         onUploadDocumentClose={() => setUploadDocumentDialogOpen(false)}
       />
@@ -1062,6 +1130,8 @@ export function FamilyScreenV2() {
                     <ApprovalLedgerSection
                       groupByMember
                       rows={approvalLedgerRows}
+                      linkedRow={linkedRequirementRow}
+                      onLinkedRowClose={closeApprovalTarget}
                       renderDetailsDrawer={(row, open, onClose) => (
                         <ApprovalDetailsDrawerV2
                           row={row}

@@ -1,4 +1,7 @@
+import { useFeatureFlagEnabled } from 'posthog-js/react';
+import { ACTIONABLE_DASHBOARD_FEATURE_FLAG } from '../featureFlags';
 import {
+  CalendarMonth as CalendarMonthIcon,
   Dashboard as DashboardIcon,
   Diversity3 as Diversity3Icon,
   Inbox,
@@ -40,6 +43,8 @@ interface SideNavigationMenuProps {
 }
 function SideNavigationMenu({ open }: SideNavigationMenuProps) {
   const flags = useFeatureFlagsLoadable();
+  const actionableDashboard =
+    useFeatureFlagEnabled(ACTIONABLE_DASHBOARD_FEATURE_FLAG) === true;
   const permissions = useGlobalPermissionsLoadable();
 
   const appNavigate = useAppNavigate();
@@ -98,6 +103,15 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
             icon={<DashboardIcon />}
             collapsed={collapsed}
           />
+          {actionableDashboard && (
+            <ListItemLink
+              className="ph-unmask"
+              to={`${locationPrefix}/calendar`}
+              primary="Calendar"
+              icon={<CalendarMonthIcon />}
+              collapsed={collapsed}
+            />
+          )}
           <ListItemLink
             className="ph-unmask"
             to={`${locationPrefix}/inbox`}
