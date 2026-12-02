@@ -8,7 +8,7 @@ import {
 } from './support/referrals';
 
 test.describe('referral workflow @workflow @pr', () => {
-  test('creates a referral, client family and case, then resolves a missing child DOB', async ({
+  test('creates a referral, client family and case, then adds a child without a DOB', async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -64,37 +64,14 @@ test.describe('referral workflow @workflow @pr', () => {
     await expect(addChildTitle).toHaveCount(0);
     await page.reload();
 
+    // Client-only families have no family-level role, so a child's missing
+    // date of birth is not flagged in the inbox.
     await sideNavigation(page).getByRole('button', { name: /inbox/i }).click();
-    const warning = page.getByRole('button').filter({
-      hasText: `Missing child date of birth: Child ${adultLastName}`,
-    });
-    await expect(warning).toHaveCount(1);
-    await warning.click();
-    await expect(page).toHaveURL(/familyMemberId=/);
+    await expect(page).toHaveURL(/\/inbox/);
     await expect(
-      page.getByRole('heading', { name: `Child ${adultLastName}`, exact: true })
-    ).toBeVisible();
-
-    await page
-      .getByText(/^Age:/)
-      .getByRole('button', { name: 'Edit', exact: true })
-      .click();
-    await picker
-      .getByRole('spinbutton', { name: 'Month', exact: true })
-      .fill('01');
-    await picker
-      .getByRole('spinbutton', { name: 'Day', exact: true })
-      .fill('02');
-    await picker
-      .getByRole('spinbutton', { name: 'Year', exact: true })
-      .fill('2020');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page
-      .getByRole('button', { name: 'Close family member drawer' })
-      .click();
-    await sideNavigation(page).getByRole('button', { name: /inbox/i }).click();
-    await expect(warning).toHaveCount(0);
-    await page.reload();
-    await expect(warning).toHaveCount(0);
+      page.getByRole('button').filter({
+        hasText: `Missing child date of birth: Child ${adultLastName}`,
+      })
+    ).toHaveCount(0);
   });
 });
