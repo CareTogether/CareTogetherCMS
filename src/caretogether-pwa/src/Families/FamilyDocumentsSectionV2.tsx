@@ -14,7 +14,10 @@ import {
 } from '../Model/FilesModel';
 import { DeleteDocumentDialog } from './DeleteDocumentDialog';
 import { FamilyDocumentPreviewDrawerV2 } from './FamilyDocumentPreviewDrawerV2';
-import { FamilyDocumentsDataGridV2 } from './FamilyDocumentsDataGridV2';
+import {
+  FamilyDocumentsDataGridV2,
+  type FamilyDocumentsView,
+} from './FamilyDocumentsDataGridV2';
 import {
   buildFamilyDocumentRowsV2,
   FamilyDocumentRowV2,
@@ -67,6 +70,9 @@ export function FamilyDocumentsSectionV2({
   referrals = [],
   uploaderLabel,
 }: FamilyDocumentsSectionV2Props) {
+  const [viewOverride, setViewOverride] = useState<FamilyDocumentsView | null>(
+    null
+  );
   const previewRequestIdRef = useRef(0);
   const [selectedDocumentForPreview, setSelectedDocumentForPreview] =
     useState<FamilyDocumentRowV2 | null>(null);
@@ -192,6 +198,8 @@ export function FamilyDocumentsSectionV2({
             onDelete={openDeleteDialog}
             onDownload={downloadDocument}
             onPreview={previewDocument}
+            viewOverride={viewOverride}
+            onViewOverrideChange={setViewOverride}
           />
         ) : (
           <EmptyFamilyDocumentsState />
