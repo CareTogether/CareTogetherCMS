@@ -30,6 +30,18 @@ const columns = buildOrganizationsGridColumns({
   organizationCategoriesEnabled: true,
 });
 
+const displayedRows =
+  window.location.hash === '#pagination'
+    ? [
+        ...rows,
+        ...Array.from({ length: 25 }, (_, index) => ({
+          ...rows[0],
+          id: `organization-extra-${index}`,
+          name: `Extra Organization ${String(index + 1).padStart(2, '0')}`,
+        })),
+      ]
+    : rows;
+
 export function Harness() {
   const [filterModel, setFilterModel] = useState<GridFilterModel>({
     items: [],
@@ -60,7 +72,7 @@ export function Harness() {
             `/organizations/organization/${row.id}`
           );
         }}
-        rows={rows}
+        rows={displayedRows}
       />
     </div>
   );
