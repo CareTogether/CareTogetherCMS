@@ -2,6 +2,7 @@ import { Drawer, Button, TextField, Box, Typography } from "@mui/material";
 import { useEffect, useId, useMemo, useState } from "react";
 import { V1ReferralNoteEntry, V1ReferralNoteStatus } from "../GeneratedClient";
 import { useV1ReferralNotesModel } from "../Model/V1ReferralNotesModel";
+import { DrawerFooter } from "../Generic/DrawerFooter";
 
 type AddEditV1ReferralNoteDrawerProps = {
   referralId: string;
@@ -122,26 +123,19 @@ export function AddEditV1ReferralNoteDrawer({
         />
       </Box>
 
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: "divider",
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 1,
-          justifyContent: "flex-end",
-          p: 2,
-          pb: "calc(16px + env(safe-area-inset-bottom))",
-          backgroundColor: "background.paper",
-        }}
-      >
-        <Button onClick={() => !saving && onClose()} disabled={saving}>
+      <DrawerFooter>
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={() => !saving && onClose()}
+          disabled={saving}
+        >
           Cancel
         </Button>
         <Button variant="contained" onClick={onSave} disabled={disabled}>
           {saving ? "Saving…" : "Save"}
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

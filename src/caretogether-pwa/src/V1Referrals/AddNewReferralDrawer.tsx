@@ -1,9 +1,10 @@
 import Grid from '@mui/material/Grid';
-import { Button, Drawer, TextField, Typography } from '@mui/material';
+import { Box, Button, Drawer, TextField, Typography } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { ValidateDatePicker } from '../Generic/Forms/ValidateDatePicker';
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import { useV1ReferralsModel } from '../Model/V1ReferralsModel';
 import { usePolicy } from '../Model/PolicyModel';
 import { CustomField } from '../GeneratedClient';
@@ -73,118 +74,108 @@ export function AddNewReferralDrawer({ onClose }: AddNewReferralDrawerProps) {
         paper: {
           sx: {
             width: { xs: '100%', sm: 500 },
-            boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
+            display: 'flex',
           },
         },
       }}
     >
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <Grid container spacing={2}>
-          <Grid size={12}>
-            <Typography variant="h6">Open New Referral</Typography>
-          </Grid>
+      <Box
+        component="form"
+        onSubmit={handleSubmit(onSubmit)}
+        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+      >
+        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+          <Grid container spacing={2}>
+            <Grid size={12}>
+              <Typography variant="h6">Open New Referral</Typography>
+            </Grid>
 
-          <Grid size={12}>
-            <Controller
-              name="openedAtLocal"
-              control={control}
-              render={({ field, fieldState }) => (
-                <ValidateDatePicker
-                  label="When was this referral opened?"
-                  value={field.value}
-                  disableFuture
-                  onChange={(date) => field.onChange(date)}
-                  textFieldProps={{
-                    fullWidth: true,
-                    required: true,
-                    error: !!fieldState.error,
-                    helperText: fieldState.error?.message,
-                  }}
-                />
-              )}
-            />
-          </Grid>
+            <Grid size={12}>
+              <Controller
+                name="openedAtLocal"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <ValidateDatePicker
+                    label="When was this referral opened?"
+                    value={field.value}
+                    disableFuture
+                    onChange={(date) => field.onChange(date)}
+                    textFieldProps={{
+                      fullWidth: true,
+                      required: true,
+                      error: !!fieldState.error,
+                      helperText: fieldState.error?.message,
+                    }}
+                  />
+                )}
+              />
+            </Grid>
 
-          <Grid size={12}>
-            <Controller
-              name="title"
+            <Grid size={12}>
+              <Controller
+                name="title"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Referral Title"
+                    fullWidth
+                    required
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+            </Grid>
+            <ReferralCustomFieldsSection
+              customFields={referralCustomFields}
               control={control}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  label="Referral Title"
-                  fullWidth
-                  required
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                />
-              )}
-            />
-          </Grid>
-          <ReferralCustomFieldsSection
-            customFields={referralCustomFields}
-            control={control}
-            namePrefix="customFields"
-          />
-
-          <Grid size={12}>
-            <Controller
-              name="comment"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Referral Comment"
-                  fullWidth
-                  multiline
-                  minRows={3}
-                />
-              )}
+              namePrefix="customFields"
             />
 
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              You can either add a new family, or choose one that already exists
-              from the referral's page.
-            </Typography>
-          </Grid>
+            <Grid size={12}>
+              <Controller
+                name="comment"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    label="Referral Comment"
+                    fullWidth
+                    multiline
+                    minRows={3}
+                  />
+                )}
+              />
 
-          <Grid
-            size={12}
-            sx={{
-              textAlign: 'right',
-              display: { xs: 'flex', sm: 'block' },
-              flexDirection: 'column',
-              gap: { xs: 2, sm: 0 },
-              '& > .MuiButton-root': {
-                width: { xs: '100%', sm: 'auto' },
-                minHeight: { xs: 44, sm: 'auto' },
-              },
-            }}
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                You can either add a new family, or choose one that already
+                exists from the referral's page.
+              </Typography>
+            </Grid>
+          </Grid>
+        </Box>
+        <DrawerFooter>
+          <Button
+            variant="contained"
+            color="secondary"
+            onClick={onClose}
+            disabled={isSubmitting}
           >
-            <Button
-              color="secondary"
-              variant="contained"
-              sx={{ mr: { xs: 0, sm: 2 } }}
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              color="primary"
-              variant="contained"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              Save
-            </Button>
-          </Grid>
-        </Grid>
-      </form>
+            Cancel
+          </Button>
+          <Button
+            color="primary"
+            variant="contained"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            Save
+          </Button>
+        </DrawerFooter>
+      </Box>
     </Drawer>
   );
 }
