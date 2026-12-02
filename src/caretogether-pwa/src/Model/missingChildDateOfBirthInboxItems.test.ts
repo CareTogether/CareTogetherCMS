@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import test from 'node:test';
 import type { CombinedFamilyInfo, ExactAge } from '../GeneratedClient.ts';
-import { missingChildDateOfBirthInboxItemsForFamilies } from './missingChildDateOfBirthInboxItems.ts';
 
-function family(
-  children: object[],
-  markers: object = { partneringFamilyInfo: {} }
-) {
+register(
+  new URL(
+    `data:text/javascript,${encodeURIComponent(`
+    import { readFile } from 'node:fs/promises';
+    import { stripTypeScriptTypes } from 'node:module';
+    export async function load(url, context, nextLoad) {
+      if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
+      const source = stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' });
+      return { format: 'module', shortCircuit: true, source };
+    }
+  `)}`
+  )
+);
+
+const { RoleApprovalStatus } = await import('../GeneratedClient.ts');
+const { missingChildDateOfBirthInboxItemsForFamilies } = await import(
+  './missingChildDateOfBirthInboxItems.ts'
+);
+
+const hostFamily = {
+  volunteerFamilyInfo: {
+    familyRoleApprovals: {
+      Host: { currentStatus: RoleApprovalStatus.Approved },
+    },
+  },
+};
+
+function family(children: object[], markers: object = hostFamily) {
   return {
     ...markers,
     family: {
@@ -52,18 +76,72 @@ test('ignores inactive children and known or redacted ages', () => {
   );
 });
 
-test('warns regardless of family type', () => {
-  for (const markers of [
-    { partneringFamilyInfo: {} },
-    { volunteerFamilyInfo: {} },
-    { partneringFamilyInfo: {}, volunteerFamilyInfo: {} },
-    {},
-  ]) {
+test('warns only for families with a family-level role', () => {
+  const withFamilyRoles = (roles: object) => ({
+    volunteerFamilyInfo: { familyRoleApprovals: roles },
+  });
+  const cases: [object, number][] = [
+    [{ partneringFamilyInfo: {} }, 0],
+    [{}, 0],
+    [withFamilyRoles({}), 0],
+    [withFamilyRoles({ Host: {} }), 0],
+    [
+      withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Inactive } }),
+      0,
+    ],
+    [
+      withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Denied } }),
+      0,
+    ],
+    [
+      {
+        volunteerFamilyInfo: {
+          familyRoleApprovals: {},
+          individualVolunteers: {
+            'adult-1': {
+              approvalStatusByRole: {
+                Mentor: { currentStatus: RoleApprovalStatus.Approved },
+              },
+            },
+          },
+        },
+      },
+      0,
+    ],
+    [
+      withFamilyRoles({
+        Host: { currentStatus: RoleApprovalStatus.Prospective },
+      }),
+      1,
+    ],
+    [
+      withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Expired } }),
+      1,
+    ],
+    [
+      withFamilyRoles({
+        Host: { currentStatus: RoleApprovalStatus.Onboarded },
+      }),
+      1,
+    ],
+    [
+      {
+        partneringFamilyInfo: {},
+        ...withFamilyRoles({
+          Host: { currentStatus: RoleApprovalStatus.Denied },
+          Respite: { currentStatus: RoleApprovalStatus.Approved },
+        }),
+      },
+      1,
+    ],
+  ];
+  for (const [markers, expected] of cases) {
     assert.equal(
       missingChildDateOfBirthInboxItemsForFamilies([
         family([{ id: 'child', active: true }], markers),
       ]).length,
-      1
+      expected,
+      JSON.stringify(markers)
     );
   }
 });
