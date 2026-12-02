@@ -23,10 +23,20 @@ const rows: ReferralBrowserRowV2[] = ['OPEN', 'CLOSED', 'OPEN'].map(
   })
 );
 
+const listRows = rows.map((row) => ({
+  ...row,
+  title:
+    row.id === '2'
+      ? 'Referral 2 with a long title that should wrap across multiple lines on a narrow screen'
+      : row.title,
+  customFieldValues: { Program: row.id === '1' ? 'B' : 'A' },
+}));
+
 export function Harness() {
   const [empty, setEmpty] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [navigated, setNavigated] = useState('');
+  const listFixture = window.location.hash === '#list';
   return (
     <>
       <button onClick={() => setEmpty((value) => !value)}>
@@ -38,7 +48,7 @@ export function Harness() {
       <output>{navigated}</output>
       <div style={{ height: 600, width: '100%' }}>
         <ReferralsDataGridV2
-          rows={empty ? [] : rows}
+          rows={empty ? [] : listFixture ? listRows : rows}
           counties={['North']}
           customFields={
             configured
@@ -46,7 +56,7 @@ export function Harness() {
                   new CustomField({
                     name: 'Program',
                     type: CustomFieldType.String,
-                    validValues: ['A'],
+                    validValues: listFixture ? ['A', 'B'] : ['A'],
                   }),
                 ]
               : []
