@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { Edit as EditIcon } from '@mui/icons-material';
 import { FunctionAssignmentPolicy, V1Case } from '../GeneratedClient';
-import { FunctionAssignmentsEditorDrawer } from '../FunctionAssignments/FunctionAssignmentsSection';
 import { useFunctionAssignmentsViewModel } from '../FunctionAssignments/useFunctionAssignmentsViewModel';
 import { assignmentNamesForRole } from '../FunctionAssignments/assignmentRoleColumns';
 
@@ -11,8 +10,7 @@ type FunctionAssignmentFieldV2Props = {
   assignmentRole: string;
   policy?: FunctionAssignmentPolicy;
   canEdit: boolean;
-  onAssign: (personId: string, assignmentRole: string) => Promise<void>;
-  onUnassign: (personId: string, assignmentRole: string) => Promise<void>;
+  onEdit: (caseId: string, role: string, initialChoice: string | null) => void;
 };
 
 export function FunctionAssignmentFieldV2({
@@ -20,12 +18,10 @@ export function FunctionAssignmentFieldV2({
   assignmentRole,
   policy,
   canEdit,
-  onAssign,
-  onUnassign,
+  onEdit,
 }: FunctionAssignmentFieldV2Props) {
-  const [open, setOpen] = useState(false);
   const policies = useMemo(() => (policy ? [policy] : []), [policy]);
-  const canEditRole = canEdit && policy !== undefined;
+  const canEditRole = canEdit && policy !== undefined && Boolean(v1Case.id);
   const editorTitle = `Edit ${assignmentRole}`;
   // Restrict both inputs: the shared editor also includes assigned roles
   // that are not in its policy list.
@@ -36,10 +32,12 @@ export function FunctionAssignmentFieldV2({
       ),
     [v1Case.assignedIndividualVolunteers, assignmentRole]
   );
-  const { peopleById } = useFunctionAssignmentsViewModel({
-    assignments,
-    policies,
-  });
+  const { assignedVolunteerRows, peopleById } = useFunctionAssignmentsViewModel(
+    {
+      assignments,
+      policies,
+    }
+  );
   const name = assignmentNamesForRole(
     assignments,
     assignmentRole,
@@ -62,7 +60,15 @@ export function FunctionAssignmentFieldV2({
             <IconButton
               size="small"
               aria-label={editorTitle}
-              onClick={() => setOpen(true)}
+              onClick={() => {
+                if (v1Case.id)
+                  onEdit(
+                    v1Case.id,
+                    assignmentRole,
+                    assignedVolunteerRows[0]?.assignedVolunteers[0]?.personId ??
+                      null
+                  );
+              }}
               sx={{ height: 44, width: 44 }}
             >
               <EditIcon fontSize="small" />
@@ -70,15 +76,6 @@ export function FunctionAssignmentFieldV2({
           </Tooltip>
         )}
       </Box>
-      <FunctionAssignmentsEditorDrawer
-        title={editorTitle}
-        open={open && canEditRole}
-        assignments={assignments}
-        policies={policies}
-        onClose={() => setOpen(false)}
-        onAssign={onAssign}
-        onUnassign={onUnassign}
-      />
     </Box>
   );
 }
