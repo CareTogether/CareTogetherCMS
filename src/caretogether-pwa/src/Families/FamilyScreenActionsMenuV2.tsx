@@ -352,6 +352,7 @@ export function FamilyScreenActionsMenuV2({
           {canUploadDocuments && (
             <Button
               className="ph-unmask"
+              data-record-action="upload"
               onClick={onUploadDocuments}
               variant="contained"
               size="small"
@@ -386,6 +387,7 @@ export function FamilyScreenActionsMenuV2({
           {canAddNotes && (
             <Button
               className="ph-unmask"
+              data-record-action="note"
               onClick={onAddNote}
               variant="contained"
               size="small"

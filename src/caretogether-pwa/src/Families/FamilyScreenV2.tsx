@@ -59,6 +59,7 @@ import {
 } from '../featureFlags';
 import { personNameString } from './PersonName';
 import { useGlobalSnackBar } from '../Hooks/useGlobalSnackBar';
+import { useRestoreFocusOnClose } from '../Hooks/useRestoreFocusOnClose';
 import { ApprovalLedgerSection } from '../Approvals/ApprovalLedgerSection';
 import {
   clearApprovalTarget,
@@ -267,6 +268,17 @@ export function FamilyScreenV2() {
     undefined
   );
   const [addNoteDialogOpen, setAddNoteDialogOpen] = useState(false);
+  const screenRef = useRef<HTMLDivElement>(null);
+  useRestoreFocusOnClose(
+    addNoteDialogOpen,
+    screenRef,
+    '[data-record-action="note"]'
+  );
+  useRestoreFocusOnClose(
+    uploadDocumentDialogOpen,
+    screenRef,
+    '[data-record-action="upload"]'
+  );
   const [recentFamilyNoteAction, setRecentFamilyNoteAction] = useState<{
     action: RecentNoteAction;
     note: Note;
@@ -903,7 +915,7 @@ export function FamilyScreenV2() {
   );
 
   return (
-    <Container disableGutters maxWidth={false}>
+    <Container ref={screenRef} disableGutters maxWidth={false}>
       {familyMemberPrintInformationEnabled && (
         <Box
           sx={{

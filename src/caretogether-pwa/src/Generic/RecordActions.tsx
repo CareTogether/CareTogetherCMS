@@ -47,6 +47,7 @@ export function RecordActions({
       {canAddNotes && (
         <Button
           className="ph-unmask"
+          data-record-action="note"
           variant="outlined"
           size="small"
           startIcon={<NoteAdd />}
@@ -59,6 +60,7 @@ export function RecordActions({
       {canUploadDocuments && (
         <Button
           className="ph-unmask"
+          data-record-action="upload"
           variant="outlined"
           size="small"
           startIcon={<CloudUpload />}

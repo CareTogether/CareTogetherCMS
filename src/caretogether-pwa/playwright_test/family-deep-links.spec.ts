@@ -658,39 +658,41 @@ documentsTest.describe(
   }
 );
 
+async function routeLongPinnedNote(page: Page) {
+  await page.route('**/Records', async (route) => {
+    const response = await route.fetch();
+    const records = (await response.json()).map(
+      RecordsAggregate.fromJS
+    ) as RecordsAggregate[];
+    const target = records.find(
+      (record) =>
+        record instanceof FamilyRecordsAggregate &&
+        record.family?.family?.id === SKYWALKER_FAMILY_ID
+    );
+    if (!(target instanceof FamilyRecordsAggregate) || !target.family)
+      throw new Error('Missing Family fixture');
+    target.family.notes = [
+      ...(target.family.notes ?? []),
+      Note.fromJS({
+        id: '8a322da8-0012-471d-b327-a07e89935031',
+        contents: Array.from(
+          { length: 40 },
+          (_, index) => 'Family case history line ' + (index + 1)
+        ).join('\n'),
+        isPinned: true,
+        status: NoteStatus.Approved,
+        createdTimestampUtc: '2026-01-15T10:00:00Z',
+      }),
+    ];
+    await route.fulfill({ response, json: records });
+  });
+}
+
 test.describe('family quick actions @pr', () => {
   for (const width of [320, 390, 600, 768, 899, 900, 1024, 1199, 1200, 1440]) {
     test(`persistent quick actions at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      if (width >= 600 && width < 1200) {
-        await page.route('**/Records', async (route) => {
-          const response = await route.fetch();
-          const records = (await response.json()).map(
-            RecordsAggregate.fromJS
-          ) as RecordsAggregate[];
-          const target = records.find(
-            (record) =>
-              record instanceof FamilyRecordsAggregate &&
-              record.family?.family?.id === SKYWALKER_FAMILY_ID
-          );
-          if (!(target instanceof FamilyRecordsAggregate) || !target.family)
-            throw new Error('Missing Family fixture');
-          target.family.notes = [
-            ...(target.family.notes ?? []),
-            Note.fromJS({
-              id: '8a322da8-0012-471d-b327-a07e89935031',
-              contents: Array.from(
-                { length: 40 },
-                (_, index) => 'Family case history line ' + (index + 1)
-              ).join('\n'),
-              isPinned: true,
-              status: NoteStatus.Approved,
-              createdTimestampUtc: '2026-01-15T10:00:00Z',
-            }),
-          ];
-          await route.fulfill({ response, json: records });
-        });
-      }
+      if (width >= 600 && width < 1200) await routeLongPinnedNote(page);
       await page.goto(familyRoute(SKYWALKER_FAMILY_ID));
       await expect(
         page.getByRole('button', { name: 'family actions', exact: true })
@@ -701,12 +703,24 @@ test.describe('family quick actions @pr', () => {
       });
       if (width >= 1200) {
         await expect(toolbar).toHaveCount(0);
-        await expect(
-          page.getByRole('button', { name: 'Note', exact: true })
-        ).toHaveCount(1);
-        await expect(
-          page.getByRole('button', { name: 'Upload', exact: true })
-        ).toHaveCount(1);
+        for (const [name, heading] of [
+          ['Note', 'Add New Note'],
+          ['Upload', 'Upload Family Documents'],
+        ]) {
+          const action = page.getByRole('button', { name, exact: true });
+          await expect(action).toHaveCount(1);
+          await action.focus();
+          await action.press('Enter');
+          const drawer = page.locator('.MuiDrawer-root').filter({
+            has: page.getByRole('heading', { name: heading, exact: true }),
+          });
+          await expect(drawer).toBeVisible();
+          await drawer
+            .getByRole('button', { name: 'Cancel', exact: true })
+            .click();
+          await expect(drawer).toBeHidden();
+          await expect(action).toBeFocused();
+        }
         return;
       }
       const noteAction = page.getByRole('button', {
@@ -839,13 +853,10 @@ test.describe('family quick actions @pr', () => {
         .getByRole('button', { name: 'Cancel', exact: true })
         .click();
       await expect(noteDrawer).toBeHidden();
-      await expect(note).toBeFocused();
-      const upload = toolbar.getByRole('button', {
-        name: 'Upload',
-        exact: true,
-      });
-      await upload.focus();
-      await upload.press('Space');
+      await expect(noteAction).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(uploadAction).toBeFocused();
+      await page.keyboard.press('Space');
       const uploadHeading = page.getByRole('heading', {
         name: 'Upload Family Documents',
         exact: true,
@@ -858,7 +869,70 @@ test.describe('family quick actions @pr', () => {
         .getByRole('button', { name: 'Cancel', exact: true })
         .click();
       await expect(uploadDrawer).toBeHidden();
-      await expect(upload).toBeFocused();
+      await expect(uploadAction).toBeFocused();
+    });
+  }
+
+  for (const width of [768, 1024]) {
+    test(`quick action focus follows the visible presentation at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await routeLongPinnedNote(page);
+      await page.goto(familyRoute(SKYWALKER_FAMILY_ID));
+      await expect(
+        page.getByRole('button', { name: 'family actions', exact: true })
+      ).toBeVisible();
+      const toolbar = page.getByRole('toolbar', {
+        name: 'Record actions',
+        exact: true,
+      });
+      const dock = page.locator('[data-record-action-dock]');
+      const scrollTo = (position: 'start' | 'end') =>
+        page.evaluate(
+          (position) =>
+            window.scrollTo(
+              0,
+              position === 'start' ? 0 : document.documentElement.scrollHeight
+            ),
+          position
+        );
+      for (const [name, heading, key] of [
+        ['Add note', 'Add New Note', 'Enter'],
+        ['Upload', 'Upload Family Documents', 'Space'],
+      ]) {
+        const action = page.getByRole('button', { name, exact: true });
+        const drawer = page.locator('.MuiDrawer-root').filter({
+          has: page.getByRole('heading', { name: heading, exact: true }),
+        });
+        const cancel = drawer.getByRole('button', {
+          name: 'Cancel',
+          exact: true,
+        });
+
+        await scrollTo('end');
+        await expect(toolbar).toBeInViewport();
+        await toolbar.getByRole('button', { name, exact: true }).focus();
+        await page.keyboard.press(key);
+        await expect(drawer).toBeVisible();
+        await scrollTo('start');
+        await expect(dock).toHaveCount(0);
+        await cancel.click();
+        await expect(drawer).toBeHidden();
+        await expect(toolbar).toHaveCount(0);
+        await expect(action).toBeFocused();
+        await expect(action).toBeInViewport();
+
+        await page.keyboard.press(key);
+        await expect(drawer).toBeVisible();
+        await scrollTo('end');
+        await expect(dock).toHaveCount(1);
+        await cancel.click();
+        await expect(drawer).toBeHidden();
+        await expect(
+          toolbar.getByRole('button', { name, exact: true })
+        ).toBeFocused();
+      }
     });
   }
 
