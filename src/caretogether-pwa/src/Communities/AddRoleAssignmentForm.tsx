@@ -1,7 +1,9 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import Grid from '@mui/material/Grid';
 import {
   Alert,
   Autocomplete,
+  Box,
   Button,
   FormControl,
   FormControlLabel,
@@ -94,68 +96,70 @@ export function AddRoleAssignmentForm({
       null);
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <h3>Add Organization Role Assignments</h3>
-      </Grid>
-      <Grid size={12}>
-        <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
-          <Autocomplete
-            clearOnEscape
-            onChange={(_event, newValue: CandidatePerson | null) => {
-              setPerson(newValue);
-            }}
-            options={allAdults}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            renderInput={(params) => (
-              <TextField
-                required
-                {...params}
-                label="Select an adult to assign to this organization"
-              />
-            )}
-          />
-        </FormControl>
-      </Grid>
-      <Grid size={12}>
-        <FormControl required>
-          <FormLabel id="role">Role</FormLabel>
-          <RadioGroup
-            aria-labelledby="role"
-            value={role || ''}
-            onChange={(_event, newValue) => setRole(newValue)}
-          >
-            {communityRoles.map((role) => (
-              <FormControlLabel
-                key={role}
-                value={role}
-                control={<Radio />}
-                label={role}
-              />
-            ))}
-          </RadioGroup>
-        </FormControl>
-      </Grid>
-      <Grid size={12}>
-        {duplicate && (
-          <Alert severity="error">
-            {person?.label} already has the {role} role in this organization!
-          </Alert>
-        )}
-      </Grid>
-      <Grid
-        size={12}
+    <>
+      <Box
         sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Add Organization Role Assignments</h3>
+          </Grid>
+          <Grid size={12}>
+            <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
+              <Autocomplete
+                clearOnEscape
+                onChange={(_event, newValue: CandidatePerson | null) => {
+                  setPerson(newValue);
+                }}
+                options={allAdults}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                renderInput={(params) => (
+                  <TextField
+                    required
+                    {...params}
+                    label="Select an adult to assign to this organization"
+                  />
+                )}
+              />
+            </FormControl>
+          </Grid>
+          <Grid size={12}>
+            <FormControl required>
+              <FormLabel id="role">Role</FormLabel>
+              <RadioGroup
+                aria-labelledby="role"
+                value={role || ''}
+                onChange={(_event, newValue) => setRole(newValue)}
+              >
+                {communityRoles.map((role) => (
+                  <FormControlLabel
+                    key={role}
+                    value={role}
+                    control={<Radio />}
+                    label={role}
+                  />
+                ))}
+              </RadioGroup>
+            </FormControl>
+          </Grid>
+          <Grid size={12}>
+            {duplicate && (
+              <Alert severity="error">
+                {person?.label} already has the {role} role in this
+                organization!
+              </Alert>
+            )}
+          </Grid>
+        </Grid>
+      </Box>
+      <DrawerFooter>
+        <Button color="secondary" variant="text" onClick={onClose}>
           Cancel
         </Button>
         <Button
@@ -166,7 +170,7 @@ export function AddRoleAssignmentForm({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

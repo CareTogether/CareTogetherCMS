@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Box,
   Button,
   Drawer,
   FormControl,
@@ -11,6 +12,7 @@ import {
 } from '@mui/material';
 import Grid from './GridLegacyCompat';
 import { ValidateDatePicker } from './Forms/ValidateDatePicker';
+import { DrawerFooter } from './DrawerFooter';
 
 type CloseReasonDrawerProps = {
   title: string;
@@ -50,86 +52,71 @@ export function CloseReasonDrawer({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500 },
-            boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
+            display: 'flex',
           },
         },
       }}
     >
-      <form noValidate>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <Typography variant="h6">{title}</Typography>
-          </Grid>
+      <Box
+        component="form"
+        noValidate
+        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+      >
+        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <Typography variant="h6">{title}</Typography>
+            </Grid>
 
-          <Grid item xs={12}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">Reason for Closing:</FormLabel>
-              <RadioGroup
-                aria-label="reason"
-                name="reason"
-                value={reason ?? ''}
-                onChange={(e) => setReason(e.target.value)}
-              >
-                {reasons.map((reasonOption) => (
-                  <FormControlLabel
-                    key={reasonOption}
-                    value={reasonOption}
-                    control={<Radio size="small" />}
-                    label={reasonOption}
-                  />
-                ))}
-              </RadioGroup>
-            </FormControl>
-          </Grid>
+            <Grid item xs={12}>
+              <FormControl component="fieldset">
+                <FormLabel component="legend">Reason for Closing:</FormLabel>
+                <RadioGroup
+                  aria-label="reason"
+                  name="reason"
+                  value={reason ?? ''}
+                  onChange={(e) => setReason(e.target.value)}
+                >
+                  {reasons.map((reasonOption) => (
+                    <FormControlLabel
+                      key={reasonOption}
+                      value={reasonOption}
+                      control={<Radio size="small" />}
+                      label={reasonOption}
+                    />
+                  ))}
+                </RadioGroup>
+              </FormControl>
+            </Grid>
 
-          <Grid item xs={12}>
-            <ValidateDatePicker
-              label={dateLabel}
-              value={closedAtLocal}
-              onChange={setClosedAtLocal}
-              onErrorChange={setDateError}
-              disableFuture
-              textFieldProps={{ fullWidth: true, required: true }}
-            />
+            <Grid item xs={12}>
+              <ValidateDatePicker
+                label={dateLabel}
+                value={closedAtLocal}
+                onChange={setClosedAtLocal}
+                onErrorChange={setDateError}
+                disableFuture
+                textFieldProps={{ fullWidth: true, required: true }}
+              />
+            </Grid>
           </Grid>
-
-          <Grid
-            item
-            xs={12}
-            sx={{
-              textAlign: 'right',
-              display: { xs: 'flex', sm: 'block' },
-              flexDirection: 'column',
-              gap: { xs: 2, sm: 0 },
-              '& > .MuiButton-root': {
-                width: { xs: '100%', sm: 'auto' },
-                minHeight: { xs: 44, sm: 'auto' },
-              },
-            }}
+        </Box>
+        <DrawerFooter>
+          <Button variant="text" color="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            color="primary"
+            variant="contained"
+            onClick={save}
+            disabled={!canSave}
           >
-            <Button
-              color="secondary"
-              variant="contained"
-              sx={{ mr: { xs: 0, sm: 2 } }}
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              color="primary"
-              variant="contained"
-              onClick={save}
-              disabled={!canSave}
-            >
-              {saveLabel}
-            </Button>
-          </Grid>
-        </Grid>
-      </form>
+            {saveLabel}
+          </Button>
+        </DrawerFooter>
+      </Box>
     </Drawer>
   );
 }

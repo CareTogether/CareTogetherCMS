@@ -1,11 +1,5 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Drawer,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { DrawerFooter } from '../Generic/DrawerFooter';
+import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
@@ -181,19 +175,7 @@ export function UploadFamilyDocumentsDrawerV2({
           )}
         </Stack>
       </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'calc(16px + env(safe-area-inset-bottom))',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <DrawerFooter>
         <Button
           className="ph-unmask"
           color="secondary"
@@ -211,7 +193,7 @@ export function UploadFamilyDocumentsDrawerV2({
         >
           {uploading ? 'Uploading...' : 'Upload'}
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

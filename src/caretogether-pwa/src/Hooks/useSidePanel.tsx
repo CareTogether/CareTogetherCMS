@@ -4,7 +4,7 @@ import { ReactNode, useState, useSyncExternalStore } from 'react';
 // The panel component is created once per hook instance so its identity stays stable
 // across renders. A component defined inline would be a new type on every render and
 // React would remount the panel content, discarding any state it holds (drafts, saving).
-function createSidePanel(className?: string) {
+function createSidePanel(className?: string, padded = true) {
   let open = false;
   const listeners = new Set<() => void>();
 
@@ -38,10 +38,12 @@ function createSidePanel(className?: string) {
         onClose={closeSidePanel}
         slotProps={{
           paper: {
-            sx: {
-              padding: 2,
-              paddingTop: { xs: 7, sm: 8, md: 6 },
-            },
+            sx: padded
+              ? {
+                  padding: 2,
+                  paddingTop: { xs: 7, sm: 8, md: 6 },
+                }
+              : undefined,
           },
         }}
       >
@@ -53,7 +55,10 @@ function createSidePanel(className?: string) {
   return { SidePanel, openSidePanel, closeSidePanel };
 }
 
-export function useSidePanel({ className }: { className?: string } = {}) {
-  const [sidePanel] = useState(() => createSidePanel(className));
+export function useSidePanel({
+  className,
+  padded,
+}: { className?: string; padded?: boolean } = {}) {
+  const [sidePanel] = useState(() => createSidePanel(className, padded));
   return sidePanel;
 }

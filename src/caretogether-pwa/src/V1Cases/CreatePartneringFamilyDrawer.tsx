@@ -1,6 +1,8 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import Grid from '../Generic/GridLegacyCompat';
 import { useState } from 'react';
 import {
+  Box,
   Button,
   Checkbox,
   Drawer,
@@ -139,28 +141,28 @@ export function CreatePartneringFamilyDrawer({
           sx: {
             width: { xs: '100%', sm: 600 },
             boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
           },
         },
       }}
     >
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <Typography variant="h6">
-            Create Partnering Family - First Adult
-          </Typography>
-        </Grid>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+        <Grid container spacing={2}>
+          <Grid item xs={12}>
+            <Typography variant="h6">
+              Create Partnering Family - First Adult
+            </Typography>
+          </Grid>
 
-        <Grid item xs={12}>
-          <Typography variant="body2" color="text.secondary">
-            Provide the basic information needed for the first adult in the
-            family.
-          </Typography>
-        </Grid>
+          <Grid item xs={12}>
+            <Typography variant="body2" color="text.secondary">
+              Provide the basic information needed for the first adult in the
+              family.
+            </Typography>
+          </Grid>
 
-        {/* <Grid item xs={12}>
+          {/* <Grid item xs={12}>
           <ValidateDatePicker
             label="When was this Case opened?"
             value={v1CaseOpenedAtLocal}
@@ -173,210 +175,196 @@ export function CreatePartneringFamilyDrawer({
           />
         </Grid> */}
 
-        <Grid item xs={12} sm={6}>
-          <TextField
-            required
-            label="First Name"
-            fullWidth
-            size="small"
-            value={firstName}
-            onChange={(e) =>
-              setFields({ ...fields, firstName: e.target.value })
-            }
-          />
-        </Grid>
-
-        <Grid item xs={12} sm={6}>
-          <TextField
-            required
-            label="Last Name"
-            fullWidth
-            size="small"
-            value={lastName}
-            onChange={(e) => setFields({ ...fields, lastName: e.target.value })}
-          />
-        </Grid>
-
-        <Grid item xs={12} sm={6}>
-          <Autocomplete
-            fullWidth
-            size="small"
-            options={relationshipTypes}
-            value={
-              relationshipTypes.find((r) => r === relationshipToFamily) ?? null
-            }
-            onChange={(_, value) =>
-              setFields({
-                ...fields,
-                relationshipToFamily: value ?? '',
-              })
-            }
-            renderInput={(params) => (
-              <TextField {...params} label="Relationship to Family" />
-            )}
-          />
-        </Grid>
-
-        <Grid item xs={12} sm={6}>
-          <FormGroup row>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={isInHousehold}
-                  onChange={(e) =>
-                    setFields({
-                      ...fields,
-                      isInHousehold: e.target.checked,
-                    })
-                  }
-                  size="small"
-                />
-              }
-              label="In Household"
-            />
-          </FormGroup>
-        </Grid>
-
-        <Grid item xs={12}>
-          <FormControl>
-            <FormLabel>Gender</FormLabel>
-            <RadioGroup
-              row
-              value={gender == null ? null : Gender[gender]}
+          <Grid item xs={12} sm={6}>
+            <TextField
+              required
+              label="First Name"
+              fullWidth
+              size="small"
+              value={firstName}
               onChange={(e) =>
+                setFields({ ...fields, firstName: e.target.value })
+              }
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <TextField
+              required
+              label="Last Name"
+              fullWidth
+              size="small"
+              value={lastName}
+              onChange={(e) =>
+                setFields({ ...fields, lastName: e.target.value })
+              }
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <Autocomplete
+              fullWidth
+              size="small"
+              options={relationshipTypes}
+              value={
+                relationshipTypes.find((r) => r === relationshipToFamily) ??
+                null
+              }
+              onChange={(_, value) =>
                 setFields({
                   ...fields,
-                  gender: Gender[e.target.value as keyof typeof Gender],
+                  relationshipToFamily: value ?? '',
                 })
               }
-            >
-              <FormControlLabel
-                value="Male"
-                control={<Radio size="small" />}
-                label="Male"
-              />
-              <FormControlLabel
-                value="Female"
-                control={<Radio size="small" />}
-                label="Female"
-              />
-              <FormControlLabel
-                value="SeeNotes"
-                control={<Radio size="small" />}
-                label="See Notes"
-              />
-            </RadioGroup>
-          </FormControl>
-        </Grid>
+              renderInput={(params) => (
+                <TextField {...params} label="Relationship to Family" />
+              )}
+            />
+          </Grid>
 
-        <Grid item xs={12} sm={6}>
-          <ValidateDatePicker
-            label="Date of birth"
-            value={dateOfBirth}
-            maxDate={subYears(new Date(), 16)}
-            openTo="year"
-            onChange={(date) => setFields({ ...fields, dateOfBirth: date })}
-            onErrorChange={setDobError}
-            textFieldProps={{ size: 'small', fullWidth: true }}
-          />
-        </Grid>
+          <Grid item xs={12} sm={6}>
+            <FormGroup row>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isInHousehold}
+                    onChange={(e) =>
+                      setFields({
+                        ...fields,
+                        isInHousehold: e.target.checked,
+                      })
+                    }
+                    size="small"
+                  />
+                }
+                label="In Household"
+              />
+            </FormGroup>
+          </Grid>
 
-        <Grid item xs={12} sm={6}>
-          <FormControl fullWidth size="small">
-            <InputLabel id="ethnicity-label">Ethnicity</InputLabel>
-            <Select
-              labelId="ethnicity-label"
-              label="Ethnicity"
-              value={ethnicity}
-              onChange={(e) =>
-                setFields({ ...fields, ethnicity: e.target.value as string })
-              }
-            >
-              <MenuItem value="" disabled>
-                Select an ethnicity
-              </MenuItem>
-              {ethnicities.map((e) => (
-                <MenuItem key={e} value={e}>
-                  {e}
+          <Grid item xs={12}>
+            <FormControl>
+              <FormLabel>Gender</FormLabel>
+              <RadioGroup
+                row
+                value={gender == null ? null : Gender[gender]}
+                onChange={(e) =>
+                  setFields({
+                    ...fields,
+                    gender: Gender[e.target.value as keyof typeof Gender],
+                  })
+                }
+              >
+                <FormControlLabel
+                  value="Male"
+                  control={<Radio size="small" />}
+                  label="Male"
+                />
+                <FormControlLabel
+                  value="Female"
+                  control={<Radio size="small" />}
+                  label="Female"
+                />
+                <FormControlLabel
+                  value="SeeNotes"
+                  control={<Radio size="small" />}
+                  label="See Notes"
+                />
+              </RadioGroup>
+            </FormControl>
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <ValidateDatePicker
+              label="Date of birth"
+              value={dateOfBirth}
+              maxDate={subYears(new Date(), 16)}
+              openTo="year"
+              onChange={(date) => setFields({ ...fields, dateOfBirth: date })}
+              onErrorChange={setDobError}
+              textFieldProps={{ size: 'small', fullWidth: true }}
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth size="small">
+              <InputLabel id="ethnicity-label">Ethnicity</InputLabel>
+              <Select
+                labelId="ethnicity-label"
+                label="Ethnicity"
+                value={ethnicity}
+                onChange={(e) =>
+                  setFields({ ...fields, ethnicity: e.target.value as string })
+                }
+              >
+                <MenuItem value="" disabled>
+                  Select an ethnicity
                 </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Grid>
+                {ethnicities.map((e) => (
+                  <MenuItem key={e} value={e}>
+                    {e}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Grid>
 
-        <AddressFormFields
-          address={address}
-          onEdit={(value) => setFields({ ...fields, address: value })}
-        />
-
-        <Grid item xs={12}>
-          <TextField
-            label="Concerns"
-            multiline
-            fullWidth
-            minRows={2}
-            size="small"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <WarningIcon />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            value={concerns ?? ''}
-            onChange={(e) => setFields({ ...fields, concerns: e.target.value })}
+          <AddressFormFields
+            address={address}
+            onEdit={(value) => setFields({ ...fields, address: value })}
           />
-        </Grid>
 
-        <Grid item xs={12}>
-          <TextField
-            label="Notes"
-            multiline
-            fullWidth
-            minRows={2}
-            size="small"
-            value={notes ?? ''}
-            onChange={(e) => setFields({ ...fields, notes: e.target.value })}
-            helperText="This note is associated with this family member."
-          />
-        </Grid>
+          <Grid item xs={12}>
+            <TextField
+              label="Concerns"
+              multiline
+              fullWidth
+              minRows={2}
+              size="small"
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <WarningIcon />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              value={concerns ?? ''}
+              onChange={(e) =>
+                setFields({ ...fields, concerns: e.target.value })
+              }
+            />
+          </Grid>
 
-        <Grid
-          item
-          xs={12}
-          sx={{
-            textAlign: 'right',
-            mt: 2,
-            display: { xs: 'flex', sm: 'block' },
-            flexDirection: 'column',
-            gap: { xs: 2, sm: 0 },
-            '& > .MuiButton-root': {
-              width: { xs: '100%', sm: 'auto' },
-              minHeight: { xs: 44, sm: 'auto' },
-            },
-          }}
+          <Grid item xs={12}>
+            <TextField
+              label="Notes"
+              multiline
+              fullWidth
+              minRows={2}
+              size="small"
+              value={notes ?? ''}
+              onChange={(e) => setFields({ ...fields, notes: e.target.value })}
+              helperText="This note is associated with this family member."
+            />
+          </Grid>
+        </Grid>
+      </Box>
+      <DrawerFooter>
+        <Button variant="text" color="secondary" onClick={() => onClose()}>
+          Cancel
+        </Button>
+
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={save}
+          disabled={dobError}
         >
-          <Button
-            variant="contained"
-            color="secondary"
-            sx={{ mr: { xs: 0, sm: 2 } }}
-            onClick={() => onClose()}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={save}
-            disabled={dobError}
-          >
-            Create Family
-          </Button>
-        </Grid>
-      </Grid>
+          Create Family
+        </Button>
+      </DrawerFooter>
     </Drawer>
   );
 }

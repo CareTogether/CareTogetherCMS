@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import { useState } from 'react';
 import Grid from '../Generic/GridLegacyCompat';
 import {
@@ -468,19 +469,7 @@ export function CreateVolunteerFamilyDrawer({
           </Grid>
         </Grid>
       </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <DrawerFooter>
         <Button onClick={() => onClose()} color="secondary">
           Cancel
         </Button>
@@ -492,7 +481,7 @@ export function CreateVolunteerFamilyDrawer({
         >
           Create Family
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

@@ -90,10 +90,10 @@ export function CommunityScreen() {
   const permissions = useCommunityPermissions(communityInfo);
   const canEditOrganization = permissions(Permission.EditOrganization);
 
-  const editDrawer = useDrawer();
-  const uploadDrawer = useDrawer();
-  const addMemberFamilyDrawer = useDrawer();
-  const addRoleAssignmentDrawer = useDrawer();
+  const editDrawer = useDrawer({ padded: false });
+  const uploadDrawer = useDrawer({ padded: false });
+  const addMemberFamilyDrawer = useDrawer({ padded: false });
+  const addRoleAssignmentDrawer = useDrawer({ padded: false });
   const [editHasUnsavedChanges, setEditHasUnsavedChanges] = useState(false);
   const [selectedTab, setSelectedTab] =
     useState<OrganizationScreenTabValue>('overview');

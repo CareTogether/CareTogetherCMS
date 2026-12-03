@@ -1,5 +1,12 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import Grid from '@mui/material/Grid';
-import { Autocomplete, Button, FormControl, TextField } from '@mui/material';
+import {
+  Autocomplete,
+  Box,
+  Button,
+  FormControl,
+  TextField,
+} from '@mui/material';
 import { AddCommunityMemberFamily, Community } from '../GeneratedClient';
 import { useCommunityCommand } from '../Model/DirectoryModel';
 import { useState } from 'react';
@@ -82,44 +89,45 @@ export function AddMemberFamiliesForm({
     );
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <h3>Add Member Families</h3>
-      </Grid>
-      <Grid size={12}>
-        <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
-          <Autocomplete
-            multiple
-            clearOnEscape
-            disableCloseOnSelect
-            onChange={(_event, newValue: CandidateFamily[]) => {
-              setFamilies(newValue);
-            }}
-            options={candidateFamilies}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            renderInput={(params) => (
-              <TextField
-                required
-                {...params}
-                label="Select families to add to this organization"
-              />
-            )}
-          />
-        </FormControl>
-      </Grid>
-      <Grid
-        size={12}
+    <>
+      <Box
         sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Add Member Families</h3>
+          </Grid>
+          <Grid size={12}>
+            <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
+              <Autocomplete
+                multiple
+                clearOnEscape
+                disableCloseOnSelect
+                onChange={(_event, newValue: CandidateFamily[]) => {
+                  setFamilies(newValue);
+                }}
+                options={candidateFamilies}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                renderInput={(params) => (
+                  <TextField
+                    required
+                    {...params}
+                    label="Select families to add to this organization"
+                  />
+                )}
+              />
+            </FormControl>
+          </Grid>
+        </Grid>
+      </Box>
+      <DrawerFooter>
+        <Button color="secondary" variant="text" onClick={onClose}>
           Cancel
         </Button>
         <Button
@@ -130,7 +138,7 @@ export function AddMemberFamiliesForm({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

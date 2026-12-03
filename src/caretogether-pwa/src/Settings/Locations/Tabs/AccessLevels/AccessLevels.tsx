@@ -52,13 +52,13 @@ export default function AccessLevels({ locationConfiguration }: Props) {
     SidePanel: SidePanelAdd,
     openSidePanel: openSidePanelAdd,
     closeSidePanel: closeSidePanelAdd,
-  } = useSidePanel({ className: 'ph-unmask' });
+  } = useSidePanel({ className: 'ph-unmask', padded: false });
 
   const {
     SidePanel: SidePanelEdit,
     openSidePanel: openSidePanelEdit,
     closeSidePanel: closeSidePanelEdit,
-  } = useSidePanel({ className: 'ph-unmask' });
+  } = useSidePanel({ className: 'ph-unmask', padded: false });
   const [workingAccessLevel, setWorkingAccessLevel] =
     useState<AccessLevelData | null>(null);
 

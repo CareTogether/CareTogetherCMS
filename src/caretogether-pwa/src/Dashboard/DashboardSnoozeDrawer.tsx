@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import { useState } from 'react';
 import {
   Box,
@@ -112,26 +113,14 @@ export function DashboardSnoozeDrawer({
           />
         )}
       </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'calc(16px + env(safe-area-inset-bottom))',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <DrawerFooter>
         <Button onClick={onClose} color="secondary">
           Cancel
         </Button>
         <Button variant="contained" color="primary" onClick={confirm}>
           Snooze
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

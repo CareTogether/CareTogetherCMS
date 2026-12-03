@@ -1,3 +1,5 @@
+import { Box } from '@mui/material';
+import { DrawerFooter } from '../../../../Generic/DrawerFooter';
 import Grid from '@mui/material/Grid';
 import { Button, TextField } from '@mui/material';
 import { useSetAtom } from 'jotai';
@@ -90,63 +92,61 @@ export function AddAccessLevel({
   };
 
   return (
-    <Grid
-      container
-      spacing={2}
-      sx={{ maxWidth: 500 }}
+    <Box
       component="form" // This allows easier editing & submitting via the keyboard
       onSubmit={handleSubmit(save)}
+      sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
     >
-      <Grid size={12}>
-        <h3>Add New Access Level</h3>
-      </Grid>
-
-      <Grid size={12}>
-        <Controller
-          name="name"
-          control={control}
-          render={({ field }) => (
-            <TextField
-              type="text"
-              fullWidth
-              required
-              label="Name"
-              placeholder="Enter a name for the access level"
-              autoFocus
-              {...field}
-            />
-          )}
-        ></Controller>
-      </Grid>
-
-      <Grid size={12}>
-        <CTAutocomplete
-          name="organizationRoles"
-          label="Organization Roles"
-          fullWidth
-          control={control}
-          options={
-            organization?.roles?.map(({ roleName }) => ({
-              title: camelCaseToSpaces(roleName!),
-              value: roleName!,
-            })) || []
-          }
-        />
-      </Grid>
-
-      <Grid
-        size={12}
+      <Box
         sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Add New Access Level</h3>
+          </Grid>
+
+          <Grid size={12}>
+            <Controller
+              name="name"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  type="text"
+                  fullWidth
+                  required
+                  label="Name"
+                  placeholder="Enter a name for the access level"
+                  autoFocus
+                  {...field}
+                />
+              )}
+            ></Controller>
+          </Grid>
+
+          <Grid size={12}>
+            <CTAutocomplete
+              name="organizationRoles"
+              label="Organization Roles"
+              fullWidth
+              control={control}
+              options={
+                organization?.roles?.map(({ roleName }) => ({
+                  title: camelCaseToSpaces(roleName!),
+                  value: roleName!,
+                })) || []
+              }
+            />
+          </Grid>
+        </Grid>
+      </Box>
+      <DrawerFooter>
+        <Button color="secondary" variant="text" onClick={onClose}>
           Cancel
         </Button>
 
@@ -158,7 +158,7 @@ export function AddAccessLevel({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </Box>
   );
 }

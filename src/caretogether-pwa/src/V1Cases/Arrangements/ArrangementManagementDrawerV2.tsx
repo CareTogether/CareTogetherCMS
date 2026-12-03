@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../../Generic/DrawerFooter';
 import CloseIcon from '@mui/icons-material/Close';
 import {
   Box,
@@ -292,13 +293,20 @@ export function ArrangementManagementDrawerV2({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500, md: 560 },
-            p: 2,
-            pt: { xs: 7, sm: 8, md: 6 },
           },
         },
       }}
     >
-      <Stack spacing={2}>
+      <Stack
+        spacing={2}
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
+        }}
+      >
         <Box
           sx={{
             alignItems: 'flex-start',
@@ -444,25 +452,20 @@ export function ArrangementManagementDrawerV2({
             onChange={(event) => setNotes(event.target.value)}
           />
         )}
-
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ justifyContent: 'flex-end' }}
-        >
-          <Button onClick={onClose} color="secondary">
-            Cancel
-          </Button>
-          <Button
-            onClick={save}
-            variant="contained"
-            color={mode === 'delete' ? 'warning' : 'primary'}
-            disabled={!canSave || (mode === 'change-type' && !canChangeType)}
-          >
-            {saveLabel}
-          </Button>
-        </Stack>
       </Stack>
+      <DrawerFooter>
+        <Button onClick={onClose} color="secondary">
+          Cancel
+        </Button>
+        <Button
+          onClick={save}
+          variant="contained"
+          color={mode === 'delete' ? 'warning' : 'primary'}
+          disabled={!canSave || (mode === 'change-type' && !canChangeType)}
+        >
+          {saveLabel}
+        </Button>
+      </DrawerFooter>
     </Drawer>
   );
 }

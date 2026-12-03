@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import Grid from '@mui/material/Grid';
 import { useState } from 'react';
 import {
@@ -150,19 +151,7 @@ export function AddEditNoteDrawer({
           </Grid>
         </form>
       </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <DrawerFooter>
         <Button onClick={onClose} color="secondary">
           Cancel
         </Button>
@@ -174,7 +163,7 @@ export function AddEditNoteDrawer({
         >
           Save
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

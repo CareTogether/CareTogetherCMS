@@ -1,10 +1,6 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Drawer,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Drawer, Typography } from '@mui/material';
 import { CombinedFamilyInfo } from '../GeneratedClient';
 import { uploadFamilyFileToTenant } from '../Model/FilesModel';
 import { useBackdrop } from '../Hooks/useBackdrop';
@@ -69,7 +65,11 @@ export function UploadFamilyDocumentsDrawer({
       }}
     >
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
-        <Typography id="upload-family-documents-title" variant="h6" sx={{ mb: 2 }}>
+        <Typography
+          id="upload-family-documents-title"
+          variant="h6"
+          sx={{ mb: 2 }}
+        >
           Upload Family Documents
         </Typography>
         <Typography sx={{ mb: 2 }}>
@@ -87,26 +87,14 @@ export function UploadFamilyDocumentsDrawer({
           }}
         />
       </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <DrawerFooter>
         <Button onClick={onClose} color="secondary">
           Cancel
         </Button>
         <Button onClick={uploadDocument} variant="contained" color="primary">
           Upload
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }
