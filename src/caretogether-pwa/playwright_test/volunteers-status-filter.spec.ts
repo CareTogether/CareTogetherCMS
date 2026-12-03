@@ -4,16 +4,23 @@ import type {
   GridMultiSelectColDef,
   GridSingleSelectColDef,
 } from '@mui/x-data-grid-premium';
-import { CombinedFamilyInfo, Community } from '../src/GeneratedClient';
+import {
+  CombinedFamilyInfo,
+  Community,
+  RoleApprovalStatus,
+} from '../src/GeneratedClient';
 import { roleFilterValues } from '../src/Volunteers/roleFilterValues';
 import { buildVolunteersGridColumns } from '../src/Volunteers/volunteersGridColumns';
 import type { VolunteerBrowserRowV2 } from '../src/Volunteers/useVolunteersBrowserViewModel';
 import { organizationNamesByFamilyId } from '../src/Volunteers/volunteerOrganizationModel';
 import { getFamilyCounty } from '../src/Utilities/getFamilyCounty';
 
+const testRole = 'Family Coach';
+const roleStatusField = `roleStatus:${testRole}`;
+
 function row(
   id: string,
-  statusFilterValues: string[],
+  statuses: string[],
   county: string | null = null,
   organizationNames: string[] = []
 ): VolunteerBrowserRowV2 {
@@ -24,17 +31,20 @@ function row(
     familyCustomFieldValues: {},
     familyLastName: id,
     id,
+    familyId: id,
+    rowKind: 'family',
+    personName: '',
+    treePath: [`family:${id}`],
     missingRequirementGroups: [],
     organizationNames,
     primaryContact: '',
     requirementFilterValues: ['__complete__'],
     roleFilterValues: [],
-    roleStatusValues: {},
+    roleStatusValues: { [testRole]: statuses },
     roles: { familyRoles: [], individualRoles: [] },
     searchableText: '',
     sourceFamily: new CombinedFamilyInfo(),
-    statusFilterValues,
-    statusLabels: [],
+    userRoles: [],
     volunteerFamilyCount: 1,
     volunteerCustomFieldValues: {},
   };
@@ -70,14 +80,20 @@ function isMultiSelectColumn(
   return column.type === 'multiSelect';
 }
 
-function statusColumn(): GridMultiSelectColDef<VolunteerBrowserRowV2> {
-  const column = buildVolunteersGridColumns({
+function roleStatusColumns(roleNames: string[]) {
+  return buildVolunteersGridColumns({
     arrangementTypes: [],
     familyCustomFields: [],
-    roleNames: [],
+    roleNames,
     rows: [],
     volunteerCustomFields: [],
-  }).find((item) => item.field === 'status');
+  });
+}
+
+function statusColumn(): GridMultiSelectColDef<VolunteerBrowserRowV2> {
+  const column = roleStatusColumns([testRole, 'Not Applied']).find(
+    (item) => item.field === roleStatusField
+  );
 
   if (!column) {
     throw new Error('Status column was not found.');
@@ -108,10 +124,15 @@ function organizationColumn(
   return column;
 }
 
-test('Status configures the native membership operator for raw multi-value statuses', () => {
-  const approved = row('approved', ['2']);
-  const prospectiveAndApproved = row('prospective-approved', ['1', '2']);
-  const inactive = row('inactive', ['5']);
+test('Per-role Status filters native multi-value approval statuses', () => {
+  const approvedStatus = String(RoleApprovalStatus.Approved);
+  const approved = row('approved', [approvedStatus]);
+  const prospectiveAndApproved = row('prospective-approved', [
+    String(RoleApprovalStatus.Prospective),
+    approvedStatus,
+  ]);
+  const expired = row('expired', [String(RoleApprovalStatus.Expired)]);
+  expired.roleStatusValues['Host Family'] = [approvedStatus];
   const column = statusColumn();
   const contains = column.filterOperators?.find(
     (operator) => operator.value === 'contains'
@@ -120,7 +141,7 @@ test('Status configures the native membership operator for raw multi-value statu
   if (!contains) throw new Error('Status contains operator was not found.');
 
   const applyFilter = contains.getApplyFilterFn(
-    { field: 'status', operator: 'contains', value: ['2'] },
+    { field: roleStatusField, operator: 'contains', value: [approvedStatus] },
     column
   );
 
@@ -130,13 +151,35 @@ test('Status configures the native membership operator for raw multi-value statu
     throw new Error('Status value options were not configured.');
   }
 
-  expect(column.valueOptions).toContainEqual({ label: 'Approved', value: '2' });
-  expect(approved.statusFilterValues).toContain('2');
-  expect(prospectiveAndApproved.statusFilterValues).toContain('2');
-  expect(inactive.statusFilterValues).not.toContain('2');
+  expect(column.valueOptions).toContainEqual({
+    label: 'Approved',
+    value: approvedStatus,
+  });
+  const getValue = column.valueGetter;
+  if (!getValue)
+    throw new Error('Role status value getter was not configured.');
+  for (const candidate of [
+    approved,
+    prospectiveAndApproved,
+    expired,
+    row('missing', []),
+  ]) {
+    const value = getValue(undefined as never, candidate, column, null!);
+    expect(applyFilter(value, candidate, column, null!)).toBe(
+      candidate === approved || candidate === prospectiveAndApproved
+    );
+  }
 });
 
-test('Status remains a non-sortable, non-analytical native multi-select column', () => {
+test('Status columns are generated only for configured approval roles', () => {
+  expect(roleStatusColumns([]).map(({ field }) => field)).not.toContain(
+    'status'
+  );
+  expect(
+    roleStatusColumns([testRole, 'Not Applied'])
+      .filter(({ field }) => field.startsWith('roleStatus:'))
+      .map(({ field }) => field)
+  ).toEqual([roleStatusField]);
   const column = statusColumn();
 
   expect(column.filterable).not.toBe(false);
@@ -156,10 +199,9 @@ test('Organization uses community membership names as a native multi-select filt
   const column = organizationColumn([church, twoChurches]);
 
   expect(column.valueOptions).toEqual(['Downtown Church', 'Northside Church']);
-  expect(column.valueGetter?.(undefined, twoChurches)).toEqual([
-    'Downtown Church',
-    'Northside Church',
-  ]);
+  expect(
+    column.valueGetter?.(undefined as never, twoChurches, column, null!)
+  ).toEqual(['Downtown Church', 'Northside Church']);
   expect(column.filterOperators?.map((operator) => operator.value)).toEqual(
     expect.arrayContaining(['contains', 'isEmpty', 'isNotEmpty'])
   );

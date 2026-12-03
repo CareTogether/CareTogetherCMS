@@ -5,10 +5,13 @@ import {
   useFamilyLookup,
   usePersonAndFamilyLookup,
 } from '../Model/DirectoryModel';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { usePartneringFamilies } from '../Model/V1CasesModel';
 import { useAppNavigate } from '../Hooks/useAppNavigate';
-import { VolunteerAssignmentsDataGridV2 } from './VolunteerAssignmentsDataGridV2';
+import {
+  VolunteerAssignmentsDataGridV2,
+  type AssignmentView,
+} from './VolunteerAssignmentsDataGridV2';
 import {
   allArrangements,
   buildVolunteerAssignmentRowsV2,
@@ -29,6 +32,7 @@ export function AssignmentsSection({
   const familyLookup = useFamilyLookup();
   const partneringFamilies = usePartneringFamilies();
   const navigate = useAppNavigate();
+  const [viewOverride, setViewOverride] = useState<AssignmentView | null>(null);
 
   const assignments = useMemo(
     () => family.volunteerFamilyInfo?.assignments ?? [],
@@ -73,6 +77,8 @@ export function AssignmentsSection({
       <VolunteerAssignmentsDataGridV2
         filterScopeId={family.family?.id}
         rows={assignmentRows}
+        viewOverride={viewOverride}
+        onViewOverrideChange={setViewOverride}
         onRowClick={(row) => {
           if (row.childFamilyId) navigate.family(row.childFamilyId);
         }}

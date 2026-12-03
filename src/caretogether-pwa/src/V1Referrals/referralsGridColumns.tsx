@@ -37,7 +37,7 @@ function formatDate(date: Date | null | undefined) {
   return date?.toLocaleDateString() ?? '';
 }
 
-function statusText(referral: ReferralBrowserRowV2) {
+export function statusText(referral: ReferralBrowserRowV2) {
   const statusLabel =
     referral.status === 'OPEN'
       ? 'Open since'
