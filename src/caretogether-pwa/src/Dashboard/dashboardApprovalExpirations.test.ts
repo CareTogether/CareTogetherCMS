@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import type { ApprovalExpirationWorkItem } from './approvalExpirationWorkQueue';
 import { selectDashboardApprovalExpirations } from './dashboardApprovalExpirations.ts';
 import { defaultDashboardPreferences } from './dashboardPreferences.ts';

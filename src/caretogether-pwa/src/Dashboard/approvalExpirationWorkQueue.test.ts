@@ -1,32 +1,14 @@
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import test from 'node:test';
-import type { RoleApprovalStatus as ApprovalStatus } from '../GeneratedClient';
-
-register(
-  new URL(
-    `data:text/javascript,${encodeURIComponent(`
-    import { readFile } from 'node:fs/promises';
-    import { stripTypeScriptTypes } from 'node:module';
-    export async function load(url, context, nextLoad) {
-      if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
-      const source = stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' });
-      return { format: 'module', shortCircuit: true, source };
-    }
-  `)}`
-  )
-);
-
-const {
+import { test } from 'vitest';
+import {
   CombinedFamilyInfo,
   CommunityInfo,
   CompletedRequirementInfo,
   Permission,
   RoleApprovalStatus,
-} = await import('../GeneratedClient.ts');
-const { buildApprovalExpirationWorkQueue } = await import(
-  './approvalExpirationWorkQueue.ts'
-);
+} from '../GeneratedClient.ts';
+import type { RoleApprovalStatus as ApprovalStatus } from '../GeneratedClient.ts';
+import { buildApprovalExpirationWorkQueue } from './approvalExpirationWorkQueue.ts';
 
 const scope = { organizationId: 'tenant', locationId: 'location' };
 const evaluationTime = new Date('2026-11-24T19:00:00Z');

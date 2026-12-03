@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import { execSync } from 'child_process';
@@ -26,5 +27,9 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(getCommitHash()),
+  },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts'],
   },
 });
