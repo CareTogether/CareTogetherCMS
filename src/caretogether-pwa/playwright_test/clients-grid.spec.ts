@@ -45,7 +45,12 @@ test.describe('clients grid @pr', () => {
         .toBe(true);
     }
     await page.getByRole('combobox', { name: 'Sort clients' }).click();
-    await page.getByRole('option', { name: 'Family (descending)' }).click();
+    await page
+      .getByRole('option', { name: 'Family (descending)', exact: true })
+      .click();
+    await expect(
+      page.getByRole('combobox', { name: 'Sort clients' })
+    ).toHaveText('Family (descending)');
     const personRow = page.getByRole('row').filter({ has: person });
     await personRow.getByRole('gridcell').press('Shift+Space');
     await expect(personRow).toHaveAttribute('aria-selected', 'true');

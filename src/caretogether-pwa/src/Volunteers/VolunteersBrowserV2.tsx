@@ -151,7 +151,7 @@ export function VolunteersBrowserV2() {
           </>
         }
       />
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+      <Box sx={{ flex: 1, minHeight: { xs: 280, sm: 0 }, minWidth: 0 }}>
         <VolunteersDataGridV2
           arrangementTypes={arrangementTypes}
           familyCustomFields={familyCustomFields}
