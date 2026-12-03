@@ -180,7 +180,7 @@ export function DashboardRequirementPanel({
           direction="row"
           spacing={1}
           role="status"
-          sx={{ px: 2, pb: 2, alignItems: 'center' }}
+          sx={{ p: 2, alignItems: 'center' }}
         >
           <CircularProgress size={16} aria-hidden />
           <Typography className="ph-unmask" variant="body2">
@@ -192,8 +192,7 @@ export function DashboardRequirementPanel({
           direction="row"
           spacing={1.25}
           sx={{
-            mx: 2,
-            mb: 2,
+            m: 2,
             p: 1.5,
             borderRadius: 2,
             bgcolor: 'action.hover',
