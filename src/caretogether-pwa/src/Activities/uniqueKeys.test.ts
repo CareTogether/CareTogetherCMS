@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { uniqueKeys } from './uniqueKeys.ts';
 
 test('keeps keys that are already unique', () => {

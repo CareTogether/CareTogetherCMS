@@ -1,26 +1,8 @@
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import test from 'node:test';
+import { test } from 'vitest';
+import { RoleApprovalStatus } from '../GeneratedClient.ts';
 import type { CombinedFamilyInfo, ExactAge } from '../GeneratedClient.ts';
-
-register(
-  new URL(
-    `data:text/javascript,${encodeURIComponent(`
-    import { readFile } from 'node:fs/promises';
-    import { stripTypeScriptTypes } from 'node:module';
-    export async function load(url, context, nextLoad) {
-      if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
-      const source = stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' });
-      return { format: 'module', shortCircuit: true, source };
-    }
-  `)}`
-  )
-);
-
-const { RoleApprovalStatus } = await import('../GeneratedClient.ts');
-const { missingChildDateOfBirthInboxItemsForFamilies } = await import(
-  './missingChildDateOfBirthInboxItems.ts'
-);
+import { missingChildDateOfBirthInboxItemsForFamilies } from './missingChildDateOfBirthInboxItems.ts';
 
 const hostFamily = {
   volunteerFamilyInfo: {
