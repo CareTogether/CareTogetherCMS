@@ -76,22 +76,21 @@ test('ignores inactive children and known or redacted ages', () => {
   );
 });
 
-test('warns only for families with a family-level role', () => {
+test('warns for client families and families with a family-level role, labeled by type', () => {
   const withFamilyRoles = (roles: object) => ({
     volunteerFamilyInfo: { familyRoleApprovals: roles },
   });
-  const cases: [object, number][] = [
-    [{ partneringFamilyInfo: {} }, 0],
-    [{}, 0],
-    [withFamilyRoles({}), 0],
-    [withFamilyRoles({ Host: {} }), 0],
+  const cases: [object, string | null][] = [
+    [{}, null],
+    [withFamilyRoles({}), null],
+    [withFamilyRoles({ Host: {} }), null],
     [
       withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Inactive } }),
-      0,
+      null,
     ],
     [
       withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Denied } }),
-      0,
+      null,
     ],
     [
       {
@@ -106,23 +105,33 @@ test('warns only for families with a family-level role', () => {
           },
         },
       },
-      0,
+      null,
+    ],
+    [{ partneringFamilyInfo: {} }, 'client'],
+    [
+      {
+        partneringFamilyInfo: {},
+        ...withFamilyRoles({
+          Host: { currentStatus: RoleApprovalStatus.Denied },
+        }),
+      },
+      'client',
     ],
     [
       withFamilyRoles({
         Host: { currentStatus: RoleApprovalStatus.Prospective },
       }),
-      1,
+      'volunteer',
     ],
     [
       withFamilyRoles({ Host: { currentStatus: RoleApprovalStatus.Expired } }),
-      1,
+      'volunteer',
     ],
     [
       withFamilyRoles({
         Host: { currentStatus: RoleApprovalStatus.Onboarded },
       }),
-      1,
+      'volunteer',
     ],
     [
       {
@@ -132,15 +141,16 @@ test('warns only for families with a family-level role', () => {
           Respite: { currentStatus: RoleApprovalStatus.Approved },
         }),
       },
-      1,
+      'client and volunteer',
     ],
   ];
   for (const [markers, expected] of cases) {
-    assert.equal(
-      missingChildDateOfBirthInboxItemsForFamilies([
-        family([{ id: 'child', active: true }], markers),
-      ]).length,
-      expected,
+    const items = missingChildDateOfBirthInboxItemsForFamilies([
+      family([{ id: 'child', active: true }], markers),
+    ]);
+    assert.deepEqual(
+      items.map((item) => item.familyType),
+      expected ? [expected] : [],
       JSON.stringify(markers)
     );
   }

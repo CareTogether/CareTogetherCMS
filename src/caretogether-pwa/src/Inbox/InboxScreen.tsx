@@ -124,7 +124,7 @@ function getMessageProps(
               variant="body1"
               sx={{ display: 'inline', fontWeight: 'bold' }}
             >
-              Missing child date of birth:{' '}
+              Missing child date of birth ({item.familyType} family):{' '}
             </Typography>
             <PersonName person={item.child} />
           </>
