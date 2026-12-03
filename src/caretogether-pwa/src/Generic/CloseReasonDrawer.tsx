@@ -104,7 +104,7 @@ export function CloseReasonDrawer({
           </Grid>
         </Box>
         <DrawerFooter>
-          <Button variant="contained" color="secondary" onClick={onClose}>
+          <Button variant="text" color="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button

@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../../Generic/DrawerFooter';
 import CloseIcon from '@mui/icons-material/Close';
 import {
   Alert,
@@ -268,7 +269,8 @@ export function ArrangementRequirementManagementDrawerV2({
   } = useArrangementRequirementSelection({
     context: workflow?.context,
     defaultSelectionScope: 'arrangement-workflow-contexts',
-    requirement: workflow?.kind === 'missing' ? workflow.requirement : undefined,
+    requirement:
+      workflow?.kind === 'missing' ? workflow.requirement : undefined,
     resetOnWorkflowChange: true,
     resetSelectionKey: workflow,
     selectedV1Case,
@@ -310,7 +312,9 @@ export function ArrangementRequirementManagementDrawerV2({
     resetOnWorkflowChange: true,
     workflowOpen: open && !!workflow,
   });
-  const validityDuration = parseRequirementValidity(requirementPolicy?.validity);
+  const validityDuration = parseRequirementValidity(
+    requirementPolicy?.validity
+  );
 
   useEffect(() => {
     if (!open || !workflow) return;
@@ -336,9 +340,7 @@ export function ArrangementRequirementManagementDrawerV2({
     workflow.kind === 'missing' &&
     requirementPolicy &&
     hasValidArrangementSelection &&
-    (tabValue === 0
-      ? canCompleteRequirement
-      : canExemptRequirement);
+    (tabValue === 0 ? canCompleteRequirement : canExemptRequirement);
   const canSave = workflow.kind === 'missing' ? canSaveMissing : true;
 
   const uploadDocument = async () => {
@@ -493,13 +495,20 @@ export function ArrangementRequirementManagementDrawerV2({
         paper: {
           sx: {
             width: { xs: '100%', sm: 560, md: 620 },
-            p: 2,
-            pt: { xs: 7, sm: 8, md: 6 },
           },
         },
       }}
     >
-      <Stack spacing={2.25}>
+      <Stack
+        spacing={2.25}
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
+        }}
+      >
         <Stack
           direction="row"
           spacing={1}
@@ -790,25 +799,20 @@ export function ArrangementRequirementManagementDrawerV2({
         )}
 
         {uploadError && <Alert severity="error">{uploadError}</Alert>}
-
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ justifyContent: 'flex-end' }}
-        >
-          <Button color="secondary" disabled={saving} onClick={closeDrawer}>
-            Cancel
-          </Button>
-          <Button
-            color={workflow.kind === 'exempted' ? 'secondary' : 'primary'}
-            disabled={!canSave || saving}
-            onClick={save}
-            variant="contained"
-          >
-            {saveLabel}
-          </Button>
-        </Stack>
       </Stack>
+      <DrawerFooter>
+        <Button color="secondary" disabled={saving} onClick={closeDrawer}>
+          Cancel
+        </Button>
+        <Button
+          color={workflow.kind === 'exempted' ? 'secondary' : 'primary'}
+          disabled={!canSave || saving}
+          onClick={save}
+          variant="contained"
+        >
+          {saveLabel}
+        </Button>
+      </DrawerFooter>
     </Drawer>
   );
 }

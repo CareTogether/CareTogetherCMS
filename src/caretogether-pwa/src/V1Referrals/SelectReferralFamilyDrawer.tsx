@@ -99,7 +99,7 @@ export function SelectReferralFamilyDrawer({
         </Box>
         <DrawerFooter>
           <Button
-            variant="contained"
+            variant="text"
             color="secondary"
             onClick={onCancel}
             disabled={working}

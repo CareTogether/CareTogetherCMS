@@ -159,7 +159,7 @@ export function AddNewReferralDrawer({ onClose }: AddNewReferralDrawerProps) {
         </Box>
         <DrawerFooter>
           <Button
-            variant="contained"
+            variant="text"
             color="secondary"
             onClick={onClose}
             disabled={isSubmitting}

@@ -1,3 +1,4 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import { Fragment, useState } from 'react';
 import {
   Autocomplete,
@@ -88,14 +89,16 @@ export function FunctionAssignmentsEditorDrawer({
           sx: {
             width: { xs: '100%', sm: 500 },
             boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
           },
         },
       }}
     >
-      <Stack spacing={2}>
+      <Stack
+        spacing={2}
+        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}
+      >
         <Typography variant="h6">{title}</Typography>
 
         {editorRows.map(({ assignmentRole, options, selectedCandidate }) => {
@@ -134,37 +137,26 @@ export function FunctionAssignmentsEditorDrawer({
             </Box>
           );
         })}
-
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={2}
-          sx={{
-            justifyContent: 'flex-end',
-            '& > .MuiButton-root': {
-              width: { xs: '100%', sm: 'auto' },
-              minHeight: { xs: 44, sm: 'auto' },
-            },
+      </Stack>
+      <DrawerFooter>
+        <Button
+          color="secondary"
+          variant="text"
+          disabled={isSaving}
+          onClick={closeDrawer}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="contained"
+          disabled={isSaving || !canSave}
+          onClick={() => {
+            void saveAssignments();
           }}
         >
-          <Button
-            color="secondary"
-            variant="contained"
-            disabled={isSaving}
-            onClick={closeDrawer}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            disabled={isSaving || !canSave}
-            onClick={() => {
-              void saveAssignments();
-            }}
-          >
-            Save
-          </Button>
-        </Stack>
-      </Stack>
+          Save
+        </Button>
+      </DrawerFooter>
     </Drawer>
   );
 }
@@ -219,48 +211,50 @@ export function FunctionAssignmentsSection({
         </Typography>
       ) : (
         <Stack spacing={0.5}>
-          {assignedVolunteerRows.map(({ assignedVolunteers, assignmentRole }) => {
-            return (
-              <Typography key={assignmentRole}>
-                <strong>{assignmentRole}:</strong>{' '}
-                {assignedVolunteers.length === 0
-                  ? '—'
-                  : assignedVolunteers.map((assignment, index) => {
-                      const personEntry = peopleById.get(assignment.personId);
-                      const name = personNameString(personEntry?.person);
+          {assignedVolunteerRows.map(
+            ({ assignedVolunteers, assignmentRole }) => {
+              return (
+                <Typography key={assignmentRole}>
+                  <strong>{assignmentRole}:</strong>{' '}
+                  {assignedVolunteers.length === 0
+                    ? '—'
+                    : assignedVolunteers.map((assignment, index) => {
+                        const personEntry = peopleById.get(assignment.personId);
+                        const name = personNameString(personEntry?.person);
 
-                      return (
-                        <Fragment
-                          key={`${assignment.assignmentRole}:${assignment.personId}`}
-                        >
-                          {index > 0 && ', '}
-                          {personEntry ? (
-                            <Button
-                              variant="text"
-                              sx={{
-                                p: 0,
-                                minWidth: 'auto',
-                                textTransform: 'none',
-                                fontSize: 'inherit',
-                                fontWeight: 'inherit',
-                                lineHeight: 'inherit',
-                                verticalAlign: 'baseline',
-                              }}
-                              onClick={() =>
-                                appNavigate.family(personEntry.familyId)
-                              }
-                            >
-                              {name}
-                            </Button>
-                          ) : (
-                            name
-                          )}
-                        </Fragment>
-                      );
-                    })}
-              </Typography>
-            );
-          })}
+                        return (
+                          <Fragment
+                            key={`${assignment.assignmentRole}:${assignment.personId}`}
+                          >
+                            {index > 0 && ', '}
+                            {personEntry ? (
+                              <Button
+                                variant="text"
+                                sx={{
+                                  p: 0,
+                                  minWidth: 'auto',
+                                  textTransform: 'none',
+                                  fontSize: 'inherit',
+                                  fontWeight: 'inherit',
+                                  lineHeight: 'inherit',
+                                  verticalAlign: 'baseline',
+                                }}
+                                onClick={() =>
+                                  appNavigate.family(personEntry.familyId)
+                                }
+                              >
+                                {name}
+                              </Button>
+                            ) : (
+                              name
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                </Typography>
+              );
+            }
+          )}
         </Stack>
       )}
 

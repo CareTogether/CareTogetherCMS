@@ -1,6 +1,7 @@
 import CloseIcon from '@mui/icons-material/Close';
 import { Box, Drawer, IconButton, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import {
   approvalRequirementManagementTitles,
   approvalRequirementName,
@@ -10,6 +11,7 @@ import type { ApprovalLedgerOccurrence } from './approvalLedgerViewModel';
 
 export function ApprovalManagementDrawer({
   children,
+  actions,
   mode,
   occurrence,
   open,
@@ -17,6 +19,7 @@ export function ApprovalManagementDrawer({
   onClose,
 }: {
   children: ReactNode;
+  actions?: ReactNode;
   mode: ApprovalRequirementManagementMode | null;
   occurrence: ApprovalLedgerOccurrence | undefined;
   open: boolean;
@@ -33,14 +36,26 @@ export function ApprovalManagementDrawer({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500, md: 560 },
-            p: 2,
-            pt: { xs: 7, sm: 8, md: 6 },
+            ...(actions ? {} : { p: 2, pt: { xs: 7, sm: 8, md: 6 } }),
           },
         },
       }}
     >
       {occurrence && mode && (
-        <Stack spacing={2}>
+        <Stack
+          spacing={2}
+          sx={
+            actions
+              ? {
+                  flex: 1,
+                  minHeight: 0,
+                  overflowY: 'auto',
+                  p: 2,
+                  pt: { xs: 7, sm: 8, md: 6 },
+                }
+              : undefined
+          }
+        >
           <Box
             sx={{
               display: 'flex',
@@ -79,6 +94,7 @@ export function ApprovalManagementDrawer({
           {children}
         </Stack>
       )}
+      {actions && occurrence && mode && <DrawerFooter>{actions}</DrawerFooter>}
     </Drawer>
   );
 }

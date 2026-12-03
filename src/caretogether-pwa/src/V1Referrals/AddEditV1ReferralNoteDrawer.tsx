@@ -1,8 +1,8 @@
-import { Drawer, Button, TextField, Box, Typography } from "@mui/material";
-import { useEffect, useId, useMemo, useState } from "react";
-import { V1ReferralNoteEntry, V1ReferralNoteStatus } from "../GeneratedClient";
-import { useV1ReferralNotesModel } from "../Model/V1ReferralNotesModel";
-import { DrawerFooter } from "../Generic/DrawerFooter";
+import { Drawer, Button, TextField, Box, Typography } from '@mui/material';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { V1ReferralNoteEntry, V1ReferralNoteStatus } from '../GeneratedClient';
+import { useV1ReferralNotesModel } from '../Model/V1ReferralNotesModel';
+import { DrawerFooter } from '../Generic/DrawerFooter';
 
 type AddEditV1ReferralNoteDrawerProps = {
   referralId: string;
@@ -21,13 +21,13 @@ export function AddEditV1ReferralNoteDrawer({
   const titleId = useId();
   const isEdit = !!note;
 
-  const [contents, setContents] = useState("");
-  const [accessLevel, setAccessLevel] = useState<string>("");
+  const [contents, setContents] = useState('');
+  const [accessLevel, setAccessLevel] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setContents(note?.contents ?? "");
-    setAccessLevel(note?.accessLevel ?? "");
+    setContents(note?.contents ?? '');
+    setAccessLevel(note?.accessLevel ?? '');
   }, [note]);
 
   const disabled =
@@ -36,8 +36,8 @@ export function AddEditV1ReferralNoteDrawer({
     (isEdit && note?.status !== V1ReferralNoteStatus.Draft);
 
   const drawerTitle = useMemo(() => {
-    if (!isEdit) return "Add referral note";
-    return "Edit referral note";
+    if (!isEdit) return 'Add referral note';
+    return 'Edit referral note';
   }, [isEdit]);
 
   async function onSave() {
@@ -47,7 +47,7 @@ export function AddEditV1ReferralNoteDrawer({
     try {
       const noteId = isEdit ? note!.id : crypto.randomUUID();
       const trimmedAccessLevel =
-        accessLevel.trim() === "" ? undefined : accessLevel.trim();
+        accessLevel.trim() === '' ? undefined : accessLevel.trim();
 
       if (isEdit) {
         await editDraftReferralNote(
@@ -55,7 +55,7 @@ export function AddEditV1ReferralNoteDrawer({
           noteId,
           contents,
           undefined,
-          trimmedAccessLevel,
+          trimmedAccessLevel
         );
       } else {
         await createDraftReferralNote(
@@ -63,7 +63,7 @@ export function AddEditV1ReferralNoteDrawer({
           noteId,
           contents,
           undefined,
-          trimmedAccessLevel,
+          trimmedAccessLevel
         );
       }
 
@@ -80,19 +80,19 @@ export function AddEditV1ReferralNoteDrawer({
       onClose={() => !saving && onClose()}
       slotProps={{
         paper: {
-          role: "dialog",
-          "aria-modal": true,
-          "aria-labelledby": titleId,
+          role: 'dialog',
+          'aria-modal': true,
+          'aria-labelledby': titleId,
           sx: {
-            width: { xs: "100%", sm: 600 },
+            width: { xs: '100%', sm: 600 },
             top: 45,
-            height: "calc(100% - 45px)",
-            display: "flex",
+            height: 'calc(100% - 45px)',
+            display: 'flex',
           },
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 3 }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
         <Typography id={titleId} variant="h6" sx={{ mb: 2 }}>
           {drawerTitle}
         </Typography>
@@ -125,7 +125,7 @@ export function AddEditV1ReferralNoteDrawer({
 
       <DrawerFooter>
         <Button
-          variant="contained"
+          variant="text"
           color="secondary"
           onClick={() => !saving && onClose()}
           disabled={saving}
@@ -133,7 +133,7 @@ export function AddEditV1ReferralNoteDrawer({
           Cancel
         </Button>
         <Button variant="contained" onClick={onSave} disabled={disabled}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? 'Saving…' : 'Save'}
         </Button>
       </DrawerFooter>
     </Drawer>

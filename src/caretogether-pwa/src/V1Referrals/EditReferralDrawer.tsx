@@ -187,7 +187,7 @@ export function EditReferralDrawer({
         </Box>
         <DrawerFooter>
           <Button
-            variant="contained"
+            variant="text"
             color="secondary"
             onClick={onClose}
             disabled={isSubmitting}

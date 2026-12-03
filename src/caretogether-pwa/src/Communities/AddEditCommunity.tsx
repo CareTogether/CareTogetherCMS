@@ -1,4 +1,6 @@
+import { DrawerFooter } from '../Generic/DrawerFooter';
 import {
+  Box,
   Button,
   Checkbox,
   FormControl,
@@ -171,116 +173,117 @@ export function AddEditCommunity({
   }
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <Typography className="ph-unmask" variant="h6">
-          {community ? 'Edit Organization' : 'Add New Organization'}
-        </Typography>
-      </Grid>
-      <Grid size={12}>
-        <TextField
-          type="text"
-          fullWidth
-          required
-          label="Name"
-          placeholder="Enter a name for the organization"
-          error={name.length === 0}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </Grid>
-      <Grid size={12}>
-        <TextField
-          type="text"
-          fullWidth
-          multiline
-          minRows={4}
-          label="Description"
-          placeholder="Provide a description for the organization"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </Grid>
-      {organizationCategoriesEnabled && (
-        <Grid size={12}>
-          <FormControl
-            component="fieldset"
-            fullWidth
-            size="small"
-            sx={{ minWidth: 0 }}
-          >
-            <Typography
-              component="legend"
-              variant="subtitle2"
-              className="ph-unmask"
-              sx={{ mb: 0.5 }}
-            >
-              Categories
-            </Typography>
-            {categoryOptions.length === 0 ? (
-              <Typography
-                className="ph-unmask"
-                color="text.secondary"
-                variant="body2"
-              >
-                No categories are configured for this Tenant. A Tenant
-                administrator can add them in Settings.
-              </Typography>
-            ) : (
-              <FormGroup>
-                {categoryOptions.map((category) => (
-                  <FormControlLabel
-                    key={category.id}
-                    label={category.label}
-                    sx={{ m: 0, overflowWrap: 'anywhere' }}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={selectedCategories.some(
-                          (selected) => selected.id === category.id
-                        )}
-                        onChange={(_event, checked) =>
-                          setSelectedCategories((current) =>
-                            checked
-                              ? [...current, category]
-                              : current.filter(
-                                  (selected) => selected.id !== category.id
-                                )
-                          )
-                        }
-                      />
-                    }
-                  />
-                ))}
-              </FormGroup>
-            )}
-            <FormHelperText>
-              <Link
-                className="ph-unmask"
-                component={RouterLink}
-                to={categorySettingsHref}
-                onClick={confirmNavigation}
-                underline="hover"
-              >
-                Edit organization categories
-              </Link>
-            </FormHelperText>
-          </FormControl>
-        </Grid>
-      )}
-      <Grid
-        size={12}
+    <>
+      <Box
         sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          p: 2,
+          pt: { xs: 7, sm: 8, md: 6 },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <Typography className="ph-unmask" variant="h6">
+              {community ? 'Edit Organization' : 'Add New Organization'}
+            </Typography>
+          </Grid>
+          <Grid size={12}>
+            <TextField
+              type="text"
+              fullWidth
+              required
+              label="Name"
+              placeholder="Enter a name for the organization"
+              error={name.length === 0}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Grid>
+          <Grid size={12}>
+            <TextField
+              type="text"
+              fullWidth
+              multiline
+              minRows={4}
+              label="Description"
+              placeholder="Provide a description for the organization"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </Grid>
+          {organizationCategoriesEnabled && (
+            <Grid size={12}>
+              <FormControl
+                component="fieldset"
+                fullWidth
+                size="small"
+                sx={{ minWidth: 0 }}
+              >
+                <Typography
+                  component="legend"
+                  variant="subtitle2"
+                  className="ph-unmask"
+                  sx={{ mb: 0.5 }}
+                >
+                  Categories
+                </Typography>
+                {categoryOptions.length === 0 ? (
+                  <Typography
+                    className="ph-unmask"
+                    color="text.secondary"
+                    variant="body2"
+                  >
+                    No categories are configured for this Tenant. A Tenant
+                    administrator can add them in Settings.
+                  </Typography>
+                ) : (
+                  <FormGroup>
+                    {categoryOptions.map((category) => (
+                      <FormControlLabel
+                        key={category.id}
+                        label={category.label}
+                        sx={{ m: 0, overflowWrap: 'anywhere' }}
+                        control={
+                          <Checkbox
+                            size="small"
+                            checked={selectedCategories.some(
+                              (selected) => selected.id === category.id
+                            )}
+                            onChange={(_event, checked) =>
+                              setSelectedCategories((current) =>
+                                checked
+                                  ? [...current, category]
+                                  : current.filter(
+                                      (selected) => selected.id !== category.id
+                                    )
+                              )
+                            }
+                          />
+                        }
+                      />
+                    ))}
+                  </FormGroup>
+                )}
+                <FormHelperText>
+                  <Link
+                    className="ph-unmask"
+                    component={RouterLink}
+                    to={categorySettingsHref}
+                    onClick={confirmNavigation}
+                    underline="hover"
+                  >
+                    Edit organization categories
+                  </Link>
+                </FormHelperText>
+              </FormControl>
+            </Grid>
+          )}
+        </Grid>
+      </Box>
+      <DrawerFooter>
+        <Button color="secondary" variant="text" onClick={onClose}>
           Cancel
         </Button>
         <Button
@@ -291,7 +294,7 @@ export function AddEditCommunity({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

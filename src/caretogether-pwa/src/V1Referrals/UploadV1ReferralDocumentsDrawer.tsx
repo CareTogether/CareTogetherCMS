@@ -1,11 +1,11 @@
-import { useId, useRef, useState } from "react";
-import { Box, Button, Drawer, Typography } from "@mui/material";
-import { CloudUpload as CloudUploadIcon } from "@mui/icons-material";
+import { useId, useRef, useState } from 'react';
+import { Box, Button, Drawer, Typography } from '@mui/material';
+import { CloudUpload as CloudUploadIcon } from '@mui/icons-material';
 
-import { useRequiredSelectedLocationContext } from "../Model/Data";
-import { uploadV1ReferralFileToTenant } from "../Model/FilesModel";
-import { useV1ReferralsModel } from "../Model/V1ReferralsModel";
-import { DrawerFooter } from "../Generic/DrawerFooter";
+import { useRequiredSelectedLocationContext } from '../Model/Data';
+import { uploadV1ReferralFileToTenant } from '../Model/FilesModel';
+import { useV1ReferralsModel } from '../Model/V1ReferralsModel';
+import { DrawerFooter } from '../Generic/DrawerFooter';
 
 type HttpErrorLike = {
   response?: {
@@ -16,24 +16,24 @@ type HttpErrorLike = {
 };
 
 function formatUploadError(e: unknown): string {
-  if (typeof e === "object" && e !== null) {
+  if (typeof e === 'object' && e !== null) {
     const err = e as HttpErrorLike;
 
     const status = err.response?.status;
-    if (typeof status === "number") {
+    if (typeof status === 'number') {
       const data =
         err.response?.data === undefined
-          ? ""
+          ? ''
           : `: ${JSON.stringify(err.response.data)}`;
       return `Upload failed (${status})${data}`;
     }
 
-    if (typeof err.message === "string" && err.message.trim() !== "") {
+    if (typeof err.message === 'string' && err.message.trim() !== '') {
       return `Upload failed: ${err.message}`;
     }
   }
 
-  return "Upload failed. Please try again.";
+  return 'Upload failed. Please try again.';
 }
 
 export function UploadV1ReferralDocumentsDrawer(props: {
@@ -63,7 +63,7 @@ export function UploadV1ReferralDocumentsDrawer(props: {
         organizationId,
         locationId,
         referralId,
-        file,
+        file
       );
 
       await uploadReferralDocumentMetadata(referralId, documentId, file.name);
@@ -82,19 +82,19 @@ export function UploadV1ReferralDocumentsDrawer(props: {
       onClose={() => !working && onClose(false)}
       slotProps={{
         paper: {
-          role: "dialog",
-          "aria-modal": true,
-          "aria-labelledby": titleId,
+          role: 'dialog',
+          'aria-modal': true,
+          'aria-labelledby': titleId,
           sx: {
-            width: { xs: "100%", sm: 600 },
+            width: { xs: '100%', sm: 600 },
             top: 45,
-            height: "calc(100% - 45px)",
-            display: "flex",
+            height: 'calc(100% - 45px)',
+            display: 'flex',
           },
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 3 }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
         <Typography id={titleId} variant="h6" sx={{ mb: 2 }}>
           Upload Referral Document
         </Typography>
@@ -117,7 +117,7 @@ export function UploadV1ReferralDocumentsDrawer(props: {
           />
 
           <Typography sx={{ mt: 1 }}>
-            {file ? file.name : "No file selected"}
+            {file ? file.name : 'No file selected'}
           </Typography>
 
           {error && (
@@ -130,7 +130,7 @@ export function UploadV1ReferralDocumentsDrawer(props: {
 
       <DrawerFooter>
         <Button
-          variant="contained"
+          variant="text"
           color="secondary"
           onClick={() => !working && onClose(false)}
           disabled={working}

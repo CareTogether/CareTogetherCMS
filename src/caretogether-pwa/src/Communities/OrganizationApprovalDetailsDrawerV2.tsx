@@ -135,6 +135,38 @@ function OrganizationRequirementManagementDrawerV2({
       occurrence={occurrence}
       open={open}
       onClose={onClose}
+      actions={
+        (mode === 'complete' || mode === 'grantExemption') && (
+          <>
+            <Button color="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            {mode === 'complete' ? (
+              <Button
+                variant="contained"
+                disabled={
+                  !permissions(Permission.EditApprovalRequirementCompletion) ||
+                  (requiresDocument && !documentId)
+                }
+                onClick={() => void completeRequirement()}
+              >
+                Complete
+              </Button>
+            ) : (
+              <Button
+                variant="contained"
+                disabled={
+                  !permissions(Permission.EditApprovalRequirementExemption) ||
+                  !exemptionComments.trim()
+                }
+                onClick={() => void grantExemption()}
+              >
+                Exempt
+              </Button>
+            )}
+          </>
+        )
+      }
     >
       {occurrence && mode && (
         <Stack spacing={2}>
@@ -174,16 +206,6 @@ function OrganizationRequirementManagementDrawerV2({
                   </Select>
                 </FormControl>
               )}
-              <Button
-                variant="contained"
-                disabled={
-                  !permissions(Permission.EditApprovalRequirementCompletion) ||
-                  (requiresDocument && !documentId)
-                }
-                onClick={() => void completeRequirement()}
-              >
-                Complete
-              </Button>
             </Stack>
           )}
 
@@ -204,16 +226,6 @@ function OrganizationRequirementManagementDrawerV2({
                 slotProps={{ inputLabel: { shrink: true } }}
                 onChange={(event) => setExemptionExpiresOn(event.target.value)}
               />
-              <Button
-                variant="contained"
-                disabled={
-                  !permissions(Permission.EditApprovalRequirementExemption) ||
-                  !exemptionComments.trim()
-                }
-                onClick={() => void grantExemption()}
-              >
-                Exempt
-              </Button>
             </Stack>
           )}
 

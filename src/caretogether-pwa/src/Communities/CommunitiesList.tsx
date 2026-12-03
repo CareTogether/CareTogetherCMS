@@ -298,14 +298,6 @@ export function CommunitiesList() {
           anchor="right"
           open={addDrawerOpen}
           onClose={() => setAddDrawerOpen(false)}
-          slotProps={{
-            paper: {
-              sx: {
-                padding: 2,
-                paddingTop: { xs: 7, sm: 8, md: 6 },
-              },
-            },
-          }}
         >
           <AddEditCommunity
             availableCategories={

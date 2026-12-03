@@ -33,7 +33,9 @@ export function RolesSection() {
 
   const appNavigate = useAppNavigate();
 
-  const { SidePanel, openSidePanel, closeSidePanel } = useSidePanel();
+  const { SidePanel, openSidePanel, closeSidePanel } = useSidePanel({
+    padded: false,
+  });
 
   const permissions = useGlobalPermissions();
 
