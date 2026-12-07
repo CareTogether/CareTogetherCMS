@@ -1,5 +1,8 @@
+import { useFeatureFlagEnabled } from 'posthog-js/react';
+import { ACTIONABLE_DASHBOARD_FEATURE_FLAG } from '../featureFlags';
 import { useState } from 'react';
 import {
+  CalendarMonth as CalendarMonthIcon,
   Dashboard as DashboardIcon,
   Diversity3 as Diversity3Icon,
   Inbox,
@@ -44,6 +47,8 @@ export function ShellBottomNavigation() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const flags = useFeatureFlagsLoadable();
+  const actionableDashboard =
+    useFeatureFlagEnabled(ACTIONABLE_DASHBOARD_FEATURE_FLAG) === true;
   const permissions = useGlobalPermissionsLoadable();
   const canAccessClients = permissions(
     Permission.AccessPartneringFamiliesScreen
@@ -200,6 +205,15 @@ export function ShellBottomNavigation() {
                   primary="Dashboard"
                   icon={<DashboardIcon />}
                 />
+                {actionableDashboard && (
+                  <ListItemLink
+                    className="ph-unmask"
+                    darkColor
+                    to={`${locationPrefix}/calendar`}
+                    primary="Calendar"
+                    icon={<CalendarMonthIcon />}
+                  />
+                )}
                 {canAccessReferrals && (
                   <ListItemLink
                     className="ph-unmask"
