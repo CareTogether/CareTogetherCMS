@@ -16,6 +16,7 @@ import {
   ListItemButtonProps,
   Tooltip,
 } from '@mui/material';
+import type { Theme } from '@mui/material';
 import {
   ExpandLess,
   ExpandMore,
@@ -56,6 +57,35 @@ function TruncatedTooltip({
   );
 }
 
+const V2_LABEL_SLOT_PROPS = {
+  primary: { variant: 'body2', component: 'span' },
+} as const;
+
+/**
+ * V2 desktop rows with an expand chevron: hover, active and keyboard focus
+ * cover the whole row (link + chevron), like the rows without one.
+ */
+const v2FullRowStateSx = (selected: boolean) => (theme: Theme) => ({
+  ...(selected && {
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    '& .MuiDivider-root': { borderColor: 'transparent' },
+  }),
+  '&:hover': {
+    backgroundColor: selected
+      ? theme.palette.primary.main
+      : theme.palette.v2?.selectedRow,
+  },
+  '&:has(.Mui-focusVisible)': {
+    outline: `2px solid ${
+      selected ? theme.palette.primary.contrastText : theme.palette.primary.main
+    }`,
+    outlineOffset: -2,
+  },
+  // The row draws the focus ring, so the link part doesn't draw its own.
+  '&& .MuiListItemButton-root.Mui-focusVisible': { outline: 'none' },
+});
+
 interface ListItemLinkCollapsibleProps {
   icon?: React.ReactElement;
   primary: string;
@@ -70,6 +100,7 @@ interface ListItemLinkCollapsibleProps {
   paddingLeft?: number;
   collapsed?: boolean;
   darkColor?: boolean;
+  v2DesktopPresentation?: boolean;
   buttonProps?: Omit<ListItemButtonProps, 'onClick' | 'selected' | 'sx'> &
     Record<string, unknown>;
 }
@@ -85,6 +116,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
     paddingLeft = 1.5,
     collapsed = false,
     darkColor,
+    v2DesktopPresentation = false,
     buttonProps,
   } = props;
 
@@ -112,18 +144,33 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
   const mobileColor = '#555';
   const color = darkColor ? mobileColor : desktopColor;
 
+  const expandedPaddingLeft = v2DesktopPresentation ? 3 : paddingLeft;
+  const expandedIconWidth = v2DesktopPresentation ? 36 : 40;
+  const iconJustify =
+    v2DesktopPresentation && !collapsed ? 'flex-start' : 'center';
+  const labelSlotProps = v2DesktopPresentation
+    ? V2_LABEL_SLOT_PROPS
+    : undefined;
+  const labelFontWeight = v2DesktopPresentation ? 500 : undefined;
+  const showV2FullRowState = v2DesktopPresentation && Boolean(hasSubitems);
+
   return (
     <>
       <li className={className}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Box
+          sx={[
+            { display: 'flex', alignItems: 'center' },
+            showV2FullRowState && v2FullRowStateSx(selected),
+          ]}
+        >
           <ListItemButton
             component={to ? renderLink : 'button'}
             selected={selected}
             aria-label={collapsed ? primary : undefined}
             sx={{
-              paddingLeft: collapsed ? 0 : paddingLeft,
+              paddingLeft: collapsed ? 0 : expandedPaddingLeft,
               paddingRight: collapsed ? 0 : undefined,
-              minHeight: 48,
+              minHeight: v2DesktopPresentation ? 56 : 48,
               flexGrow: 1,
               color,
               alignItems: 'center',
@@ -135,9 +182,9 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
               <ListItemIcon
                 sx={{
                   color,
-                  minWidth: collapsed ? 0 : 40,
-                  mr: collapsed ? 0 : 1,
-                  justifyContent: 'center',
+                  minWidth: collapsed ? 0 : expandedIconWidth,
+                  mr: collapsed || v2DesktopPresentation ? 0 : 1,
+                  justifyContent: iconJustify,
                   flexShrink: 0,
                 }}
               >
@@ -149,6 +196,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
               <TruncatedTooltip title={primary}>
                 <ListItemText
                   primary={primary}
+                  slotProps={labelSlotProps}
                   sx={{
                     color,
                     // Ensure the text container allows truncation
@@ -156,6 +204,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                     flex: 1,
                     my: 0,
                     '& .MuiListItemText-primary': {
+                      fontWeight: labelFontWeight,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -195,6 +244,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                 <TruncatedTooltip title={item.label}>
                   <ListItemText
                     primary={item.label}
+                    slotProps={labelSlotProps}
                     sx={{
                       marginLeft: 6,
                       color: item.isActive ? '#fff' : '#fff8',
@@ -202,6 +252,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                       minWidth: 0,
                       flex: 1,
                       '& .MuiListItemText-primary': {
+                        fontWeight: labelFontWeight,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

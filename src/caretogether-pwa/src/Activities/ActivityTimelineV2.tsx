@@ -267,7 +267,13 @@ export function ActivityTimelineV2({
       </div>
 
       <AppTimeline position="right" sx={{ m: 0, p: 0 }}>
-        <Typography className="ph-unmask" variant="h3" sx={{ mb: 1 }}>
+        <Typography
+          className="ph-unmask"
+          variant="h6"
+          component="h3"
+          color="text.primary"
+          sx={{ mb: 1 }}
+        >
           Timeline
         </Typography>
         <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 1 }}>

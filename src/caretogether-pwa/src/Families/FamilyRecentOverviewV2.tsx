@@ -118,7 +118,13 @@ export function FamilyRecentOverviewV2({
           mb: 2,
         }}
       >
-        <Typography variant="h3" className="ph-unmask" sx={{ m: 0 }}>
+        <Typography
+          variant="h6"
+          component="h3"
+          color="text.primary"
+          className="ph-unmask"
+          sx={{ m: 0 }}
+        >
           Recent Activity: Last 7 days
         </Typography>
         <Button className="ph-unmask" size="small" onClick={onViewAll}>

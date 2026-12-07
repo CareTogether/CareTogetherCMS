@@ -3,6 +3,7 @@ import { Menu as MenuIcon, MenuOpen } from '@mui/icons-material';
 import {
   AppBar,
   Box,
+  Divider,
   IconButton,
   Skeleton,
   Toolbar,
@@ -20,12 +21,13 @@ import { useAtomValue } from 'jotai';
 import { ShellSearchBar } from './ShellSearchBar';
 import { ShellUserProfileMenu } from './ShellUserProfileMenu';
 import { ShellFullscreenToggle } from './ShellFullscreenToggle';
-import {
-  COLLAPSED_DRAWER_WIDTH,
-  SHELL_APP_BAR_HEIGHT,
-} from './shellLayoutConstants';
+import { SHELL_APP_BAR_HEIGHT } from './shellLayoutConstants';
 import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { FAMILY_SCREEN_V2_EARLY_ACCESS_FEATURE_FLAG } from '../featureFlags';
+
+const V2_SEARCH_WIDTH = 350;
+const V2_LOGO_SIZE = 32;
+const V2_LOGO_DIVIDER_HEIGHT = 24;
 
 interface ShellAppBarProps {
   menuDrawerOpen: boolean;
@@ -56,93 +58,122 @@ export function ShellAppBar({
       sx={{
         zIndex: 1201,
         backgroundColor: theme.palette.primary.main,
-        paddingLeft: isDesktop ? (menuDrawerOpen ? 0 : 0) : 0,
+        paddingLeft: 0,
         minHeight: SHELL_APP_BAR_HEIGHT,
         ...(isV2Desktop && {
-          backgroundColor: '#FFFFFF',
-          color: '#07666C',
+          backgroundColor: theme.palette.background.paper,
+          color: theme.palette.primary.main,
         }),
       }}
     >
       <Toolbar
-        variant={isDesktop ? 'dense' : 'regular'}
+        variant={isDesktop && !isV2 ? 'dense' : 'regular'}
+        disableGutters={isV2Desktop}
         sx={{
           paddingLeft: isDesktop ? 0 : undefined,
           display: 'flex',
           justifyContent: 'center',
           minHeight: SHELL_APP_BAR_HEIGHT,
           ...(isV2Desktop && {
-            px: 3,
-            py: 0.5,
-            gap: 2,
+            // Equal side columns keep the search centered on the full bar width;
+            // every column may shrink to zero, so the bar never overflows.
+            display: 'grid',
+            gridTemplateColumns: `minmax(0, 1fr) minmax(0, ${V2_SEARCH_WIDTH}px) minmax(0, 1fr)`,
+            alignItems: 'center',
+            columnGap: 2,
+            paddingLeft: 5,
+            paddingRight: 5,
             boxSizing: 'border-box',
           }),
         }}
       >
-        {isDesktop && isV2 && (
+        {isV2Desktop && (
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'flex-start',
+              gap: 1.5,
               minWidth: 0,
-              flex: '0 1 auto',
-              gap: 1,
             }}
           >
+            <Tooltip title={toggleLabel}>
+              <IconButton
+                size="small"
+                color="inherit"
+                aria-label={toggleLabel}
+                aria-expanded={menuDrawerOpen}
+                onClick={() => setMenuDrawerOpen(!menuDrawerOpen)}
+                sx={{ flexShrink: 0 }}
+              >
+                {menuDrawerOpen ? <MenuOpen /> : <MenuIcon />}
+              </IconButton>
+            </Tooltip>
             <Box
               sx={{
-                width: COLLAPSED_DRAWER_WIDTH,
-                flexShrink: 0,
                 display: 'flex',
-                justifyContent: 'center',
+                alignItems: 'center',
+                gap: 1,
+                flexShrink: 0,
               }}
             >
-              <Tooltip title={toggleLabel}>
-                <IconButton
-                  color="inherit"
-                  aria-label={toggleLabel}
-                  aria-expanded={menuDrawerOpen}
-                  onClick={() => setMenuDrawerOpen(!menuDrawerOpen)}
-                >
-                  {menuDrawerOpen ? <MenuOpen /> : <MenuIcon />}
-                </IconButton>
-              </Tooltip>
+              <Box
+                component="img"
+                src="/logo192.png"
+                alt="CareTogether"
+                sx={{
+                  display: 'block',
+                  width: V2_LOGO_SIZE,
+                  height: V2_LOGO_SIZE,
+                }}
+              />
+              {/* The image alt already names the product, so screen readers skip the wordmark. */}
+              <Typography
+                aria-hidden
+                component="span"
+                noWrap
+                sx={{
+                  display: { xs: 'none', lg: 'block' },
+                  fontSize: theme.typography.pxToRem(20),
+                  fontWeight: 600,
+                  color: theme.palette.primary.main,
+                }}
+              >
+                CareTogether
+              </Typography>
             </Box>
-            <Typography
-              className="ph-unmask"
-              variant="h6"
-              component="span"
-              noWrap
-              sx={{ flexShrink: 0 }}
-            >
-              CareTogether
-            </Typography>
+            <Divider
+              orientation="vertical"
+              sx={{ height: V2_LOGO_DIVIDER_HEIGHT, flexShrink: 0 }}
+            />
             <Box
               sx={{
                 minWidth: 0,
                 maxWidth: theme.spacing(28),
                 flex: '0 1 auto',
                 '& .MuiInputBase-input.MuiSelect-select': {
-                  ...theme.typography.subtitle1,
+                  ...theme.typography.body2,
                   fontWeight: theme.typography.fontWeightBold,
                   backgroundColor: 'transparent',
-                  color: '#07666C',
+                  color: theme.palette.primary.main,
                 },
                 '& .MuiTypography-root': {
-                  ...theme.typography.subtitle1,
+                  ...theme.typography.body2,
                   fontWeight: theme.typography.fontWeightBold,
-                  color: '#07666C',
+                  color: theme.palette.primary.main,
                 },
                 '& .MuiInputBase-input.MuiSelect-select.Mui-disabled': {
                   color: theme.palette.text.disabled,
                   WebkitTextFillColor: theme.palette.text.disabled,
                 },
-                '& .MuiInputBase-root .MuiSelect-icon': { color: '#07666C' },
+                '& .MuiInputBase-root .MuiSelect-icon': {
+                  color: theme.palette.primary.main,
+                },
                 '& .MuiInputBase-root:hover': {
                   backgroundColor: theme.palette.action.hover,
                 },
                 '& .MuiInputBase-root:focus-within': {
-                  outline: '2px solid #188F97',
+                  outline: `2px solid ${theme.palette.primary.main}`,
                   outlineOffset: 2,
                 },
               }}
@@ -150,7 +181,7 @@ export function ShellAppBar({
               <ShellContextSwitcher
                 contained
                 showOrganization={false}
-                v2DesktopPresentation={isV2Desktop}
+                v2DesktopPresentation
               />
             </Box>
           </Box>
@@ -217,32 +248,11 @@ export function ShellAppBar({
           </Box>
         )}
         <Box
-          sx={{
-            flexGrow: 1,
-            display: 'flex',
-            justifyContent: 'center',
-            ...(isV2 && isDesktop && { minWidth: 0 }),
-            ...(isV2Desktop && {
-              '& .MuiContainer-root': { mr: 0 },
-              '& .MuiOutlinedInput-root, & .MuiOutlinedInput-root.Mui-focused':
-                {
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 1,
-                },
-              '& .MuiInputAdornment-root, & .MuiSvgIcon-root': {
-                color: '#07666C',
-              },
-              '& input, & .MuiInputAdornment-root > .MuiSvgIcon-root': {
-                color: '#000000',
-              },
-              '& input::placeholder': { color: theme.palette.text.secondary },
-              '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
-                borderColor: '#000000',
-              },
-              '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline':
-                { borderColor: '#000000' },
-            }),
-          }}
+          sx={
+            isV2Desktop
+              ? { width: '100%', minWidth: 0 }
+              : { flexGrow: 1, display: 'flex', justifyContent: 'center' }
+          }
         >
           <ShellSearchBar
             v2DesktopPresentation={isV2Desktop}
@@ -256,15 +266,14 @@ export function ShellAppBar({
             alignItems: 'center',
             flexShrink: 0,
             ...(isV2Desktop && {
-              '& .MuiIconButton-root[aria-label="user account"]': {
-                width: 36,
-                height: 36,
-              },
+              justifyContent: 'flex-end',
+              gap: 1.5,
+              minWidth: 0,
             }),
           }}
         >
           <ShellFullscreenToggle />
-          <ShellUserProfileMenu />
+          <ShellUserProfileMenu v2DesktopPresentation={isV2Desktop} />
         </Box>
       </Toolbar>
     </AppBar>

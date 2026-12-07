@@ -197,7 +197,7 @@ export function ShellContextSwitcher({
               }),
               ...(useV2Dropdown && {
                 '& .MuiSelect-icon': {
-                  color: '#07666C',
+                  color: theme.palette.primary.main,
                   fontSize: 20,
                   top: 'calc(50% - 10px)',
                 },
@@ -222,7 +222,7 @@ export function ShellContextSwitcher({
                           backgroundColor: theme.palette.action.hover,
                         },
                         '&.Mui-selected': {
-                          color: '#07666C',
+                          color: theme.palette.primary.main,
                           backgroundColor: theme.palette.action.selected,
                           '&:hover, &.Mui-focusVisible': {
                             backgroundColor: theme.palette.action.hover,
@@ -271,7 +271,7 @@ export function ShellContextSwitcher({
                   fullWidth
                   startIcon={<AddIcon />}
                   sx={{
-                    ...(useV2Dropdown && { color: '#07666C' }),
+                    ...(useV2Dropdown && { color: theme.palette.primary.main }),
                     '&:hover': {
                       backgroundColor: useV2Dropdown
                         ? theme.palette.action.hover

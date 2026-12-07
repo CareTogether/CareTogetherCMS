@@ -90,7 +90,7 @@ export function FamilyPrimaryHeaderInfoV2({
           mb: 0.5,
         }}
       >
-        <Typography variant="h4">
+        <Typography {...v2Typography.pageTitle} component="h4">
           {familyLastName(family)}{' '}
           <Box component="span" className="ph-unmask">
             Family

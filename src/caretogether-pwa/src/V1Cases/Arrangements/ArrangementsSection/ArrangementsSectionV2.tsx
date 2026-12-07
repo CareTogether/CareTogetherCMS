@@ -52,7 +52,9 @@ export function ArrangementsSection({
         {!hideTitle && (
           <Typography
             className="ph-unmask"
-            variant="h3"
+            variant="h6"
+            component="h3"
+            color="text.primary"
             sx={{ m: 0, display: 'flex', alignItems: 'center' }}
           >
             Arrangements

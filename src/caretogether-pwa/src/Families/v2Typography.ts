@@ -7,7 +7,7 @@ type V2TypographyToken = {
 
 export const v2Typography = {
   pageTitle: {
-    variant: 'h4',
+    variant: 'pageTitle',
   },
   workspaceTitle: {
     variant: 'h5',

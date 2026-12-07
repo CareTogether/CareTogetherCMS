@@ -66,7 +66,12 @@ export function AssignmentsSection({
   return (
     <Grid item xs={12}>
       {!hideTitle && (
-        <Typography variant="h3" sx={{ marginBottom: 2 }}>
+        <Typography
+          variant="h6"
+          component="h3"
+          color="text.primary"
+          sx={{ marginBottom: 2 }}
+        >
           Assignments
         </Typography>
       )}

@@ -51,7 +51,13 @@ export function FamilyCaseHistoryTabV2({
         mb: 2,
       }}
     >
-      <Typography className="ph-unmask" variant="h3" sx={{ mb: 2 }}>
+      <Typography
+        className="ph-unmask"
+        variant="h6"
+        component="h3"
+        color="text.primary"
+        sx={{ mb: 2 }}
+      >
         Case History
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

@@ -112,7 +112,9 @@ export function FamilyOverviewTabV2({
               <Grid item xs={12} sm={6} md={4} style={{ paddingRight: 20 }}>
                 <Typography
                   className="ph-unmask"
-                  variant="h3"
+                  variant="h6"
+                  component="h3"
+                  color="text.primary"
                   style={{ marginBottom: 0 }}
                 >
                   Incomplete
@@ -129,7 +131,9 @@ export function FamilyOverviewTabV2({
               <Grid item xs={12} sm={6} md={4} style={{ paddingRight: 20 }}>
                 <Typography
                   className="ph-unmask"
-                  variant="h3"
+                  variant="h6"
+                  component="h3"
+                  color="text.primary"
                   style={{ marginBottom: 0 }}
                 >
                   Completed
@@ -210,7 +214,12 @@ export function FamilyOverviewTabV2({
               mb: 1,
             }}
           >
-            <Typography className="ph-unmask" variant="h3">
+            <Typography
+              className="ph-unmask"
+              variant="h6"
+              component="h3"
+              color="text.primary"
+            >
               Organizations
             </Typography>
             {canAddCommunity && (

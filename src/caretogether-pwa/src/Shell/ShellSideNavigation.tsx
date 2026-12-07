@@ -41,8 +41,12 @@ import { SHELL_DRAWER_TOP_OFFSET } from './shellLayoutConstants';
 
 interface SideNavigationMenuProps {
   open: boolean;
+  v2DesktopPresentation: boolean;
 }
-function SideNavigationMenu({ open }: SideNavigationMenuProps) {
+function SideNavigationMenu({
+  open,
+  v2DesktopPresentation,
+}: SideNavigationMenuProps) {
   const flags = useFeatureFlagsLoadable();
   const permissions = useGlobalPermissionsLoadable();
 
@@ -69,6 +73,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
       sx={{
         '& .MuiListItem-root.Mui-selected': { color: '#ffff' },
         '& .MuiListItem-root.Mui-selected svg': { color: '#ffff' },
+        ...(v2DesktopPresentation && { pt: 3 }),
       }}
     >
       {flags === null ? (
@@ -106,6 +111,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
             primary="Dashboard"
             icon={<DashboardIcon />}
             collapsed={collapsed}
+            v2DesktopPresentation={v2DesktopPresentation}
           />
           <ListItemLink
             className="ph-unmask"
@@ -117,6 +123,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               </Badge>
             }
             collapsed={collapsed}
+            v2DesktopPresentation={v2DesktopPresentation}
           />
           {canAccessReferrals && referralsEnabled && (
             <ListItemLink
@@ -125,6 +132,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Referrals"
               icon={<PermPhoneMsgIcon />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
 
@@ -135,6 +143,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Clients"
               icon={<HandshakeIcon />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
           {permissions(Permission.AccessVolunteersScreen) && (
@@ -144,6 +153,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Volunteers"
               icon={<PeopleIcon />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
           {permissions(Permission.AccessOrganizationsScreen) && (
@@ -153,6 +163,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Organizations"
               icon={<Diversity3Icon />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
 
@@ -165,11 +176,14 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               subitems={reportSubmenuItems}
               defaultOpen
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
 
           {(permissions(Permission.AccessSettingsScreen) ||
-            permissions(Permission.AccessSupportScreen)) && <Divider />}
+            permissions(Permission.AccessSupportScreen)) && (
+            <Divider sx={v2DesktopPresentation ? { my: 3 } : undefined} />
+          )}
 
           {permissions(Permission.AccessSettingsScreen) && (
             <ListItemLink
@@ -178,6 +192,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Settings"
               icon={<SettingsIcon sx={{ color: '#fff8' }} />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
               {...(open && {
                 subitems: [
                   {
@@ -202,9 +217,13 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               primary="Support"
               icon={<SupportIcon />}
               collapsed={collapsed}
+              v2DesktopPresentation={v2DesktopPresentation}
             />
           )}
-          <WhatsNew collapsed={collapsed} />
+          <WhatsNew
+            collapsed={collapsed}
+            v2DesktopPresentation={v2DesktopPresentation}
+          />
         </>
       )}
     </List>
@@ -240,8 +259,12 @@ export function ShellSideNavigation({
             minWidth: width, // Prevent shrinking
             maxWidth: width, // Prevent expanding
             boxSizing: 'border-box',
-            backgroundColor: isV2 ? '#FFFFFF' : theme.palette.primary.dark,
-            color: isV2 ? '#07666C' : theme.palette.primary.contrastText,
+            backgroundColor: isV2
+              ? theme.palette.background.paper
+              : theme.palette.primary.dark,
+            color: isV2
+              ? theme.palette.primary.main
+              : theme.palette.primary.contrastText,
             overflowX: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -263,20 +286,25 @@ export function ShellSideNavigation({
               color: theme.palette.text.primary,
               '& .MuiListItemText-root': { color: 'inherit' },
               '& .MuiListItemIcon-root, & .MuiSvgIcon-root': {
-                color: '#07666C',
+                color: theme.palette.primary.main,
               },
-              '&:hover': { backgroundColor: theme.palette.action.hover },
-              '&.Mui-selected': {
-                backgroundColor: '#07666C',
-                color: '#FFFFFF',
-                '& .MuiListItemIcon-root, & .MuiSvgIcon-root': {
-                  color: '#FFFFFF',
-                },
-                '&:hover': { backgroundColor: '#07666C' },
-              },
+              '&:hover': { backgroundColor: theme.palette.v2?.selectedRow },
               '&.Mui-focusVisible': {
-                outline: '2px solid #188F97',
+                outline: `2px solid ${theme.palette.primary.main}`,
                 outlineOffset: -2,
+              },
+              '&.Mui-selected': {
+                backgroundColor: theme.palette.primary.main,
+                color: theme.palette.primary.contrastText,
+                '& .MuiListItemIcon-root, & .MuiSvgIcon-root': {
+                  color: theme.palette.primary.contrastText,
+                },
+                '&:hover': { backgroundColor: theme.palette.primary.main },
+                // Keep the focus ring visible against the teal active background.
+                '&.Mui-focusVisible': {
+                  backgroundColor: theme.palette.primary.main,
+                  outlineColor: theme.palette.primary.contrastText,
+                },
               },
               '&.Mui-disabled': {
                 opacity: theme.palette.action.disabledOpacity,
@@ -288,16 +316,18 @@ export function ShellSideNavigation({
           }),
         }}
       >
-        <SideNavigationMenu open={open} />
+        <SideNavigationMenu open={open} v2DesktopPresentation={isV2} />
       </Box>
       {open && (
         <Box
           sx={{
-            backgroundColor: isV2 ? '#FFFFFF' : theme.palette.primary.dark,
+            backgroundColor: isV2
+              ? theme.palette.background.paper
+              : theme.palette.primary.dark,
             borderTop: `1px solid ${theme.palette.divider}`,
             ...(isV2 && {
               '& .MuiTypography-root': { color: theme.palette.text.secondary },
-              '& a': { color: '#07666C !important' },
+              '& a': { color: `${theme.palette.primary.main} !important` },
             }),
           }}
         >

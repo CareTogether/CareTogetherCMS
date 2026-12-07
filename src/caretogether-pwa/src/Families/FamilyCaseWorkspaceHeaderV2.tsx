@@ -158,7 +158,8 @@ export function FamilyCaseWorkspaceHeaderV2({
             <Stack spacing={1}>
               <Box>
                 <Typography
-                  variant="h3"
+                  variant="h6"
+                  component="h3"
                   color="text.secondary"
                   sx={{
                     display: 'block',
@@ -367,7 +368,12 @@ export function FamilyCaseWorkspaceHeaderV2({
               >
                 Case
               </Typography>
-              <Typography className="ph-unmask" variant="h3">
+              <Typography
+                className="ph-unmask"
+                variant="h6"
+                component="h3"
+                color="text.primary"
+              >
                 No current case
               </Typography>
               {!referralsEnabled && permissions(Permission.CreateV1Case) && (

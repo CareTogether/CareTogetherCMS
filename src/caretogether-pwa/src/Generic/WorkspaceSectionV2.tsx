@@ -35,7 +35,7 @@ export function WorkspaceSectionV2({
         }}
       >
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2">{title}</Typography>
+          <Typography variant="subtitle1">{title}</Typography>
           {description && (
             <Typography color="text.secondary" variant="caption">
               {description}

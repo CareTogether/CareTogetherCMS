@@ -51,7 +51,7 @@ test.describe('V2 shell', () => {
       header.getByRole('heading', { name: 'Inbox', exact: true })
     ).toHaveCount(0);
     await expect(
-      header.getByText('CareTogether', { exact: true })
+      header.getByRole('img', { name: 'CareTogether', exact: true })
     ).toBeVisible();
     await expect(
       header.getByRole('combobox', { name: 'Location', exact: true })

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Search as SearchIcon } from '@mui/icons-material';
 import {
   Autocomplete,
+  Box,
   Container,
   FilterOptionsState,
   IconButton,
@@ -27,6 +28,16 @@ import {
 } from './ShellSearchMatchExplanation';
 
 const MAX_DISPLAYED_RESULTS = 100;
+
+const v2DesktopSearchFieldSx = {
+  '& .MuiOutlinedInput-root': {
+    backgroundColor: 'background.paper',
+    borderRadius: 1,
+  },
+  '& input': { color: 'text.primary' },
+  '& input::placeholder': { color: 'text.secondary', opacity: 1 },
+  '& .MuiInputAdornment-root .MuiSvgIcon-root': { color: 'text.secondary' },
+} as const;
 
 interface FamilySearchResult {
   id: string;
@@ -228,7 +239,7 @@ export function ShellSearchBar({
   const searchInner = (
     <Autocomplete
       ref={searchBoxRef}
-      size={isDesktop ? 'small' : 'medium'}
+      size={isDesktop && !useV2Dropdown ? 'small' : 'medium'}
       fullWidth
       onBlur={() => setOpenMobileSearch(false)}
       autoHighlight
@@ -297,18 +308,22 @@ export function ShellSearchBar({
           size={params.size}
           variant="outlined"
           placeholder="Search families and people"
-          sx={{
-            '.Mui-focused': {
-              backgroundColor: theme.palette.primary.dark,
-            },
-            '& input, & .MuiInputAdornment-root': {
-              color: theme.palette.primary.contrastText,
-            },
-            '& .MuiOutlinedInput-notchedOutline, .Mui-focused & .MuiOutlinedInput-notchedOutline':
-              {
-                borderColor: '#fff8',
-              },
-          }}
+          sx={
+            useV2Dropdown
+              ? v2DesktopSearchFieldSx
+              : {
+                  '.Mui-focused': {
+                    backgroundColor: theme.palette.primary.dark,
+                  },
+                  '& input, & .MuiInputAdornment-root': {
+                    color: theme.palette.primary.contrastText,
+                  },
+                  '& .MuiOutlinedInput-notchedOutline, .Mui-focused & .MuiOutlinedInput-notchedOutline':
+                    {
+                      borderColor: '#fff8',
+                    },
+                }
+          }
           slotProps={{
             ...params.slotProps,
             input: {
@@ -328,6 +343,10 @@ export function ShellSearchBar({
       )}
     />
   );
+
+  if (useV2Dropdown) {
+    return <Box sx={{ width: '100%' }}>{searchInner}</Box>;
+  }
 
   return (
     <Container

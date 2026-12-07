@@ -8,9 +8,13 @@ import { changelogUnreadCountState } from '../Hooks/useFeaturebase';
 
 interface WhatsNewProps {
   collapsed?: boolean;
+  v2DesktopPresentation?: boolean;
 }
 
-export default function WhatsNew({ collapsed }: WhatsNewProps) {
+export default function WhatsNew({
+  collapsed,
+  v2DesktopPresentation,
+}: WhatsNewProps) {
   const permissions = useGlobalPermissionsLoadable();
   const hasAccess = permissions(Permission.AccessSupportScreen);
 
@@ -23,6 +27,7 @@ export default function WhatsNew({ collapsed }: WhatsNewProps) {
       className="ph-unmask"
       primary="What's New"
       collapsed={collapsed}
+      v2DesktopPresentation={v2DesktopPresentation}
       icon={
         <Badge badgeContent={unreadCount} color="secondary">
           <CampaignIcon />
