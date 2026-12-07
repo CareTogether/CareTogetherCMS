@@ -119,11 +119,11 @@ test.describe('location settings @smoke @pr', () => {
       page.getByRole('combobox', { name: 'Location', exact: true })
     ).toContainText('El Dorado');
     await expect(
-      page.getByRole('region', { name: 'Case Policies', exact: true })
+      page.getByRole('grid', { name: 'Case Policies requirements matrix' })
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole('region', { name: 'Case Policies', exact: true })
+      page.getByRole('grid', { name: 'Case Policies requirements matrix' })
     ).toBeVisible();
   });
 });
