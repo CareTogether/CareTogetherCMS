@@ -255,7 +255,8 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                       my: 0,
                       '& .MuiListItemText-primary': {
                         fontSize: '0.875rem',
-                        whiteSpace: 'nowrap',
+                        whiteSpace: 'normal',
+                        overflowWrap: 'anywhere',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                       },
