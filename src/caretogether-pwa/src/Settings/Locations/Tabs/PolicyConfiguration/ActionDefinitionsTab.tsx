@@ -24,9 +24,7 @@ import {
   memo,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
   type RefObject,
 } from 'react';
@@ -52,12 +50,11 @@ import {
   buildActionDefinitionGridColumns,
   buildActionDefinitionGridRows,
   actionDefinitionFromGridRow,
-  keepUnchangedActionDefinitionRows,
-  sameActionDefinitionRowIds,
   canEditActionValidity,
   type ActionDefinitionGridRow,
 } from './actionDefinitionsDataGrid';
 import { usePolicyGridDraft } from './usePolicyGridDraft';
+import { useIncrementalGridRows } from './useIncrementalGridRows';
 import { PolicyGridDraftActions } from './PolicyGridDraftActions';
 import { discardPolicyGridCellEdits } from './policyGridDraft';
 
@@ -68,6 +65,11 @@ const RowActionsDisabled = createContext(false);
 // gridRowIsEditingSelector only reports row edit mode; this grid edits single cells.
 const rowHasCellEdits = (apiRef: RefObject<GridApiPremium>, rowId: GridRowId) =>
   Boolean(gridEditRowsStateSelector(apiRef)[rowId]);
+
+const sameActionDefinitionRow = (
+  left: ActionDefinitionGridRow,
+  right: ActionDefinitionGridRow
+) => left.action === right.action && left.usage === right.usage;
 
 function RowActions({
   row,
@@ -225,30 +227,15 @@ export function ActionDefinitionsTab({
     saving: draft.saving,
   });
   const usage = useMemo(() => getRequirementUsage(draft.value), [draft.value]);
-  const previousRows = useRef<ActionDefinitionGridRow[]>([]);
   const rows = useMemo(
-    () =>
-      keepUnchangedActionDefinitionRows(
-        previousRows.current,
-        buildActionDefinitionGridRows(draft.value, usage)
-      ),
+    () => buildActionDefinitionGridRows(draft.value, usage),
     [draft.value, usage]
   );
-  useEffect(() => {
-    previousRows.current = rows;
-  }, [rows]);
-  // Re-rendering the grid takes a few hundred milliseconds, so after a cell edit it
-  // keeps the rows it has and gets only the changed ones; it re-renders when rows
-  // are added, removed or reordered.
-  const [gridRows, setGridRows] = useState(rows);
-  if (gridRows !== rows && !sameActionDefinitionRowIds(gridRows, rows))
-    setGridRows(rows);
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    const changed = rows.filter((row) => api.getRow(row.id) !== row);
-    if (changed.length) api.updateRows(changed);
-  }, [apiRef, rows]);
+  const gridRows = useIncrementalGridRows(
+    rows,
+    apiRef,
+    sameActionDefinitionRow
+  );
   const {
     SidePanel: ActionSidePanel,
     openSidePanel,

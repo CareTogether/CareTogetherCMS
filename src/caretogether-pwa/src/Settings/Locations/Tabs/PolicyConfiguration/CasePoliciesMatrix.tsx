@@ -12,13 +12,28 @@ import {
   DataGridPremium,
   gridFilteredSortedRowIdsSelector,
   useGridApiRef,
+  type GridApiPremium,
+  type GridInitialState,
+  type GridColumnVisibilityModel,
+  type GridPinnedRowsProp,
   type GridColDef,
   type GridRenderEditCellParams,
   type GridColumnGroupingModel,
   type GridGetRowsToExportParams,
 } from '@mui/x-data-grid-premium';
 import AddIcon from '@mui/icons-material/Add';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   EffectiveLocationPolicy,
@@ -30,7 +45,11 @@ import { v2DataGridStyles } from '../../../../Families/v2DataGridStyles';
 import { PolicyGridDraftActions } from './PolicyGridDraftActions';
 import { useUnsavedPolicyNavigation } from '../../../../Hooks/useUnsavedPolicyNavigation';
 import { usePolicyGridDraft } from './usePolicyGridDraft';
-import { discardPolicyGridCellEdits } from './policyGridDraft';
+import {
+  discardPolicyGridCellEdits,
+  samePolicyGridValue,
+} from './policyGridDraft';
+import { useIncrementalGridRows } from './useIncrementalGridRows';
 import {
   arrangementUsedActions,
   matrixActionIsResolved,
@@ -76,6 +95,14 @@ type MatrixRow = {
   unresolved: boolean;
   cells: Record<string, MatrixCell>;
 };
+
+/** Returns the previous value while the new one is equal, to keep memoized results. */
+function useSameValue<T>(value: T) {
+  const [stable, setStable] = useState(value);
+  const same = stable === value || samePolicyGridValue(stable, value);
+  if (!same) setStable(value);
+  return same ? stable : value;
+}
 
 function matrixExportRows({ apiRef }: GridGetRowsToExportParams) {
   const rows = gridFilteredSortedRowIdsSelector(apiRef);
@@ -257,6 +284,395 @@ function summary(cell: MatrixCell, additional: boolean) {
   );
 }
 
+// Values the cells read that change while editing: reading them from context keeps
+// the columns, and so the grid, from being rebuilt on every edit.
+type MatrixCellState = {
+  actionPhases: Map<string, ReturnType<typeof matrixActionPhase>>;
+  addActionDisabledReason?: string;
+  addActionHelpId: string;
+  addActionButton: RefObject<HTMLButtonElement | null>;
+  onAddAction: () => void;
+  onEditFinished: () => void;
+};
+const MatrixCellStateContext = createContext<MatrixCellState | null>(null);
+
+function useMatrixCellState() {
+  const state = useContext(MatrixCellStateContext);
+  if (!state) throw new Error('Matrix cells need MatrixCellStateContext.');
+  return state;
+}
+
+function MatrixAddActionCell({ hasFocus }: { hasFocus: boolean }) {
+  const {
+    addActionButton,
+    addActionDisabledReason,
+    addActionHelpId,
+    onAddAction,
+  } = useMatrixCellState();
+  return (
+    <>
+      <Button
+        ref={addActionButton}
+        tabIndex={hasFocus ? 0 : -1}
+        size="small"
+        startIcon={<AddIcon fontSize="small" />}
+        disabled={!!addActionDisabledReason}
+        aria-describedby={addActionDisabledReason ? addActionHelpId : undefined}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ')
+            event.stopPropagation();
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          onAddAction();
+        }}
+        sx={{
+          minWidth: 0,
+          px: 0.5,
+          justifyContent: 'flex-start',
+          whiteSpace: 'nowrap',
+          '&.Mui-focusVisible': {
+            outline: '2px solid',
+            outlineColor: 'primary.main',
+            outlineOffset: '-2px',
+          },
+        }}
+      >
+        Add Action
+      </Button>
+      {addActionDisabledReason && (
+        <Box
+          component="span"
+          id={addActionHelpId}
+          sx={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            clipPath: 'inset(50%)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {addActionDisabledReason}
+        </Box>
+      )}
+    </>
+  );
+}
+
+function MatrixActionNameCell({ row }: { row: MatrixRow }) {
+  const phase = useMatrixCellState().actionPhases.get(row.actionName)!;
+  return (
+    <Stack sx={{ py: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+      <Typography variant="body2">
+        {row.actionName || '(blank reference)'}
+      </Typography>
+      {row.unresolved && (
+        <Typography variant="caption" color="error">
+          Unresolved reference · read-only
+        </Typography>
+      )}
+      {['conflict', 'ambiguous'].includes(phase.status) && !row.unresolved && (
+        <Typography variant="caption" color="warning.main">
+          {phase.status === 'conflict'
+            ? 'Phase conflict: ' +
+              [...new Set(phase.contributions.map((item) => item.phase))].join(
+                ', '
+              )
+            : 'Ambiguous arrangement phase'}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
+function MatrixEditCell({
+  params,
+  scope,
+}: {
+  params: GridRenderEditCellParams<MatrixRow>;
+  scope: MatrixScope;
+}) {
+  const { actionPhases, onEditFinished } = useMatrixCellState();
+  return (
+    <>
+      <Box aria-hidden="true" sx={{ width: '100%' }}>
+        <MatrixCellContents
+          cell={params.row.cells[scope.field]}
+          additional={!!scope.functionName}
+        />
+      </Box>
+      <CasePolicyMatrixCellEditor
+        params={params}
+        requirements={params.row.cells[scope.field].own}
+        shared={params.row.cells[scope.field].shared}
+        phaseResolution={actionPhases.get(params.row.actionName)!}
+        scopeLabel={
+          scope.functionName
+            ? scope.functionName + ' / ' + scope.variant
+            : scope.arrangement + ' / Base'
+        }
+        onFinished={onEditFinished}
+      />
+    </>
+  );
+}
+
+function matrixColumnGrouping(scopes: MatrixScope[]) {
+  const grouping: GridColumnGroupingModel = [];
+  for (const scope of scopes) {
+    const groupId = JSON.stringify(['arrangement', scope.arrangement]);
+    let group = grouping.find((item) => item.groupId === groupId);
+    if (!group) {
+      group = {
+        groupId,
+        headerName:
+          scope.arrangement +
+          (scope.readOnlyReason ? ' (read-only)' : '') +
+          ' (arrangement type)',
+        renderHeaderGroup: () => (
+          <MatrixGroupHeader
+            name={scope.arrangement}
+            kind="arrangement type"
+            readOnly={!!scope.readOnlyReason}
+          />
+        ),
+        children: [],
+      };
+      grouping.push(group);
+    }
+    if (!scope.functionName) {
+      group.children.push({ field: scope.field });
+      continue;
+    }
+    const functionId = JSON.stringify([
+      'function',
+      scope.arrangement,
+      scope.functionName,
+    ]);
+    let fn = group.children.find(
+      (item) => 'groupId' in item && item.groupId === functionId
+    );
+    if (!fn) {
+      fn = {
+        groupId: functionId,
+        headerName: scope.functionName + ' (function)',
+        renderHeaderGroup: () => (
+          <MatrixGroupHeader name={scope.functionName!} kind="function" />
+        ),
+        children: [],
+      };
+      group.children.push(fn);
+    }
+    if ('groupId' in fn) fn.children.push({ field: scope.field });
+  }
+  return grouping;
+}
+
+function matrixColumns(
+  scopes: MatrixScope[],
+  compact: boolean
+): GridColDef<MatrixRow>[] {
+  return [
+    {
+      field: 'actionName',
+      hideable: false,
+      headerName: 'Actions',
+      minWidth: 140,
+      width: compact ? 140 : 240,
+      renderCell: ({ row, hasFocus }) =>
+        row.addAction ? (
+          <MatrixAddActionCell hasFocus={hasFocus} />
+        ) : (
+          <MatrixActionNameCell row={row} />
+        ),
+    },
+    ...scopes.map((scope) => ({
+      field: scope.field,
+      cellClassName: 'policy-requirement-cell',
+      hideable: false,
+      headerName: scope.functionName ? scope.label + ' (variant)' : scope.label,
+      renderHeader: scope.functionName
+        ? () => <MatrixGroupHeader name={scope.label} kind="variant" />
+        : undefined,
+      width: 280,
+      minWidth: 230,
+      editable: true,
+      valueGetter: (_value: unknown, row: MatrixRow) =>
+        row.addAction
+          ? ''
+          : summary(row.cells[scope.field], !!scope.functionName),
+      valueSetter: (edits: MatrixEdit[], row: MatrixRow) => ({
+        ...row,
+        cells: {
+          ...row.cells,
+          [scope.field]: { ...row.cells[scope.field], edits },
+        },
+      }),
+      renderCell: ({ row }: { row: MatrixRow }) =>
+        row.addAction ? null : (
+          <MatrixCellContents
+            cell={row.cells[scope.field]}
+            additional={!!scope.functionName}
+          />
+        ),
+      renderEditCell: (params: GridRenderEditCellParams<MatrixRow>) => (
+        <MatrixEditCell params={params} scope={scope} />
+      ),
+    })),
+  ];
+}
+
+const matrixInitialState: GridInitialState = {
+  pinnedColumns: { left: ['actionName'] },
+  density: 'compact',
+};
+
+// Memoized: re-rendering the grid takes a few hundred milliseconds, so it re-renders
+// only when one of these props changes, not on every change to the draft.
+const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
+  apiRef,
+  rows,
+  pinnedRows,
+  columns,
+  grouping,
+  columnVisibilityModel,
+  groups,
+  hidden,
+  onToggleVisibility,
+  scopes,
+  editing,
+  saving,
+  onEditingChange,
+  processRowUpdate,
+  onError,
+}: {
+  apiRef: RefObject<GridApiPremium | null>;
+  rows: MatrixRow[];
+  pinnedRows: GridPinnedRowsProp<MatrixRow>;
+  columns: GridColDef<MatrixRow>[];
+  grouping: GridColumnGroupingModel;
+  columnVisibilityModel: GridColumnVisibilityModel;
+  groups: ReturnType<typeof arrangementColumns>;
+  hidden: ReadonlySet<string>;
+  onToggleVisibility: (id: string) => void;
+  scopes: MatrixScope[];
+  editing: boolean;
+  saving: boolean;
+  onEditingChange: (editing: boolean) => void;
+  processRowUpdate: (updated: MatrixRow, original: MatrixRow) => MatrixRow;
+  onError: (message: string) => void;
+}) {
+  return (
+    <DataGridPremium<MatrixRow>
+      apiRef={apiRef}
+      aria-label="Case Policies requirements matrix"
+      rows={rows}
+      pinnedRows={pinnedRows}
+      getCellClassName={({ row, field }) =>
+        row.cells[field]?.dirty ? 'policy-cell-unsaved' : ''
+      }
+      columns={columns}
+      columnGroupingModel={grouping}
+      columnVisibilityModel={columnVisibilityModel}
+      columnGroupHeaderHeight={42}
+      getRowHeight={({ model }) => (model.addAction ? 56 : 'auto')}
+      getEstimatedRowHeight={() => 120}
+      showToolbar
+      historyStackSize={0}
+      slots={{
+        toolbar: CasePolicyMatrixToolbar,
+        columnsManagement: MatrixColumnsManagement,
+      }}
+      slotProps={{
+        columnsManagement: {
+          arrangementVisibility: {
+            groups,
+            hidden,
+            disabled: editing || saving,
+            onToggle: onToggleVisibility,
+          },
+        },
+        toolbar: {
+          sx: { flexWrap: 'wrap', flex: '0 0 auto' },
+          csvOptions: { getRowsToExport: matrixExportRows },
+          printOptions: { getRowsToExport: matrixExportRows },
+          excelOptions: { getRowsToExport: matrixExportRows },
+        },
+        baseButton: { disabled: editing },
+        baseIconButton: { disabled: editing },
+        baseTextField: { disabled: editing },
+      }}
+      initialState={matrixInitialState}
+      disableRowSelectionOnClick
+      isRowSelectable={({ row }) => !row.addAction}
+      disableClipboardPaste
+      disableAggregation
+      disablePivoting
+      disableRowGrouping
+      disableColumnMenu={editing || saving}
+      disableColumnFilter={editing}
+      disableColumnSelector={editing || saving}
+      disableColumnReorder={editing}
+      disableColumnSorting={editing}
+      isCellEditable={({ row, field }) => {
+        if (row.addAction) return false;
+        const scope = scopes.find((item) => item.field === field);
+        const own: MatrixRequirement[] = row.cells[field]?.own ?? [];
+        return (
+          !!scope &&
+          !saving &&
+          !scope.readOnlyReason &&
+          !row.unresolved &&
+          (own.some((item) => !item.readOnlyReason) ||
+            matrixPhases.some(
+              (phase) => !own.some((item) => item.phase === phase)
+            ))
+        );
+      }}
+      onCellClick={(params) => {
+        if (
+          params.isEditable &&
+          apiRef.current!.getCellMode(params.id, params.field) === 'view'
+        ) {
+          onEditingChange(true);
+          apiRef.current!.startCellEditMode({
+            id: params.id,
+            field: params.field,
+          });
+        }
+      }}
+      onCellEditStart={() => onEditingChange(true)}
+      onCellEditStop={(params, event) => {
+        if (params.reason === 'cellFocusOut') event.defaultMuiPrevented = true;
+        if (params.reason === 'escapeKeyDown') onEditingChange(false);
+      }}
+      processRowUpdate={processRowUpdate}
+      onProcessRowUpdateError={(error) =>
+        onError(
+          error instanceof Error
+            ? error.message
+            : 'The cell could not be applied.'
+        )
+      }
+      sx={{
+        '& .policy-requirement-cell': { bgcolor: 'common.white' },
+        '& .MuiDataGrid-cell.policy-cell-unsaved, & .MuiDataGrid-cell.policy-cell-unsaved:focus, & .MuiDataGrid-cell.policy-cell-unsaved:focus-within':
+          {
+            outline: '1px solid',
+            outlineColor: 'error.main',
+            outlineOffset: '-1px',
+          },
+        '& .MuiDataGrid-cell--editable': {
+          cursor: 'pointer',
+          '&:hover': { bgcolor: 'action.hover' },
+        },
+        '& .MuiDataGrid-cell': { alignItems: 'flex-start' },
+      }}
+    />
+  );
+});
+
 export function CasePoliciesMatrix({
   policy,
   onPolicyChange,
@@ -290,10 +706,10 @@ export function CasePoliciesMatrix({
     });
   }, [draft.dirty, draft.saving, editing, onEditingStateChange]);
   useUnsavedPolicyNavigation(editing);
-  const { scopes, issues } = useMemo(
-    () => matrixScopes(draft.value),
-    [draft.value]
-  );
+  const matrix = useMemo(() => matrixScopes(draft.value), [draft.value]);
+  // Kept as the same array while unchanged, so editing a cell keeps the columns.
+  const scopes = useSameValue(matrix.scopes);
+  const { issues } = matrix;
   const { pathname } = useLocation();
   useEffect(
     () => () => {
@@ -329,19 +745,22 @@ export function CasePoliciesMatrix({
         : { scope: pathname, hidden: next };
     });
   }, [groups, pathname]);
-  function toggleVisibility(id: string) {
-    if (editing || draft.saving || !groups.some((group) => group.id === id))
-      return;
-    setVisibility((current) => ({
-      scope: pathname,
-      hidden: toggleArrangementVisibility(
-        current.scope === pathname
-          ? reconcileHiddenArrangements(current.hidden, groups)
-          : new Set(),
-        id
-      ),
-    }));
-  }
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      if (editing || draft.saving || !groups.some((group) => group.id === id))
+        return;
+      setVisibility((current) => ({
+        scope: pathname,
+        hidden: toggleArrangementVisibility(
+          current.scope === pathname
+            ? reconcileHiddenArrangements(current.hidden, groups)
+            : new Set(),
+          id
+        ),
+      }));
+    },
+    [editing, draft.saving, groups, pathname]
+  );
   const rows: MatrixRow[] = useMemo(() => {
     const baseFields = new Set(
       matrixScopes(draft.base).scopes.map((item) => item.field)
@@ -403,6 +822,82 @@ export function CasePoliciesMatrix({
       ),
     }));
   }, [draft.base, draft.value, policy, scopes]);
+  const { stage, base: draftBase } = draft;
+  const processRowUpdate = useCallback(
+    (updated: MatrixRow, original: MatrixRow) => {
+      const scope = scopes.find(
+        (item) =>
+          updated.cells[item.field]?.edits !== original.cells[item.field]?.edits
+      );
+      if (!scope) {
+        setEditing(false);
+        return original;
+      }
+      let candidate: EffectiveLocationPolicy | undefined;
+      stage((current) => {
+        candidate = updateMatrixPolicy(
+          current,
+          policy,
+          scope,
+          updated.actionName,
+          updated.cells[scope.field].edits!
+        );
+        return candidate;
+      });
+      setEditing(false);
+      // A save in flight ignores the change.
+      if (!candidate) return original;
+      const staged = candidate;
+      const baselineFields = new Set(
+        matrixScopes(policy).scopes.map((item) => item.field)
+      );
+      const baseFields = new Set(
+        matrixScopes(draftBase).scopes.map((item) => item.field)
+      );
+      const projected = new Map(
+        scopes.map((item) => {
+          const owner = matrixOwner(staged, item);
+          return [
+            item.field,
+            matrixRequirements(
+              owner,
+              baselineFields.has(item.field) ? matrixOwner(policy, item) : owner
+            ).filter(
+              (requirement) => requirement.actionName === updated.actionName
+            ),
+          ];
+        })
+      );
+      return {
+        ...updated,
+        cells: Object.fromEntries(
+          scopes.map((item) => [
+            item.field,
+            {
+              dirty:
+                baseFields.has(item.field) &&
+                matrixCellHasChanges(
+                  matrixOwner(draftBase, item),
+                  matrixOwner(staged, item),
+                  updated.actionName
+                ),
+              own: projected.get(item.field)!,
+              shared: item.functionName
+                ? projected.get(
+                    scopes.find(
+                      (shared) =>
+                        shared.arrangement === item.arrangement &&
+                        !shared.functionName
+                    )!.field
+                  )!
+                : [],
+            },
+          ])
+        ),
+      };
+    },
+    [draftBase, policy, scopes, stage]
+  );
   const addActionId = matrixAddActionRowId([
     ...matrixActions(draft.value),
     ...matrixActions(policy),
@@ -446,6 +941,26 @@ export function CasePoliciesMatrix({
       ),
     [rows, draft.value, policy]
   );
+  const gridRows = useIncrementalGridRows(rows, apiRef, samePolicyGridValue);
+  const onAddAction = useCallback(() => setAdding(true), []);
+  const onEditFinished = useCallback(() => setEditing(false), []);
+  const cellState = useMemo(
+    () => ({
+      actionPhases,
+      addActionDisabledReason,
+      addActionHelpId,
+      addActionButton,
+      onAddAction,
+      onEditFinished,
+    }),
+    [
+      actionPhases,
+      addActionDisabledReason,
+      addActionHelpId,
+      onAddAction,
+      onEditFinished,
+    ]
+  );
   useEffect(() => {
     const api = apiRef.current;
     if (!api || !finding || editing) return;
@@ -467,511 +982,168 @@ export function CasePoliciesMatrix({
       unsubscribeFilters();
     };
   }, [apiRef, editing, finding, rows]);
-  const grouping: GridColumnGroupingModel = [];
-  for (const scope of scopes) {
-    const groupId = JSON.stringify(['arrangement', scope.arrangement]);
-    let group = grouping.find((item) => item.groupId === groupId);
-    if (!group) {
-      group = {
-        groupId,
-        headerName:
-          scope.arrangement +
-          (scope.readOnlyReason ? ' (read-only)' : '') +
-          ' (arrangement type)',
-        renderHeaderGroup: () => (
-          <MatrixGroupHeader
-            name={scope.arrangement}
-            kind="arrangement type"
-            readOnly={!!scope.readOnlyReason}
+  const grouping = useMemo(() => matrixColumnGrouping(scopes), [scopes]);
+  const columns = useMemo(
+    () => matrixColumns(scopes, compact),
+    [scopes, compact]
+  );
+  return (
+    <MatrixCellStateContext.Provider value={cellState}>
+      <CasePolicyMatrixHistory
+        value={{
+          canUndo: draft.canUndo && !editing,
+          canRedo: draft.canRedo && !editing,
+          undo: draft.undo,
+          redo: draft.redo,
+        }}
+      >
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <Typography variant="body2">
+            Base requirements apply to every variant. Additional requirements
+            apply only to the selected assignment variant; they do not override
+            Base. Click a cell or press Enter to edit all of its phases.
+          </Typography>
+          <PolicyGridDraftActions
+            saveSuccessId={draft.saveSuccessId}
+            changeCount={draft.changeCount}
+            saving={draft.saving}
+            editing={editing}
+            error={draft.error}
+            onSave={() => void draft.save()}
+            onCancel={() => {
+              if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
+              draft.cancel();
+              setEditing(false);
+            }}
           />
-        ),
-        children: [],
-      };
-      grouping.push(group);
-    }
-    if (!scope.functionName) {
-      group.children.push({ field: scope.field });
-      continue;
-    }
-    const functionId = JSON.stringify([
-      'function',
-      scope.arrangement,
-      scope.functionName,
-    ]);
-    let fn = group.children.find(
-      (item) => 'groupId' in item && item.groupId === functionId
-    );
-    if (!fn) {
-      fn = {
-        groupId: functionId,
-        headerName: scope.functionName + ' (function)',
-        renderHeaderGroup: () => (
-          <MatrixGroupHeader name={scope.functionName!} kind="function" />
-        ),
-        children: [],
-      };
-      group.children.push(fn);
-    }
-    if ('groupId' in fn) fn.children.push({ field: scope.field });
-  }
-  const columns: GridColDef<MatrixRow>[] = [
-    {
-      field: 'actionName',
-      hideable: false,
-      headerName: 'Actions',
-      minWidth: 140,
-      width: compact ? 140 : 240,
-      renderCell: ({ row, hasFocus }) =>
-        row.addAction ? (
-          <>
-            <Button
-              ref={addActionButton}
-              tabIndex={hasFocus ? 0 : -1}
-              size="small"
-              startIcon={<AddIcon fontSize="small" />}
-              disabled={!!addActionDisabledReason}
-              aria-describedby={
-                addActionDisabledReason ? addActionHelpId : undefined
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ')
-                  event.stopPropagation();
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                setAdding(true);
-              }}
-              sx={{
-                minWidth: 0,
-                px: 0.5,
-                justifyContent: 'flex-start',
-                whiteSpace: 'nowrap',
-                '&.Mui-focusVisible': {
-                  outline: '2px solid',
-                  outlineColor: 'primary.main',
-                  outlineOffset: '-2px',
-                },
-              }}
-            >
-              Add Action
-            </Button>
-            {addActionDisabledReason && (
-              <Box
-                component="span"
-                id={addActionHelpId}
-                sx={{
-                  position: 'absolute',
-                  width: 1,
-                  height: 1,
-                  overflow: 'hidden',
-                  clipPath: 'inset(50%)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {addActionDisabledReason}
-              </Box>
-            )}
-          </>
-        ) : (
-          <Stack sx={{ py: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+          {!scopes.some((scope) => !scope.readOnlyReason) && (
             <Typography variant="body2">
-              {row.actionName || '(blank reference)'}
+              Add Action requires an editable arrangement scope.
             </Typography>
-            {row.unresolved && (
-              <Typography variant="caption" color="error">
-                Unresolved reference · read-only
-              </Typography>
-            )}
-            {['conflict', 'ambiguous'].includes(
-              actionPhases.get(row.actionName)!.status
-            ) &&
-              !row.unresolved && (
-                <Typography variant="caption" color="warning.main">
-                  {actionPhases.get(row.actionName)!.status === 'conflict'
-                    ? 'Phase conflict: ' +
-                      [
-                        ...new Set(
-                          actionPhases
-                            .get(row.actionName)!
-                            .contributions.map((item) => item.phase)
-                        ),
-                      ].join(', ')
-                    : 'Ambiguous arrangement phase'}
-                </Typography>
-              )}
-          </Stack>
-        ),
-    },
-    ...scopes.map((scope) => ({
-      field: scope.field,
-      cellClassName: 'policy-requirement-cell',
-      hideable: false,
-      headerName: scope.functionName ? scope.label + ' (variant)' : scope.label,
-      renderHeader: scope.functionName
-        ? () => <MatrixGroupHeader name={scope.label} kind="variant" />
-        : undefined,
-      width: 280,
-      minWidth: 230,
-      editable: true,
-      valueGetter: (_value: unknown, row: MatrixRow) =>
-        row.addAction
-          ? ''
-          : summary(row.cells[scope.field], !!scope.functionName),
-      valueSetter: (edits: MatrixEdit[], row: MatrixRow) => ({
-        ...row,
-        cells: {
-          ...row.cells,
-          [scope.field]: { ...row.cells[scope.field], edits },
-        },
-      }),
-      renderCell: ({ row }: { row: MatrixRow }) =>
-        row.addAction ? null : (
-          <MatrixCellContents
-            cell={row.cells[scope.field]}
-            additional={!!scope.functionName}
-          />
-        ),
-      renderEditCell: (params: GridRenderEditCellParams<MatrixRow>) => (
-        <>
-          <Box aria-hidden="true" sx={{ width: '100%' }}>
-            <MatrixCellContents
-              cell={params.row.cells[scope.field]}
-              additional={!!scope.functionName}
+          )}
+          {finding && rows.some((row) => row.actionName === finding) && (
+            <Alert
+              severity="info"
+              action={
+                <Button
+                  color="inherit"
+                  disabled={editing || draft.saving}
+                  onClick={() => {
+                    apiRef.current?.setFilterModel({
+                      items: [],
+                      quickFilterValues: [],
+                    });
+                    if (revealActionFrame.current !== undefined)
+                      cancelAnimationFrame(revealActionFrame.current);
+                    revealActionFrame.current = requestAnimationFrame(() => {
+                      const rowIndex =
+                        apiRef.current?.getRowIndexRelativeToVisibleRows(
+                          finding
+                        );
+                      if (rowIndex !== undefined && rowIndex >= 0) {
+                        apiRef.current?.scrollToIndexes({
+                          rowIndex,
+                          colIndex: 0,
+                        });
+                        apiRef.current?.setCellFocus(finding, 'actionName');
+                      }
+                    });
+                  }}
+                >
+                  Reveal action (clear filters)
+                </Button>
+              }
+            >
+              {finding} is in the matrix. If filters hide it, reveal the action
+              to configure its available scopes.
+            </Alert>
+          )}
+          {adding && (
+            <MatrixAddActionDialog
+              open={adding}
+              policy={draft.value}
+              baseline={policy}
+              visibleActions={rows.map((row) => row.actionName)}
+              onClose={() => {
+                restoreAddActionFocus.current = true;
+                setAdding(false);
+              }}
+              onFind={(name) => {
+                setAdding(false);
+                setFinding(name);
+              }}
+              onApply={(name, scope, edit) => {
+                draft.stage((current) =>
+                  updateMatrixPolicy(current, policy, scope, name, [edit])
+                );
+                setAdding(false);
+                setFinding(name);
+              }}
+            />
+          )}
+          {issues.length > 0 && (
+            <Alert severity="warning">
+              Ambiguous scopes are excluded from the matrix and remain available
+              in Manage Arrangements &amp; Functions. {issues.join('; ')}
+            </Alert>
+          )}
+          {scopes.length === 0 && (
+            <Alert severity="info">
+              No uniquely named arrangements are available. Configure
+              arrangements and functions using Manage Arrangements &amp;
+              Functions.
+            </Alert>
+          )}
+          {rows.length === 0 && (
+            <Alert severity="info">
+              No actions are used in arrangements yet. Use Add Action to
+              configure an existing Action Definition.
+            </Alert>
+          )}
+          <Box
+            onKeyDown={(event) => {
+              if (
+                !(event.ctrlKey || event.metaKey) ||
+                event.altKey ||
+                editing ||
+                draft.saving
+              )
+                return;
+              const target = event.target as HTMLElement;
+              if (target.closest('input, textarea, [contenteditable="true"]'))
+                return;
+              const key = event.key.toLowerCase();
+              if (key !== 'z' && key !== 'y') return;
+              event.preventDefault();
+              if (key === 'y' || event.shiftKey) draft.redo();
+              else draft.undo();
+            }}
+            sx={{
+              ...v2DataGridStyles(theme),
+              height: { xs: '65vh', md: 650 },
+              minWidth: 0,
+            }}
+          >
+            <CasePoliciesMatrixGrid
+              apiRef={apiRef}
+              rows={gridRows}
+              pinnedRows={pinnedRows}
+              columns={columns}
+              grouping={grouping}
+              columnVisibilityModel={columnVisibilityModel}
+              groups={groups}
+              hidden={hidden}
+              onToggleVisibility={toggleVisibility}
+              scopes={scopes}
+              editing={editing}
+              saving={draft.saving}
+              onEditingChange={setEditing}
+              processRowUpdate={processRowUpdate}
+              onError={draft.setError}
             />
           </Box>
-          <CasePolicyMatrixCellEditor
-            params={params}
-            requirements={params.row.cells[scope.field].own}
-            shared={params.row.cells[scope.field].shared}
-            phaseResolution={actionPhases.get(params.row.actionName)!}
-            scopeLabel={
-              scope.functionName
-                ? scope.functionName + ' / ' + scope.variant
-                : scope.arrangement + ' / Base'
-            }
-            onFinished={() => setEditing(false)}
-          />
-        </>
-      ),
-    })),
-  ];
-  return (
-    <CasePolicyMatrixHistory
-      value={{
-        canUndo: draft.canUndo && !editing,
-        canRedo: draft.canRedo && !editing,
-        undo: draft.undo,
-        redo: draft.redo,
-      }}
-    >
-      <Stack spacing={2} sx={{ minWidth: 0 }}>
-        <Typography variant="body2">
-          Base requirements apply to every variant. Additional requirements
-          apply only to the selected assignment variant; they do not override
-          Base. Click a cell or press Enter to edit all of its phases.
-        </Typography>
-        <PolicyGridDraftActions
-          saveSuccessId={draft.saveSuccessId}
-          changeCount={draft.changeCount}
-          saving={draft.saving}
-          editing={editing}
-          error={draft.error}
-          onSave={() => void draft.save()}
-          onCancel={() => {
-            if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
-            draft.cancel();
-            setEditing(false);
-          }}
-        />
-        {!scopes.some((scope) => !scope.readOnlyReason) && (
-          <Typography variant="body2">
-            Add Action requires an editable arrangement scope.
-          </Typography>
-        )}
-        {finding && rows.some((row) => row.actionName === finding) && (
-          <Alert
-            severity="info"
-            action={
-              <Button
-                color="inherit"
-                disabled={editing || draft.saving}
-                onClick={() => {
-                  apiRef.current?.setFilterModel({
-                    items: [],
-                    quickFilterValues: [],
-                  });
-                  if (revealActionFrame.current !== undefined)
-                    cancelAnimationFrame(revealActionFrame.current);
-                  revealActionFrame.current = requestAnimationFrame(() => {
-                    const rowIndex =
-                      apiRef.current?.getRowIndexRelativeToVisibleRows(finding);
-                    if (rowIndex !== undefined && rowIndex >= 0) {
-                      apiRef.current?.scrollToIndexes({
-                        rowIndex,
-                        colIndex: 0,
-                      });
-                      apiRef.current?.setCellFocus(finding, 'actionName');
-                    }
-                  });
-                }}
-              >
-                Reveal action (clear filters)
-              </Button>
-            }
-          >
-            {finding} is in the matrix. If filters hide it, reveal the action to
-            configure its available scopes.
-          </Alert>
-        )}
-        {adding && (
-          <MatrixAddActionDialog
-            open={adding}
-            policy={draft.value}
-            baseline={policy}
-            visibleActions={rows.map((row) => row.actionName)}
-            onClose={() => {
-              restoreAddActionFocus.current = true;
-              setAdding(false);
-            }}
-            onFind={(name) => {
-              setAdding(false);
-              setFinding(name);
-            }}
-            onApply={(name, scope, edit) => {
-              draft.stage((current) =>
-                updateMatrixPolicy(current, policy, scope, name, [edit])
-              );
-              setAdding(false);
-              setFinding(name);
-            }}
-          />
-        )}
-        {issues.length > 0 && (
-          <Alert severity="warning">
-            Ambiguous scopes are excluded from the matrix and remain available
-            in Manage Arrangements &amp; Functions. {issues.join('; ')}
-          </Alert>
-        )}
-        {scopes.length === 0 && (
-          <Alert severity="info">
-            No uniquely named arrangements are available. Configure arrangements
-            and functions using Manage Arrangements &amp; Functions.
-          </Alert>
-        )}
-        {rows.length === 0 && (
-          <Alert severity="info">
-            No actions are used in arrangements yet. Use Add Action to configure
-            an existing Action Definition.
-          </Alert>
-        )}
-        <Box
-          onKeyDown={(event) => {
-            if (
-              !(event.ctrlKey || event.metaKey) ||
-              event.altKey ||
-              editing ||
-              draft.saving
-            )
-              return;
-            const target = event.target as HTMLElement;
-            if (target.closest('input, textarea, [contenteditable="true"]'))
-              return;
-            const key = event.key.toLowerCase();
-            if (key !== 'z' && key !== 'y') return;
-            event.preventDefault();
-            if (key === 'y' || event.shiftKey) draft.redo();
-            else draft.undo();
-          }}
-          sx={{
-            ...v2DataGridStyles(theme),
-            height: { xs: '65vh', md: 650 },
-            minWidth: 0,
-          }}
-        >
-          <DataGridPremium<MatrixRow>
-            apiRef={apiRef}
-            aria-label="Case Policies requirements matrix"
-            rows={rows}
-            pinnedRows={pinnedRows}
-            getCellClassName={({ row, field }) =>
-              row.cells[field]?.dirty ? 'policy-cell-unsaved' : ''
-            }
-            columns={columns}
-            columnGroupingModel={grouping}
-            columnVisibilityModel={columnVisibilityModel}
-            columnGroupHeaderHeight={42}
-            getRowHeight={({ model }) => (model.addAction ? 56 : 'auto')}
-            getEstimatedRowHeight={() => 120}
-            showToolbar
-            historyStackSize={0}
-            slots={{
-              toolbar: CasePolicyMatrixToolbar,
-              columnsManagement: MatrixColumnsManagement,
-            }}
-            slotProps={{
-              columnsManagement: {
-                arrangementVisibility: {
-                  groups,
-                  hidden,
-                  disabled: editing || draft.saving,
-                  onToggle: toggleVisibility,
-                },
-              },
-              toolbar: {
-                sx: { flexWrap: 'wrap', flex: '0 0 auto' },
-                csvOptions: { getRowsToExport: matrixExportRows },
-                printOptions: { getRowsToExport: matrixExportRows },
-                excelOptions: { getRowsToExport: matrixExportRows },
-              },
-              baseButton: { disabled: editing },
-              baseIconButton: { disabled: editing },
-              baseTextField: { disabled: editing },
-            }}
-            initialState={{
-              pinnedColumns: { left: ['actionName'] },
-              density: 'compact',
-            }}
-            disableRowSelectionOnClick
-            isRowSelectable={({ row }) => !row.addAction}
-            disableClipboardPaste
-            disableAggregation
-            disablePivoting
-            disableRowGrouping
-            disableColumnMenu={editing || draft.saving}
-            disableColumnFilter={editing}
-            disableColumnSelector={editing || draft.saving}
-            disableColumnReorder={editing}
-            disableColumnSorting={editing}
-            isCellEditable={({ row, field }) => {
-              if (row.addAction) return false;
-              const scope = scopes.find((item) => item.field === field);
-              const own: MatrixRequirement[] = row.cells[field]?.own ?? [];
-              return (
-                !!scope &&
-                !draft.saving &&
-                !scope.readOnlyReason &&
-                !row.unresolved &&
-                (own.some((item) => !item.readOnlyReason) ||
-                  matrixPhases.some(
-                    (phase) => !own.some((item) => item.phase === phase)
-                  ))
-              );
-            }}
-            onCellClick={(params) => {
-              if (
-                params.isEditable &&
-                apiRef.current!.getCellMode(params.id, params.field) === 'view'
-              ) {
-                setEditing(true);
-                apiRef.current!.startCellEditMode({
-                  id: params.id,
-                  field: params.field,
-                });
-              }
-            }}
-            onCellEditStart={() => setEditing(true)}
-            onCellEditStop={(params, event) => {
-              if (params.reason === 'cellFocusOut')
-                event.defaultMuiPrevented = true;
-              if (params.reason === 'escapeKeyDown') setEditing(false);
-            }}
-            processRowUpdate={(updated: MatrixRow, original: MatrixRow) => {
-              const scope = scopes.find(
-                (item) =>
-                  updated.cells[item.field]?.edits !==
-                  original.cells[item.field]?.edits
-              );
-              if (!scope) {
-                setEditing(false);
-                return original;
-              }
-              let candidate = draft.value;
-              draft.stage((current) => {
-                candidate = updateMatrixPolicy(
-                  current,
-                  policy,
-                  scope,
-                  updated.actionName,
-                  updated.cells[scope.field].edits!
-                );
-                return candidate;
-              });
-              setEditing(false);
-              const baselineFields = new Set(
-                matrixScopes(policy).scopes.map((item) => item.field)
-              );
-              const baseFields = new Set(
-                matrixScopes(draft.base).scopes.map((item) => item.field)
-              );
-              const projected = new Map(
-                scopes.map((item) => {
-                  const owner = matrixOwner(candidate, item);
-                  return [
-                    item.field,
-                    matrixRequirements(
-                      owner,
-                      baselineFields.has(item.field)
-                        ? matrixOwner(policy, item)
-                        : owner
-                    ).filter(
-                      (requirement) =>
-                        requirement.actionName === updated.actionName
-                    ),
-                  ];
-                })
-              );
-              return {
-                ...updated,
-                cells: Object.fromEntries(
-                  scopes.map((item) => [
-                    item.field,
-                    {
-                      dirty:
-                        baseFields.has(item.field) &&
-                        matrixCellHasChanges(
-                          matrixOwner(draft.base, item),
-                          matrixOwner(candidate, item),
-                          updated.actionName
-                        ),
-                      own: projected.get(item.field)!,
-                      shared: item.functionName
-                        ? projected.get(
-                            scopes.find(
-                              (shared) =>
-                                shared.arrangement === item.arrangement &&
-                                !shared.functionName
-                            )!.field
-                          )!
-                        : [],
-                    },
-                  ])
-                ),
-              };
-            }}
-            onProcessRowUpdateError={(error) =>
-              draft.setError(
-                error instanceof Error
-                  ? error.message
-                  : 'The cell could not be applied.'
-              )
-            }
-            sx={{
-              '& .policy-requirement-cell': { bgcolor: 'common.white' },
-              '& .MuiDataGrid-cell.policy-cell-unsaved, & .MuiDataGrid-cell.policy-cell-unsaved:focus, & .MuiDataGrid-cell.policy-cell-unsaved:focus-within':
-                {
-                  outline: '1px solid',
-                  outlineColor: 'error.main',
-                  outlineOffset: '-1px',
-                },
-              '& .MuiDataGrid-cell--editable': {
-                cursor: 'pointer',
-                '&:hover': { bgcolor: 'action.hover' },
-              },
-              '& .MuiDataGrid-cell': { alignItems: 'flex-start' },
-            }}
-          />
-        </Box>
-      </Stack>
-    </CasePolicyMatrixHistory>
+        </Stack>
+      </CasePolicyMatrixHistory>
+    </MatrixCellStateContext.Provider>
   );
 }
