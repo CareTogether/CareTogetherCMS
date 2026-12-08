@@ -166,6 +166,7 @@ function SideNavigationMenu({ open }: SideNavigationMenuProps) {
               icon={<InsightsIcon />}
               subitems={reportSubmenuItems}
               defaultOpen
+              hideToggle
               collapsed={collapsed}
             />
           )}

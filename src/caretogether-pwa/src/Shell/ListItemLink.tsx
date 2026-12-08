@@ -59,6 +59,21 @@ function TruncatedTooltip({
 const NESTED_TEXT_INSET = '60px';
 const NESTED_GUIDE_INSET = 31;
 
+function nestedGuideLine(selected: boolean) {
+  return {
+    position: 'relative',
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      left: NESTED_GUIDE_INSET,
+      top: 0,
+      bottom: 0,
+      width: selected ? '2px' : '1px',
+      backgroundColor: selected ? '#fff' : '#fff4',
+    },
+  } as const;
+}
+
 interface ListItemLinkCollapsibleProps {
   children?: React.ReactNode;
   isActive?: boolean;
@@ -148,18 +163,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                   : paddingLeft,
               paddingRight: collapsed ? 0 : undefined,
               minHeight: nested ? 36 : 48,
-              ...(nested && {
-                position: 'relative',
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  left: NESTED_GUIDE_INSET,
-                  top: 0,
-                  bottom: 0,
-                  width: selected ? '2px' : '1px',
-                  backgroundColor: selected ? '#fff' : '#fff4',
-                },
-              }),
+              ...(nested && nestedGuideLine(selected)),
               flexGrow: 1,
               color,
               alignItems: 'center',
@@ -232,19 +236,25 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
             <li className="ph-unmask" key={item.label}>
               <ListItemButton
                 selected={item.isActive}
-                sx={{ paddingLeft: 1.5 }}
+                aria-current={item.isActive ? 'page' : undefined}
+                sx={{
+                  paddingLeft: NESTED_TEXT_INSET,
+                  minHeight: 36,
+                  ...nestedGuideLine(item.isActive),
+                }}
                 onClick={item.onClick}
               >
                 <TruncatedTooltip title={item.label}>
                   <ListItemText
                     primary={item.label}
                     sx={{
-                      marginLeft: 6,
                       color: item.isActive ? '#fff' : '#fff8',
                       // Ensure the text container allows truncation
                       minWidth: 0,
                       flex: 1,
+                      my: 0,
                       '& .MuiListItemText-primary': {
+                        fontSize: '0.875rem',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
