@@ -202,3 +202,28 @@ export function buildActionDefinitionGridColumns(
     },
   ];
 }
+
+/**
+ * Reuses the previous row object when its action and usage did not change, so after
+ * one cell edit the grid re-renders that row only, not every row.
+ */
+export function keepUnchangedActionDefinitionRows(
+  previous: ActionDefinitionGridRow[],
+  next: ActionDefinitionGridRow[]
+) {
+  const previousById = new Map(previous.map((row) => [row.id, row]));
+  return next.map((row) => {
+    const old = previousById.get(row.id);
+    return old?.action === row.action && old.usage === row.usage ? old : row;
+  });
+}
+
+export function sameActionDefinitionRowIds(
+  left: ActionDefinitionGridRow[],
+  right: ActionDefinitionGridRow[]
+) {
+  return (
+    left.length === right.length &&
+    left.every((row, index) => row.id === right[index].id)
+  );
+}
