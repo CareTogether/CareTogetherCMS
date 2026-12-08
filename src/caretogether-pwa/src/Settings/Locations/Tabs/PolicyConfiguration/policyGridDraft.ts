@@ -1,5 +1,21 @@
 import type { GridApiPremium } from '@mui/x-data-grid-premium';
 
+type GridCellModes = Pick<
+  GridApiPremium,
+  'getAllRowIds' | 'getAllColumns' | 'getCellMode'
+>;
+
+/** Whether this grid has a cell in edit mode. Other grids on the page do not count. */
+export function policyGridHasCellEdits(api: GridCellModes) {
+  return api
+    .getAllRowIds()
+    .some((id) =>
+      api
+        .getAllColumns()
+        .some(({ field }) => api.getCellMode(id, field) === 'edit')
+    );
+}
+
 export function discardPolicyGridCellEdits(api: GridApiPremium) {
   for (const id of api.getAllRowIds())
     for (const { field } of api.getAllColumns())

@@ -1,5 +1,6 @@
 import { useUnsavedPolicyNavigation } from '../../../../Hooks/useUnsavedPolicyNavigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
+import type { GridApiPremium } from '@mui/x-data-grid-premium';
 import { useLocation } from 'react-router-dom';
 import {
   createPolicyGridDraft,
@@ -11,13 +12,16 @@ import {
   stagePolicyGridDraft,
   movePolicyGridHistory,
   cancelPolicyGridDraft,
+  policyGridHasCellEdits,
 } from './policyGridDraft';
 
 export function usePolicyGridDraft<T>(
   loaded: T,
   save: (value: T) => Promise<boolean>,
   key = '',
-  historyEnabled = false
+  historyEnabled = false,
+  /** The draft's own grid, to tell whether one of its cells is still being edited. */
+  apiRef?: RefObject<GridApiPremium | null>
 ) {
   const location = useLocation();
   const scope = `${location.pathname}/${key}`;
@@ -37,6 +41,8 @@ export function usePolicyGridDraft<T>(
   }>();
   const saveSequence = useRef(0);
   const dirty = policyGridHasChanges(current);
+  const editingCell = () =>
+    apiRef?.current ? policyGridHasCellEdits(apiRef.current) : false;
 
   useUnsavedPolicyNavigation(dirty, saving);
 
@@ -57,7 +63,7 @@ export function usePolicyGridDraft<T>(
 
   async function persist() {
     if (savingRef.current || !policyGridHasChanges(ref.current)) return;
-    if (document.querySelector('.MuiDataGrid-cell--editing')) {
+    if (editingCell()) {
       setError('Finish the current cell with Enter or Tab before saving.');
       return;
     }
@@ -99,12 +105,7 @@ export function usePolicyGridDraft<T>(
     setError(undefined);
   }
   function moveHistory(direction: 'undo' | 'redo') {
-    if (
-      !historyEnabled ||
-      savingRef.current ||
-      document.querySelector('.MuiDataGrid-cell--editing')
-    )
-      return;
+    if (!historyEnabled || savingRef.current || editingCell()) return;
     const next = movePolicyGridHistory(ref.current, direction);
     if (next === ref.current) return;
     ref.current = next;

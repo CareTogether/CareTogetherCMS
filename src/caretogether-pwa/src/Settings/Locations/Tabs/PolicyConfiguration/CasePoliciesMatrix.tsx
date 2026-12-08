@@ -272,7 +272,8 @@ export function CasePoliciesMatrix({
 }) {
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down('sm'));
-  const draft = usePolicyGridDraft(policy, onPolicyChange, '', true);
+  const apiRef = useGridApiRef();
+  const draft = usePolicyGridDraft(policy, onPolicyChange, '', true, apiRef);
   const [cellEditing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const addActionButton = useRef<HTMLButtonElement>(null);
@@ -289,7 +290,6 @@ export function CasePoliciesMatrix({
     });
   }, [draft.dirty, draft.saving, editing, onEditingStateChange]);
   useUnsavedPolicyNavigation(editing);
-  const apiRef = useGridApiRef();
   const { scopes, issues } = useMemo(
     () => matrixScopes(draft.value),
     [draft.value]

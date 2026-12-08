@@ -55,8 +55,8 @@ export function ActionDefinitionsTab({
   onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
 }) {
   const theme = useTheme();
-  const draft = usePolicyGridDraft(policy, onPolicyChange);
   const apiRef = useGridApiRef();
+  const draft = usePolicyGridDraft(policy, onPolicyChange, '', false, apiRef);
   const [editing, setEditing] = useState(false);
   const [drawerDirty, setDrawerDirty] = useState(false);
   useUnsavedPolicyNavigation(drawerDirty || editing, draft.saving);

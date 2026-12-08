@@ -9,6 +9,7 @@ import {
   stagePolicyGridDraft,
   movePolicyGridHistory,
   cancelPolicyGridDraft,
+  policyGridHasCellEdits,
 } from './policyGridDraft.ts';
 
 test('history starts empty and records exactly one transition per changed draft', () => {
@@ -296,4 +297,18 @@ test('save completion is awaited before the draft becomes clean', async () => {
   assert.equal(policyGridHasChanges(draft), true);
   finish(true);
   assert.equal(policyGridHasChanges(await pending), false);
+});
+
+test('cell edit check only looks at the given grid', () => {
+  const grid = (editing: [string, string][]) => ({
+    getAllRowIds: () => ['a', 'b'],
+    getAllColumns: () => [{ field: 'name' }, { field: 'phase' }] as never,
+    getCellMode: (id: string | number, field: string) =>
+      editing.some(([row, column]) => row === id && column === field)
+        ? ('edit' as const)
+        : ('view' as const),
+  });
+  assert.equal(policyGridHasCellEdits(grid([])), false);
+  assert.equal(policyGridHasCellEdits(grid([['b', 'phase']])), true);
+  assert.equal(policyGridHasCellEdits(grid([['c', 'phase']])), false);
 });

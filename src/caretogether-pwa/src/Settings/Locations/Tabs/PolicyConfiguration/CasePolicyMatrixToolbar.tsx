@@ -45,14 +45,15 @@ export function CasePolicyMatrixHistory({
   );
 }
 
-export function CasePolicyMatrixToolbar(
-  props: ComponentProps<typeof GridToolbar>
-) {
+export function CasePolicyMatrixToolbar({
+  excelOptions,
+  ...toolbarProps
+}: ComponentProps<typeof GridToolbar>) {
   const history = useContext(MatrixHistoryContext);
   const root = useGridRootProps();
   return (
     <GridToolbar
-      {...props}
+      {...toolbarProps}
       mainControls={
         <>
           <Tooltip title="Undo">
@@ -108,14 +109,14 @@ export function CasePolicyMatrixToolbar(
         </>
       }
       additionalExportMenuItems={
-        props.excelOptions?.disableToolbarButton
+        excelOptions?.disableToolbarButton
           ? undefined
           : (onMenuItemClick) => (
               <ExportExcel
                 render={
                   <root.slots.baseMenuItem {...root.slotProps?.baseMenuItem} />
                 }
-                options={props.excelOptions}
+                options={excelOptions}
                 onClick={onMenuItemClick}
               >
                 Export Excel
