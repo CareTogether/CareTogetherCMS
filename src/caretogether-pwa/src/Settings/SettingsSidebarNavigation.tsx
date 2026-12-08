@@ -92,7 +92,7 @@ export function SettingsSidebarNavigation({
                       role: 'link',
                       'aria-current': active ? 'page' : undefined,
                     }}
-                    paddingLeft={3}
+                    nested
                     isActive={active}
                     wrapText
                   />

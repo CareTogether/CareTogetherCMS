@@ -54,6 +54,11 @@ function TruncatedTooltip({
   );
 }
 
+// A parent item's text starts after its padding (12px), icon (40px) and gap (8px);
+// the guide line of nested items runs under the center of the parent's icon.
+const NESTED_TEXT_INSET = '60px';
+const NESTED_GUIDE_INSET = 31;
+
 interface ListItemLinkCollapsibleProps {
   children?: React.ReactNode;
   isActive?: boolean;
@@ -69,6 +74,8 @@ interface ListItemLinkCollapsibleProps {
   defaultOpen?: boolean;
   /** Hide the expand/collapse button; subitems then follow defaultOpen. */
   hideToggle?: boolean;
+  /** Render as a child of another item: aligned with the parent's text, with a guide line. */
+  nested?: boolean;
   className?: string;
   paddingLeft?: number;
   collapsed?: boolean;
@@ -85,6 +92,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
     subitems,
     defaultOpen,
     hideToggle = false,
+    nested = false,
     className,
     paddingLeft = 1.5,
     collapsed = false,
@@ -133,9 +141,25 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
             aria-current={match ? 'page' : undefined}
             aria-label={collapsed ? primary : undefined}
             sx={{
-              paddingLeft: collapsed ? 0 : paddingLeft,
+              paddingLeft: collapsed
+                ? 0
+                : nested
+                  ? NESTED_TEXT_INSET
+                  : paddingLeft,
               paddingRight: collapsed ? 0 : undefined,
-              minHeight: 48,
+              minHeight: nested ? 36 : 48,
+              ...(nested && {
+                position: 'relative',
+                '&::before': {
+                  content: '""',
+                  position: 'absolute',
+                  left: NESTED_GUIDE_INSET,
+                  top: 0,
+                  bottom: 0,
+                  width: selected ? '2px' : '1px',
+                  backgroundColor: selected ? '#fff' : '#fff4',
+                },
+              }),
               flexGrow: 1,
               color,
               alignItems: 'center',
@@ -168,6 +192,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
                     flex: 1,
                     my: 0,
                     '& .MuiListItemText-primary': {
+                      fontSize: nested ? '0.875rem' : undefined,
                       whiteSpace: wrapText ? 'normal' : 'nowrap',
                       overflowWrap: wrapText ? 'anywhere' : undefined,
                       overflow: 'hidden',
