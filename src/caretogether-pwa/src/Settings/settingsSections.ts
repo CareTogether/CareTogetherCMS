@@ -55,6 +55,7 @@ export const settingsCategories = [
     id: 'tenant',
     path: 'tenant',
     label: 'Tenant Settings',
+    navigationLabel: 'Tenant',
     description: 'Manage tenant roles and organization categories.',
     sectionIds: ['roles', 'organizationCategories'],
   },
@@ -62,6 +63,7 @@ export const settingsCategories = [
     id: 'location',
     path: 'location-settings',
     label: 'Location Settings',
+    navigationLabel: 'Location',
     description:
       'Configure administration and policies for the selected location.',
     sectionIds: ['locations', ...settingsSections.map((section) => section.id)],
@@ -115,7 +117,7 @@ export function settingsCategoryBreadcrumb(
     to: settingsCategoryPath(organizationId, locationId, category.id),
   };
 }
-type SettingsNavigationSection = {
+export type SettingsNavigationSection = {
   id: SettingsSection | 'roles' | 'locations' | 'organizationCategories';
   path: string;
   label: string;
@@ -168,13 +170,22 @@ export function getSettingsNavigationSections({
   ];
 }
 
+export function groupSettingsSectionsByCategory(
+  sections: SettingsNavigationSection[]
+) {
+  return settingsCategories
+    .map((category) => ({
+      category,
+      sections: sections.filter(
+        (section) => settingsCategoryForSection(section.id).id === category.id
+      ),
+    }))
+    .filter((group) => group.sections.length > 0);
+}
+
 export function isSettingsSectionActive(pathname: string, path: string) {
-  const normalized = pathname.replace(/\/+$/, '');
-  return (
-    normalized.endsWith('/settings/' + path) ||
-    (path === 'case-policies' &&
-      normalized.endsWith('/settings/' + CASE_POLICY_ADMINISTRATION_PATH))
-  );
+  const current = pathname.replace(/\/+$/, '').split('/settings/')[1];
+  return current === path || current?.startsWith(path + '/') === true;
 }
 export function settingsSectionPath(
   organizationId: string,

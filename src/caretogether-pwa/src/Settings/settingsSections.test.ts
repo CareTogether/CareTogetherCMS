@@ -12,6 +12,7 @@ import {
   settingsCategoryPath,
   settingsCategoryBreadcrumb,
   isSettingsCategoryActive,
+  groupSettingsSectionsByCategory,
 } from './settingsSections.ts';
 
 test('category active states cover landing pages, section descendants and administration without crossing groups', () => {
@@ -221,4 +222,49 @@ test('legacy tabs preserve the explicitly edited location and leave basic admini
   }
   for (const tab of [null, 'basic', 'unknown'])
     assert.equal(legacySettingsTarget('org', 'a', 'b', tab), undefined);
+});
+
+test('sidebar groups visible sections under Tenant and Location in navigation order', () => {
+  const groups = groupSettingsSectionsByCategory(
+    getSettingsNavigationSections(settingsVisibility)
+  );
+  assert.deepEqual(
+    groups.map((group) => group.category.navigationLabel),
+    ['Tenant', 'Location']
+  );
+  assert.deepEqual(
+    groups[0].sections.map((section) => section.id),
+    ['roles', 'organizationCategories']
+  );
+  assert.deepEqual(
+    groups[1].sections.map((section) => section.id),
+    ['locations', ...settingsSections.map((section) => section.id)]
+  );
+});
+
+test('sidebar hides a category whose sections are all unavailable', () => {
+  const groups = groupSettingsSectionsByCategory(
+    getSettingsNavigationSections({
+      ...settingsVisibility,
+      canAccessSettings: false,
+    }).filter((section) => section.id === 'locations')
+  );
+  assert.deepEqual(
+    groups.map((group) => group.category.id),
+    ['location']
+  );
+});
+
+test('section active state covers its own subpages only', () => {
+  const base = '/org/org/a/settings/';
+  assert.equal(
+    isSettingsSectionActive(base + 'locations/b', 'locations'),
+    true
+  );
+  assert.equal(isSettingsSectionActive(base + 'roles/Staff', 'roles'), true);
+  assert.equal(
+    isSettingsSectionActive(base + 'case-policies-old', 'case-policies'),
+    false
+  );
+  assert.equal(isSettingsSectionActive('/org/org/a/settings', 'roles'), false);
 });

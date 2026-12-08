@@ -67,6 +67,8 @@ interface ListItemLinkCollapsibleProps {
     onClick: () => void;
   }[];
   defaultOpen?: boolean;
+  /** Hide the expand/collapse button; subitems then follow defaultOpen. */
+  hideToggle?: boolean;
   className?: string;
   paddingLeft?: number;
   collapsed?: boolean;
@@ -82,6 +84,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
     to,
     subitems,
     defaultOpen,
+    hideToggle = false,
     className,
     paddingLeft = 1.5,
     collapsed = false,
@@ -110,8 +113,8 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
   );
   const submenuId = React.useId();
   React.useEffect(() => {
-    if (defaultOpen) setCollapsibleOpen(true);
-  }, [defaultOpen]);
+    if (defaultOpen || hideToggle) setCollapsibleOpen(Boolean(defaultOpen));
+  }, [defaultOpen, hideToggle]);
 
   const hasSubitems = !collapsed && Boolean(children || subitems?.length);
 
@@ -176,7 +179,7 @@ export function ListItemLink(props: ListItemLinkCollapsibleProps) {
             )}
           </ListItemButton>
 
-          {hasSubitems && (
+          {hasSubitems && !hideToggle && (
             <>
               <Divider orientation="vertical" flexItem />
               <IconButton

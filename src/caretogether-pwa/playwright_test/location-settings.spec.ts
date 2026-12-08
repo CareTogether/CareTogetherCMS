@@ -119,43 +119,37 @@ test.describe('location settings @smoke @pr', () => {
       page.getByRole('combobox', { name: 'Location', exact: true })
     ).toContainText('El Dorado');
     await expect(
-      page.getByRole('grid', { name: 'Case Policies requirements matrix' })
+      page.getByRole('region', { name: 'Case Policies', exact: true })
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole('grid', { name: 'Case Policies requirements matrix' })
+      page.getByRole('region', { name: 'Case Policies', exact: true })
     ).toBeVisible();
   });
 });
 
 test.describe('dedicated Settings sidebar', () => {
   test.use({ featureFlags: { [SELF_SERVICE_POLICY_FEATURE_FLAG]: true } });
-  test('all configuration links navigate and identify the active section', async ({
+  test('Settings items link to every section and identify the active one', async ({
     page,
   }) => {
+    const base = `/org/${ATLANTIS_ORGANIZATION_ID}/${ATLANTIS_LOCATION_ID}/settings`;
+    const navigation = page.getByRole('list', {
+      name: 'secondary navigation',
+    });
     for (const section of settingsSections) {
-      await page.goto(
-        settingsSectionPath(
-          ATLANTIS_ORGANIZATION_ID,
-          ATLANTIS_LOCATION_ID,
-          section.id
-        )
-      );
-      const navigation = page.getByRole('list', {
-        name: 'secondary navigation',
-      });
       const category = settingsCategoryForSection(section.id);
-      const item = navigation.getByRole('link', {
-        name: category.label,
-        exact: true,
-      });
-      await item.scrollIntoViewIfNeeded();
-      await expect(item).toHaveClass(/Mui-selected/);
-      await expect(item).toHaveAttribute('aria-current', 'location');
-      await item.click();
-      await page
-        .getByRole('button', { name: new RegExp('^' + section.label) })
-        .click();
+      await page.goto(base + '/' + category.path);
+      const categoryLink = navigation.locator(
+        `a[href="${base}/${category.path}"]`
+      );
+      await expect(categoryLink).toHaveClass(/Mui-selected/);
+      await expect(categoryLink).toHaveAttribute('aria-current', 'page');
+      const sectionLink = navigation.locator(
+        `a[href="${base}/${section.path}"]`
+      );
+      await sectionLink.scrollIntoViewIfNeeded();
+      await sectionLink.click();
       await expect(page).toHaveURL(
         settingsSectionPath(
           ATLANTIS_ORGANIZATION_ID,
@@ -163,6 +157,8 @@ test.describe('dedicated Settings sidebar', () => {
           section.id
         )
       );
+      await expect(sectionLink).toHaveAttribute('aria-current', 'page');
+      await expect(categoryLink).toHaveClass(/Mui-selected/);
     }
   });
 });
