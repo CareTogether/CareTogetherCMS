@@ -148,7 +148,7 @@ export function getSettingsNavigationSections({
       id: 'locations',
       path: 'locations',
       label: 'Locations',
-      cardLabel: 'Location',
+      cardLabel: 'General',
       description: 'Configure basic administration for the selected location.',
     },
     ...(isOrganizationAdministrator && organizationCategoriesEnabled

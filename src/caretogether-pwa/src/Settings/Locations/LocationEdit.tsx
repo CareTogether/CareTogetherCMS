@@ -70,7 +70,7 @@ export function LocationEdit() {
           },
           settingsCategoryBreadcrumb(organizationId, locationId, 'locations'),
         ]}
-        currentPageLabel="Location"
+        currentPageLabel="General"
       />
       <Typography variant="h5" component="h1">
         Editing {location.name} configuration
