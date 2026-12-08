@@ -2503,19 +2503,13 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "intakeRequirements_PRE_MIGRATION",
           "requiredIntakeActionNames",
           "customFields",
           "arrangementPolicies",
-          "functionAssignmentPolicies"
+          "functionAssignmentPolicies",
+          "intakeRequirements_PRE_MIGRATION"
         ],
         "properties": {
-          "intakeRequirements_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
           "requiredIntakeActionNames": {
             "type": "array",
             "items": {
@@ -2553,22 +2547,12 @@
             "items": {
               "$ref": "#/components/schemas/FunctionAssignmentPolicy"
             }
-          }
-        }
-      },
-      "RequirementDefinition": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "actionName",
-          "isRequired"
-        ],
-        "properties": {
-          "actionName": {
-            "type": "string"
           },
-          "isRequired": {
-            "type": "boolean"
+          "intakeRequirements_PRE_MIGRATION": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequirementDefinition"
+            }
           }
         }
       },
@@ -2972,6 +2956,22 @@
           }
         ]
       },
+      "RequirementDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actionName",
+          "isRequired"
+        ],
+        "properties": {
+          "actionName": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          }
+        }
+      },
       "MonitoringRequirement": {
         "type": "object",
         "additionalProperties": false,
@@ -2992,35 +2992,17 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "requiredSetupActions_PRE_MIGRATION",
-          "requiredMonitoringActions_PRE_MIGRATION",
-          "requiredCloseoutActionNames_PRE_MIGRATION",
           "version",
           "childInvolvement",
           "arrangementFunctions",
           "requiredSetupActionNames",
           "requiredMonitoringActions",
-          "requiredCloseoutActionNames"
+          "requiredCloseoutActionNames",
+          "requiredSetupActions_PRE_MIGRATION",
+          "requiredMonitoringActions_PRE_MIGRATION",
+          "requiredCloseoutActionNames_PRE_MIGRATION"
         ],
         "properties": {
-          "requiredSetupActions_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActions_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonitoringRequirement"
-            }
-          },
-          "requiredCloseoutActionNames_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
           "version": {
             "type": "string"
           },
@@ -3073,6 +3055,24 @@
           "requiredCloseoutActions": {
             "type": "array",
             "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/RequirementDefinition"
+            }
+          },
+          "requiredSetupActions_PRE_MIGRATION": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequirementDefinition"
+            }
+          },
+          "requiredMonitoringActions_PRE_MIGRATION": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringRequirement"
+            }
+          },
+          "requiredCloseoutActionNames_PRE_MIGRATION": {
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"
             }

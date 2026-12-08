@@ -3151,13 +3151,13 @@ export enum CustomFieldValidation {
 }
 
 export class V1CasePolicy implements IV1CasePolicy {
-    intakeRequirements_PRE_MIGRATION!: RequirementDefinition[];
     requiredIntakeActionNames!: string[];
     customFields!: CustomField[];
     arrangementPolicies!: ArrangementPolicy[];
     functionPolicies?: FunctionPolicy[] | undefined;
     intakeRequirements?: RequirementDefinition[] | undefined;
     functionAssignmentPolicies!: FunctionAssignmentPolicy[];
+    intakeRequirements_PRE_MIGRATION!: RequirementDefinition[];
 
     constructor(data?: IV1CasePolicy) {
         if (data) {
@@ -3167,21 +3167,16 @@ export class V1CasePolicy implements IV1CasePolicy {
             }
         }
         if (!data) {
-            this.intakeRequirements_PRE_MIGRATION = [];
             this.requiredIntakeActionNames = [];
             this.customFields = [];
             this.arrangementPolicies = [];
             this.functionAssignmentPolicies = [];
+            this.intakeRequirements_PRE_MIGRATION = [];
         }
     }
 
     init(_data?: any) {
         if (_data) {
-            if (Array.isArray(_data["intakeRequirements_PRE_MIGRATION"])) {
-                this.intakeRequirements_PRE_MIGRATION = [] as any;
-                for (let item of _data["intakeRequirements_PRE_MIGRATION"])
-                    this.intakeRequirements_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
-            }
             if (Array.isArray(_data["requiredIntakeActionNames"])) {
                 this.requiredIntakeActionNames = [] as any;
                 for (let item of _data["requiredIntakeActionNames"])
@@ -3212,6 +3207,11 @@ export class V1CasePolicy implements IV1CasePolicy {
                 for (let item of _data["functionAssignmentPolicies"])
                     this.functionAssignmentPolicies!.push(FunctionAssignmentPolicy.fromJS(item));
             }
+            if (Array.isArray(_data["intakeRequirements_PRE_MIGRATION"])) {
+                this.intakeRequirements_PRE_MIGRATION = [] as any;
+                for (let item of _data["intakeRequirements_PRE_MIGRATION"])
+                    this.intakeRequirements_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
+            }
         }
     }
 
@@ -3224,11 +3224,6 @@ export class V1CasePolicy implements IV1CasePolicy {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        if (Array.isArray(this.intakeRequirements_PRE_MIGRATION)) {
-            data["intakeRequirements_PRE_MIGRATION"] = [];
-            for (let item of this.intakeRequirements_PRE_MIGRATION)
-                data["intakeRequirements_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
-        }
         if (Array.isArray(this.requiredIntakeActionNames)) {
             data["requiredIntakeActionNames"] = [];
             for (let item of this.requiredIntakeActionNames)
@@ -3259,58 +3254,23 @@ export class V1CasePolicy implements IV1CasePolicy {
             for (let item of this.functionAssignmentPolicies)
                 data["functionAssignmentPolicies"].push(item ? item.toJSON() : undefined as any);
         }
+        if (Array.isArray(this.intakeRequirements_PRE_MIGRATION)) {
+            data["intakeRequirements_PRE_MIGRATION"] = [];
+            for (let item of this.intakeRequirements_PRE_MIGRATION)
+                data["intakeRequirements_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 }
 
 export interface IV1CasePolicy {
-    intakeRequirements_PRE_MIGRATION: RequirementDefinition[];
     requiredIntakeActionNames: string[];
     customFields: CustomField[];
     arrangementPolicies: ArrangementPolicy[];
     functionPolicies?: FunctionPolicy[] | undefined;
     intakeRequirements?: RequirementDefinition[] | undefined;
     functionAssignmentPolicies: FunctionAssignmentPolicy[];
-}
-
-export class RequirementDefinition implements IRequirementDefinition {
-    actionName!: string;
-    isRequired!: boolean;
-
-    constructor(data?: IRequirementDefinition) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.actionName = _data["actionName"];
-            this.isRequired = _data["isRequired"];
-        }
-    }
-
-    static fromJS(data: any): RequirementDefinition {
-        data = typeof data === 'object' ? data : {};
-        let result = new RequirementDefinition();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["actionName"] = this.actionName;
-        data["isRequired"] = this.isRequired;
-        return data;
-    }
-}
-
-export interface IRequirementDefinition {
-    actionName: string;
-    isRequired: boolean;
+    intakeRequirements_PRE_MIGRATION: RequirementDefinition[];
 }
 
 export class ArrangementPolicy implements IArrangementPolicy {
@@ -4056,6 +4016,46 @@ export interface IOneTimeRecurrencePolicy extends IRecurrencePolicy {
     delay?: string | undefined;
 }
 
+export class RequirementDefinition implements IRequirementDefinition {
+    actionName!: string;
+    isRequired!: boolean;
+
+    constructor(data?: IRequirementDefinition) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.actionName = _data["actionName"];
+            this.isRequired = _data["isRequired"];
+        }
+    }
+
+    static fromJS(data: any): RequirementDefinition {
+        data = typeof data === 'object' ? data : {};
+        let result = new RequirementDefinition();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["actionName"] = this.actionName;
+        data["isRequired"] = this.isRequired;
+        return data;
+    }
+}
+
+export interface IRequirementDefinition {
+    actionName: string;
+    isRequired: boolean;
+}
+
 export class MonitoringRequirement implements IMonitoringRequirement {
     action!: RequirementDefinition;
     recurrence!: RecurrencePolicy;
@@ -4100,9 +4100,6 @@ export interface IMonitoringRequirement {
 }
 
 export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
-    requiredSetupActions_PRE_MIGRATION!: RequirementDefinition[];
-    requiredMonitoringActions_PRE_MIGRATION!: MonitoringRequirement[];
-    requiredCloseoutActionNames_PRE_MIGRATION!: RequirementDefinition[];
     version!: string;
     supersededAtUtc?: Date | undefined;
     childInvolvement!: ChildInvolvement;
@@ -4113,6 +4110,9 @@ export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
     requiredSetupActions?: RequirementDefinition[] | undefined;
     requiredMonitoringActionsNew?: MonitoringRequirement[] | undefined;
     requiredCloseoutActions?: RequirementDefinition[] | undefined;
+    requiredSetupActions_PRE_MIGRATION!: RequirementDefinition[];
+    requiredMonitoringActions_PRE_MIGRATION!: MonitoringRequirement[];
+    requiredCloseoutActionNames_PRE_MIGRATION!: RequirementDefinition[];
 
     constructor(data?: IArrangementPolicyVersion) {
         if (data) {
@@ -4122,33 +4122,18 @@ export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
             }
         }
         if (!data) {
-            this.requiredSetupActions_PRE_MIGRATION = [];
-            this.requiredMonitoringActions_PRE_MIGRATION = [];
-            this.requiredCloseoutActionNames_PRE_MIGRATION = [];
             this.arrangementFunctions = [];
             this.requiredSetupActionNames = [];
             this.requiredMonitoringActions = [];
             this.requiredCloseoutActionNames = [];
+            this.requiredSetupActions_PRE_MIGRATION = [];
+            this.requiredMonitoringActions_PRE_MIGRATION = [];
+            this.requiredCloseoutActionNames_PRE_MIGRATION = [];
         }
     }
 
     init(_data?: any) {
         if (_data) {
-            if (Array.isArray(_data["requiredSetupActions_PRE_MIGRATION"])) {
-                this.requiredSetupActions_PRE_MIGRATION = [] as any;
-                for (let item of _data["requiredSetupActions_PRE_MIGRATION"])
-                    this.requiredSetupActions_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
-            }
-            if (Array.isArray(_data["requiredMonitoringActions_PRE_MIGRATION"])) {
-                this.requiredMonitoringActions_PRE_MIGRATION = [] as any;
-                for (let item of _data["requiredMonitoringActions_PRE_MIGRATION"])
-                    this.requiredMonitoringActions_PRE_MIGRATION!.push(MonitoringRequirement.fromJS(item));
-            }
-            if (Array.isArray(_data["requiredCloseoutActionNames_PRE_MIGRATION"])) {
-                this.requiredCloseoutActionNames_PRE_MIGRATION = [] as any;
-                for (let item of _data["requiredCloseoutActionNames_PRE_MIGRATION"])
-                    this.requiredCloseoutActionNames_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
-            }
             this.version = _data["version"];
             this.supersededAtUtc = _data["supersededAtUtc"] ? new Date(_data["supersededAtUtc"].toString()) : undefined as any;
             this.childInvolvement = _data["childInvolvement"];
@@ -4187,6 +4172,21 @@ export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
                 for (let item of _data["requiredCloseoutActions"])
                     this.requiredCloseoutActions!.push(RequirementDefinition.fromJS(item));
             }
+            if (Array.isArray(_data["requiredSetupActions_PRE_MIGRATION"])) {
+                this.requiredSetupActions_PRE_MIGRATION = [] as any;
+                for (let item of _data["requiredSetupActions_PRE_MIGRATION"])
+                    this.requiredSetupActions_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
+            }
+            if (Array.isArray(_data["requiredMonitoringActions_PRE_MIGRATION"])) {
+                this.requiredMonitoringActions_PRE_MIGRATION = [] as any;
+                for (let item of _data["requiredMonitoringActions_PRE_MIGRATION"])
+                    this.requiredMonitoringActions_PRE_MIGRATION!.push(MonitoringRequirement.fromJS(item));
+            }
+            if (Array.isArray(_data["requiredCloseoutActionNames_PRE_MIGRATION"])) {
+                this.requiredCloseoutActionNames_PRE_MIGRATION = [] as any;
+                for (let item of _data["requiredCloseoutActionNames_PRE_MIGRATION"])
+                    this.requiredCloseoutActionNames_PRE_MIGRATION!.push(RequirementDefinition.fromJS(item));
+            }
         }
     }
 
@@ -4199,21 +4199,6 @@ export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        if (Array.isArray(this.requiredSetupActions_PRE_MIGRATION)) {
-            data["requiredSetupActions_PRE_MIGRATION"] = [];
-            for (let item of this.requiredSetupActions_PRE_MIGRATION)
-                data["requiredSetupActions_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.requiredMonitoringActions_PRE_MIGRATION)) {
-            data["requiredMonitoringActions_PRE_MIGRATION"] = [];
-            for (let item of this.requiredMonitoringActions_PRE_MIGRATION)
-                data["requiredMonitoringActions_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.requiredCloseoutActionNames_PRE_MIGRATION)) {
-            data["requiredCloseoutActionNames_PRE_MIGRATION"] = [];
-            for (let item of this.requiredCloseoutActionNames_PRE_MIGRATION)
-                data["requiredCloseoutActionNames_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
-        }
         data["version"] = this.version;
         data["supersededAtUtc"] = this.supersededAtUtc ? this.supersededAtUtc.toISOString() : undefined as any;
         data["childInvolvement"] = this.childInvolvement;
@@ -4252,14 +4237,26 @@ export class ArrangementPolicyVersion implements IArrangementPolicyVersion {
             for (let item of this.requiredCloseoutActions)
                 data["requiredCloseoutActions"].push(item ? item.toJSON() : undefined as any);
         }
+        if (Array.isArray(this.requiredSetupActions_PRE_MIGRATION)) {
+            data["requiredSetupActions_PRE_MIGRATION"] = [];
+            for (let item of this.requiredSetupActions_PRE_MIGRATION)
+                data["requiredSetupActions_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.requiredMonitoringActions_PRE_MIGRATION)) {
+            data["requiredMonitoringActions_PRE_MIGRATION"] = [];
+            for (let item of this.requiredMonitoringActions_PRE_MIGRATION)
+                data["requiredMonitoringActions_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.requiredCloseoutActionNames_PRE_MIGRATION)) {
+            data["requiredCloseoutActionNames_PRE_MIGRATION"] = [];
+            for (let item of this.requiredCloseoutActionNames_PRE_MIGRATION)
+                data["requiredCloseoutActionNames_PRE_MIGRATION"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 }
 
 export interface IArrangementPolicyVersion {
-    requiredSetupActions_PRE_MIGRATION: RequirementDefinition[];
-    requiredMonitoringActions_PRE_MIGRATION: MonitoringRequirement[];
-    requiredCloseoutActionNames_PRE_MIGRATION: RequirementDefinition[];
     version: string;
     supersededAtUtc?: Date | undefined;
     childInvolvement: ChildInvolvement;
@@ -4270,6 +4267,9 @@ export interface IArrangementPolicyVersion {
     requiredSetupActions?: RequirementDefinition[] | undefined;
     requiredMonitoringActionsNew?: MonitoringRequirement[] | undefined;
     requiredCloseoutActions?: RequirementDefinition[] | undefined;
+    requiredSetupActions_PRE_MIGRATION: RequirementDefinition[];
+    requiredMonitoringActions_PRE_MIGRATION: MonitoringRequirement[];
+    requiredCloseoutActionNames_PRE_MIGRATION: RequirementDefinition[];
 }
 
 export class FunctionPolicy implements IFunctionPolicy {
