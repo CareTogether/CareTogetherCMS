@@ -136,7 +136,7 @@ test('shared Settings navigation puts administration first followed by every pol
     sections.slice(0, 3).map((section) => section.path),
     ['roles', 'locations', 'organization-categories']
   );
-  assert.equal(sections[1].cardLabel, 'Location');
+  assert.equal(sections[1].cardLabel, 'General');
 });
 
 test('Organization Categories requires both administrator access and its feature flag', () => {

@@ -29,7 +29,7 @@ test.describe('location settings @smoke @pr', () => {
     await expect(breadcrumb).toContainText('Settings');
     await expect(breadcrumb).toContainText('Location Settings');
     await expect(
-      breadcrumb.getByText('Location', { exact: true })
+      breadcrumb.getByText('General', { exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Editing Atlantis configuration' })
