@@ -842,7 +842,7 @@ test.describe('Settings categories with unavailable sections', () => {
       name: 'Settings sidebar',
     });
     await expect(page.getByRole('heading', { level: 6 })).toHaveText([
-      'Location',
+      'General',
       'Access Levels',
     ]);
     await expect(
