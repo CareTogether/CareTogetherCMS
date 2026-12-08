@@ -1,5 +1,5 @@
 import { useUnsavedPolicyNavigation } from '../../../../Hooks/useUnsavedPolicyNavigation';
-import { useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { GridApiPremium } from '@mui/x-data-grid-premium';
 import { useLocation } from 'react-router-dom';
 import {
@@ -46,20 +46,24 @@ export function usePolicyGridDraft<T>(
 
   useUnsavedPolicyNavigation(dirty, saving);
 
-  function stage(value: T | ((current: T) => T)) {
-    if (savingRef.current) return;
-    setSaveNotice(undefined);
-    const next = stagePolicyGridDraft(
-      ref.current,
-      typeof value === 'function'
-        ? (value as (current: T) => T)(ref.current.value)
-        : value,
-      historyEnabled
-    );
-    ref.current = next;
-    setState(next);
-    setError(undefined);
-  }
+  // Stable, so callers can use it in memoized grid columns.
+  const stage = useCallback(
+    (value: T | ((current: T) => T)) => {
+      if (savingRef.current) return;
+      setSaveNotice(undefined);
+      const next = stagePolicyGridDraft(
+        ref.current,
+        typeof value === 'function'
+          ? (value as (current: T) => T)(ref.current.value)
+          : value,
+        historyEnabled
+      );
+      ref.current = next;
+      setState(next);
+      setError(undefined);
+    },
+    [historyEnabled]
+  );
 
   async function persist() {
     if (savingRef.current || !policyGridHasChanges(ref.current)) return;

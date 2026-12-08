@@ -9,6 +9,7 @@ import type { EffectiveLocationPolicy } from '../../../../GeneratedClient';
 import { enumName, formatValidity, listText } from './policyUtils';
 import { getRequirementUsage } from './policyReferences';
 import { ActionValidityEditCell } from './ActionValidityEditCell';
+import { CommitOnSelectEditCell } from './CommitOnSelectEditCell';
 
 export type ActionDefinitionGridRow = {
   id: string;
@@ -114,6 +115,7 @@ export function buildActionDefinitionGridColumns(
         value,
         label: enumName(DocumentLinkRequirement, value),
       })),
+      renderEditCell: (params) => createElement(CommitOnSelectEditCell, params),
       headerName: 'Document',
       minWidth: 130,
       flex: 0.6,
@@ -131,6 +133,7 @@ export function buildActionDefinitionGridColumns(
         value,
         label: enumName(NoteEntryRequirement, value),
       })),
+      renderEditCell: (params) => createElement(CommitOnSelectEditCell, params),
       headerName: 'Note',
       minWidth: 120,
       flex: 0.55,
