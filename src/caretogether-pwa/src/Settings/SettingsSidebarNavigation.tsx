@@ -1,4 +1,4 @@
-import { Business, LocationOn } from '@mui/icons-material';
+import { Business, ShareLocation } from '@mui/icons-material';
 import { ListSubheader } from '@mui/material';
 import { useLocation } from 'react-router-dom';
 import { ListItemLink } from '../Shell/ListItemLink';
@@ -16,7 +16,7 @@ import { useSettingsNavigationSections } from './useSettingsNavigationSections';
 
 const categoryIcons: Record<SettingsCategory, typeof Business> = {
   tenant: Business,
-  location: LocationOn,
+  location: ShareLocation,
 };
 
 export function SettingsSidebarNavigation({
