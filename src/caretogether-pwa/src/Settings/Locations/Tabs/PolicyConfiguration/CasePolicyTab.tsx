@@ -1,21 +1,27 @@
+import { fillPageHeightSx } from '../../../settingsSections';
+import { CasePoliciesMatrix } from './CasePoliciesMatrix';
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Box,
   Button,
   Stack,
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PolicyAdministrationDrawer } from './PolicyAdministrationDrawer';
+import { useAdministrationSidePanel } from './usePolicyAdministrationPanels';
+import { usePolicyTransitionGuard } from '../../../../Hooks/useUnsavedPolicyNavigation';
 import {
   ArrangementPolicy,
   EffectiveLocationPolicy,
   FunctionAssignmentPolicy,
   V1CasePolicy,
 } from '../../../../GeneratedClient';
-import { useSidePanel } from '../../../../Hooks/useSidePanel';
+
 import { useVisibleFamilies } from '../../../../Model/Data';
 import {
   ArrangementPolicySidePanel,
@@ -41,18 +47,74 @@ import {
   countArrangementsByType,
 } from './arrangementTypeUsage';
 
-export function CasePolicyTab({
+type CasePolicyProps = {
+  policy: EffectiveLocationPolicy;
+  locationRoles: string[];
+
+  onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
+};
+
+export function CasePolicyTab(props: CasePolicyProps) {
+  const canLeaveAdministration = usePolicyTransitionGuard();
+  const [creating, setCreating] = useState(false);
+  const [matrixState, setMatrixState] = useState({
+    dirty: false,
+    editing: false,
+    saving: false,
+  });
+  const [managementError, setManagementError] = useState<string>();
+  function openCreation() {
+    if (matrixState.saving) {
+      void canLeaveAdministration();
+      return;
+    }
+    if (matrixState.dirty || matrixState.editing) {
+      setManagementError(
+        'Save or Cancel matrix changes and finish the active cell edit before opening administration.'
+      );
+      return;
+    }
+    setManagementError(undefined);
+    setCreating(true);
+  }
+  return (
+    <Stack spacing={2} sx={{ minWidth: 0, ...fillPageHeightSx }}>
+      {managementError && (matrixState.dirty || matrixState.editing) && (
+        <Alert severity="info">{managementError}</Alert>
+      )}
+      <CasePoliciesMatrix
+        policy={props.policy}
+        onPolicyChange={props.onPolicyChange}
+        onEditingStateChange={setMatrixState}
+        onAddArrangement={openCreation}
+        manageContent={
+          <PolicyAdministrationDrawer inline open>
+            <CasePolicyDetailsEditor {...props} />
+          </PolicyAdministrationDrawer>
+        }
+      />
+      {creating && (
+        <PolicyAdministrationDrawer
+          open
+          direct
+          onClose={() => setCreating(false)}
+        >
+          <CasePolicyDetailsEditor {...props} createArrangement />
+        </PolicyAdministrationDrawer>
+      )}
+    </Stack>
+  );
+}
+function CasePolicyDetailsEditor({
   policy,
   locationRoles,
   onPolicyChange,
-}: {
-  policy: EffectiveLocationPolicy;
-  locationRoles: string[];
-  onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
+  createArrangement = false,
+}: CasePolicyProps & {
+  createArrangement?: boolean;
 }) {
   const casePolicy = policy.referralPolicy;
   const arrangementPolicies = casePolicy?.arrangementPolicies ?? [];
-  const actionNames = Object.keys(policy.actionDefinitions ?? {});
   const volunteerRoles = Object.keys(
     policy.volunteerPolicy?.volunteerRoles ?? {}
   );
@@ -72,18 +134,25 @@ export function CasePolicyTab({
     SidePanel: FunctionAssignmentPanel,
     openSidePanel: openFunctionAssignmentPanel,
     closeSidePanel: closeFunctionAssignmentPanel,
-  } = useSidePanel({ className: 'ph-unmask' });
+    requestCloseSidePanel: requestCloseFunctionAssignmentPanel,
+  } = useAdministrationSidePanel();
   const {
     SidePanel: ArrangementPolicyPanel,
     openSidePanel: openArrangementPolicyPanel,
     closeSidePanel: closeArrangementPolicyPanel,
-  } = useSidePanel({ className: 'ph-unmask' });
+    requestCloseSidePanel: requestCloseArrangementPolicyPanel,
+  } = useAdministrationSidePanel();
+  const creationOpened = useRef(false);
+  useEffect(() => {
+    if (!createArrangement || creationOpened.current) return;
+    creationOpened.current = true;
+    openArrangementPolicyPanel();
+  }, [createArrangement, openArrangementPolicyPanel]);
   const [workingFunctionAssignmentPolicy, setWorkingFunctionAssignmentPolicy] =
     useState<FunctionAssignmentPolicy | undefined>();
   const [workingArrangementPolicy, setWorkingArrangementPolicy] = useState<
     ArrangementPolicy | undefined
   >();
-
   function updateCasePolicy(update: Partial<V1CasePolicy>) {
     return onPolicyChange(
       clonePolicyWithCasePolicy(
@@ -265,7 +334,6 @@ export function CasePolicyTab({
                     <AccordionDetails>
                       <ArrangementPolicyDetails
                         arrangement={arrangement}
-                        actionNames={actionNames}
                         volunteerRoles={volunteerRoles}
                         volunteerFamilyRoles={volunteerFamilyRoles}
                         personOptions={personOptions}
@@ -310,7 +378,7 @@ export function CasePolicyTab({
           volunteerRoles={volunteerRoles}
           volunteerFamilyRoles={volunteerFamilyRoles}
           personOptions={personOptions}
-          onClose={closeFunctionAssignmentPanel}
+          onClose={requestCloseFunctionAssignmentPanel}
           onSave={(previousRole, assignmentPolicy) =>
             updateCasePolicyAndClose(
               {
@@ -337,7 +405,7 @@ export function CasePolicyTab({
           existingArrangementTypes={arrangementPolicies.map(
             (item) => item.arrangementType
           )}
-          onClose={closeArrangementPolicyPanel}
+          onClose={requestCloseArrangementPolicyPanel}
           onSave={(previousType, arrangement) =>
             updateCasePolicyAndClose(
               {

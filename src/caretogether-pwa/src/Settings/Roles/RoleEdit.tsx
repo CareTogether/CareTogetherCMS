@@ -9,7 +9,6 @@ import {
   MenuItem,
   TableCell,
   IconButton,
-  Button,
   Menu,
   Typography,
 } from '@mui/material';
@@ -47,11 +46,8 @@ import { isRoleEditable } from './isRoleEditable';
 import { ContextualPermissionSetRowAutocomplete } from './ContextualPermissionSetRowWithAutocomplete';
 import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { Breadcrumbs } from '../../Generic/Breadcrumbs';
-import {
-  DESKTOP_BOTTOM_SAFE_AREA,
-  MOBILE_BOTTOM_SAFE_AREA,
-  SHELL_APP_BAR_HEIGHT,
-} from '../../Shell/shellLayoutConstants';
+import { wideTablePageSx } from '../../Utilities/wideTablePageSx';
+import { SettingsSaveBar, SettingsSaveBarDock } from '../SettingsSaveBar';
 import { PERMISSIONS_AUTOCOMPLETE_FEATURE_FLAG } from '../../featureFlags';
 
 export function RoleEdit({
@@ -69,6 +65,8 @@ export function RoleEdit({
     useState<RoleDefinition>(roleDefinition);
 
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveSuccessId, setSaveSuccessId] = useState<number>();
 
   const isEditable = Boolean(
     workingRole &&
@@ -83,16 +81,22 @@ export function RoleEdit({
 
   const withBackdrop = useBackdrop();
 
-  function save() {
-    withBackdrop(async () => {
-      const newConfig = await api.configuration.putRoleDefinition(
-        organizationId,
-        workingRole.roleName!,
-        workingRole
-      );
-      storeEdits(newConfig);
-      setDirty(false);
-    });
+  async function save() {
+    setSaving(true);
+    try {
+      await withBackdrop(async () => {
+        const newConfig = await api.configuration.putRoleDefinition(
+          organizationId,
+          workingRole.roleName!,
+          workingRole
+        );
+        storeEdits(newConfig);
+        setDirty(false);
+        setSaveSuccessId((id = 0) => id + 1);
+      });
+    } finally {
+      setSaving(false);
+    }
   }
 
   function deletePermissionSetAtIndex(i: number) {
@@ -147,15 +151,13 @@ export function RoleEdit({
   return (
     <Stack
       className="ph-unmask"
+      // Reaches the bottom of the screen: the save bar sits beside the support
+      // chat button, not above it.
       sx={{
+        ...wideTablePageSx(false),
+        boxSizing: 'border-box',
         paddingTop: { xs: 1, sm: 2 },
         minWidth: 0,
-        minHeight: 0,
-        height: {
-          xs: `calc(100dvh - ${SHELL_APP_BAR_HEIGHT.xs} - ${MOBILE_BOTTOM_SAFE_AREA}px)`,
-          sm: `calc(100dvh - ${SHELL_APP_BAR_HEIGHT.sm} - ${MOBILE_BOTTOM_SAFE_AREA}px)`,
-          md: `calc(100dvh - ${SHELL_APP_BAR_HEIGHT.md} - ${DESKTOP_BOTTOM_SAFE_AREA}px)`,
-        },
       }}
       spacing={0}
     >
@@ -376,52 +378,19 @@ export function RoleEdit({
         </MenuItem>
       </Menu>
 
-      <Box
-        sx={{
-          pt: { xs: 1, sm: 2 },
-          flexShrink: 0,
-          borderTop: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Stack
-          direction="row"
-          sx={{
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 1,
-          }}
-        >
-          {dirty && (
-            <Typography sx={{ fontStyle: 'italic', mr: 2 }}>
-              There are pending changes to be saved
-            </Typography>
-          )}
-
-          {isEditable && (
-            <Button
-              color="secondary"
-              variant="contained"
-              sx={{ marginRight: 2 }}
-              disabled={!dirty}
-              onClick={cancel}
-            >
-              Cancel
-            </Button>
-          )}
-          {isEditable && (
-            <Button
-              color="primary"
-              variant="contained"
-              disabled={!dirty}
-              onClick={save}
-            >
-              Save
-            </Button>
-          )}
-        </Stack>
-      </Box>
+      {isEditable && (
+        <Box sx={{ flexShrink: 0, pt: { xs: 1, sm: 2 } }}>
+          <SettingsSaveBarDock>
+            <SettingsSaveBar
+              dirty={dirty}
+              saving={saving}
+              saveSuccessId={saveSuccessId}
+              onSave={() => void save()}
+              onCancel={cancel}
+            />
+          </SettingsSaveBarDock>
+        </Box>
+      )}
     </Stack>
   );
 }

@@ -21,7 +21,7 @@ test('Role editor keeps its table and Save reachable on mobile @pr', async ({
   await table.getByRole('row').last().scrollIntoViewIfNeeded();
   await expect(table.getByRole('row').last()).toBeInViewport();
   await expect(
-    page.getByRole('button', { name: 'Save', exact: true })
+    page.getByRole('button', { name: 'Save changes', exact: true })
   ).toBeInViewport();
   await expectNoHorizontalOverflow(page);
 });
