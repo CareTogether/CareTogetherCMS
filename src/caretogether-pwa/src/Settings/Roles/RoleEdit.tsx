@@ -38,6 +38,7 @@ import { organizationConfigurationEdited } from '../../Model/ConfigurationModel'
 import { useGlobalPermissions } from '../../Model/SessionModel';
 import { Add as AddIcon } from '@mui/icons-material';
 import { useBackdrop } from '../../Hooks/useBackdrop';
+import { useUnsavedPolicyNavigation } from '../../Hooks/useUnsavedPolicyNavigation';
 import { useSetAtom } from 'jotai';
 import { ContextualPermissionSetRow } from './ContextualPermissionSetRow';
 import { api } from '../../Api/Api';
@@ -82,6 +83,7 @@ export function RoleEdit({
   }
 
   const withBackdrop = useBackdrop();
+  useUnsavedPolicyNavigation(dirty);
 
   function save() {
     withBackdrop(async () => {
