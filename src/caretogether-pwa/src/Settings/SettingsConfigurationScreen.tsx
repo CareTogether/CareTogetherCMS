@@ -1,7 +1,8 @@
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useFeatureFlagEnabled, usePostHog } from 'posthog-js/react';
+import { useFeatureFlagEnabled } from 'posthog-js/react';
+import { useFeatureFlagsLoaded } from '../Utilities/Instrumentation/useFeatureFlagsLoaded';
 import { useOrganizationConfiguration } from '../Model/ConfigurationModel';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
 import {
@@ -45,7 +46,9 @@ export function SettingsConfigurationScreen({
   const permissions = useGlobalPermissions();
   const administrator = useUserIsOrganizationAdministrator() === true;
   const enabled = useFeatureFlagEnabled(SELF_SERVICE_POLICY_FEATURE_FLAG);
-  const posthog = usePostHog();
+  // Subscribes to flag loading: reading posthog.featureFlags directly does not
+  // re-render when flags arrive later, which left the page loading forever.
+  const flagsLoaded = useFeatureFlagsLoaded();
   const location = configuration?.locations.find(
     (item) => item.id === context.locationId
   );
@@ -57,7 +60,7 @@ export function SettingsConfigurationScreen({
         This location is restricted or unavailable.
       </Alert>
     );
-  if (section !== 'accessLevels' && !posthog.featureFlags.hasLoadedFlags)
+  if (section !== 'accessLevels' && !flagsLoaded)
     return (
       <ProgressBackdrop>
         <p>Loading configuration...</p>
