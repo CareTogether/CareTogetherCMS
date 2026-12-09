@@ -76,7 +76,7 @@ test.describe('location settings @smoke @pr', () => {
     );
     await expect(
       page.getByRole('button', {
-        name: /^Location Configure basic administration/,
+        name: /^General Configure basic administration/,
       })
     ).toBeVisible();
     await expect(
@@ -85,7 +85,7 @@ test.describe('location settings @smoke @pr', () => {
       )
     ).toBeVisible();
     await page
-      .getByRole('button', { name: /^Location Configure basic administration/ })
+      .getByRole('button', { name: /^General Configure basic administration/ })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Editing Atlantis configuration' })
