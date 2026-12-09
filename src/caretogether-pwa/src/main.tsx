@@ -9,7 +9,8 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns as DateAdapter } from '@mui/x-date-pickers/AdapterDateFns';
 import { LicenseInfo } from '@mui/x-license';
 import { GlobalErrorBoundary } from './GlobalErrorBoundary';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { RethrowRouteError } from './Shell/RethrowRouteError';
 import AuthenticationWrapper from './Authentication/AuthenticationWrapper';
 import { InteractiveSignInRecoveryDialog } from './Authentication/InteractiveSignInRecoveryDialog';
 import { AppRoutes } from './AppRoutes';
@@ -34,25 +35,35 @@ const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
 
+// One splat route keeps the existing <Routes> tree in AppRoutes, while the data router
+// enables useBlocker for the unsaved-change guard.
+const router = createBrowserRouter([
+  {
+    path: '*',
+    errorElement: <RethrowRouteError />,
+    element: (
+      <AuthenticationWrapper>
+        <React.Suspense
+          fallback={
+            <ProgressBackdrop opaque>
+              <p>Initializing...</p>
+            </ProgressBackdrop>
+          }
+        >
+          <AppRoutes />
+        </React.Suspense>
+      </AuthenticationWrapper>
+    ),
+  },
+]);
+
 const app = (
   <ThemeProvider theme={theme}>
     <CssBaseline enableColorScheme />
     <LocalizationProvider dateAdapter={DateAdapter}>
       <GlobalErrorBoundary>
         <InteractiveSignInRecoveryDialog />
-        <Router>
-          <AuthenticationWrapper>
-            <React.Suspense
-              fallback={
-                <ProgressBackdrop opaque>
-                  <p>Initializing...</p>
-                </ProgressBackdrop>
-              }
-            >
-              <AppRoutes />
-            </React.Suspense>
-          </AuthenticationWrapper>
-        </Router>
+        <RouterProvider router={router} />
         <RequestBackdrop />
       </GlobalErrorBoundary>
     </LocalizationProvider>

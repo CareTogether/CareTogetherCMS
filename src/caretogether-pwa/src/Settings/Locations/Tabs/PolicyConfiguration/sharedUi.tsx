@@ -17,8 +17,28 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { ReactNode, useState } from 'react';
+import { createContext, ReactNode, useContext, useState } from 'react';
 import { listText } from './policyUtils';
+
+const StandalonePolicyHeadingContext = createContext<string | undefined>(
+  undefined
+);
+
+export function StandalonePolicyContent({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <StandalonePolicyHeadingContext.Provider value={title}>
+      <Stack component="section" aria-label={title} sx={{ minWidth: 0 }}>
+        {children}
+      </Stack>
+    </StandalonePolicyHeadingContext.Provider>
+  );
+}
 
 export function ValuesText({ values }: { values?: string[] }) {
   return <Typography variant="body2">{listText(values)}</Typography>;
@@ -48,19 +68,24 @@ export function SectionHeader({
   children?: ReactNode;
   actions?: ReactNode;
 }) {
+  const standaloneHeading = useContext(StandalonePolicyHeadingContext);
+  const hideTitle = title === standaloneHeading;
+  if (hideTitle && !actions && !children) return null;
   return (
     <Stack spacing={1.5} sx={{ mb: 2 }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{
-          alignItems: { xs: 'stretch', sm: 'center' },
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography variant="h6">{title}</Typography>
-        {actions}
-      </Stack>
+      {(!hideTitle || actions) && (
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: hideTitle ? 'flex-end' : 'space-between',
+          }}
+        >
+          {!hideTitle && <Typography variant="h6">{title}</Typography>}
+          {actions}
+        </Stack>
+      )}
       {children}
     </Stack>
   );
