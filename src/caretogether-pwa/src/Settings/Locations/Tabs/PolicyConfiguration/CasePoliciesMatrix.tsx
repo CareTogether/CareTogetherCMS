@@ -50,6 +50,7 @@ import {
   samePolicyGridValue,
 } from './policyGridDraft';
 import { useIncrementalGridRows } from './useIncrementalGridRows';
+import { pageContentHeight } from '../../../../Utilities/wideTablePageSx';
 import {
   arrangementUsedActions,
   matrixActionIsResolved,
@@ -522,6 +523,8 @@ function matrixColumns(
     })),
   ];
 }
+
+const matrixHeight = pageContentHeight(false);
 
 const matrixInitialState: GridInitialState = {
   pinnedColumns: { left: ['actionName'] },
@@ -1120,7 +1123,10 @@ export function CasePoliciesMatrix({
             }}
             sx={{
               ...v2DataGridStyles(theme),
-              height: { xs: '65vh', md: 650 },
+              // Like the calendar: fills the screen, and the shell's bottom padding
+              // adds scroll space below so the support chat button covers no rows.
+              height: matrixHeight,
+              minHeight: 520,
               minWidth: 0,
             }}
           >
