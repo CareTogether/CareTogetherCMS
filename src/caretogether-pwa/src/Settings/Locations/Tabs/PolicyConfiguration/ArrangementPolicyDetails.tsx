@@ -81,9 +81,7 @@ export function ArrangementPolicyDetails({
     openSidePanel: openArrangementFunctionPanel,
     closeSidePanel: closeArrangementFunctionPanel,
     requestCloseSidePanel: requestCloseArrangementFunctionPanel,
-  } = useAdministrationSidePanel({
-    protectNavigation: true,
-  });
+  } = useAdministrationSidePanel();
   const [workingArrangementFunction, setWorkingArrangementFunction] = useState<
     ArrangementFunction | undefined
   >();

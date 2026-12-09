@@ -135,17 +135,13 @@ function CasePolicyDetailsEditor({
     openSidePanel: openFunctionAssignmentPanel,
     closeSidePanel: closeFunctionAssignmentPanel,
     requestCloseSidePanel: requestCloseFunctionAssignmentPanel,
-  } = useAdministrationSidePanel({
-    protectNavigation: true,
-  });
+  } = useAdministrationSidePanel();
   const {
     SidePanel: ArrangementPolicyPanel,
     openSidePanel: openArrangementPolicyPanel,
     closeSidePanel: closeArrangementPolicyPanel,
     requestCloseSidePanel: requestCloseArrangementPolicyPanel,
-  } = useAdministrationSidePanel({
-    protectNavigation: true,
-  });
+  } = useAdministrationSidePanel();
   const creationOpened = useRef(false);
   useEffect(() => {
     if (!createArrangement || creationOpened.current) return;

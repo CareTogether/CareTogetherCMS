@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useUnsavedPolicyNavigation } from './useUnsavedPolicyNavigation';
+
 export const SidePanelSavingContext = createContext<
   ((saving: boolean) => void) | undefined
 >(undefined);
@@ -16,13 +16,8 @@ export const SidePanelSavingContext = createContext<
 // React would remount the panel content, discarding any state it holds (drafts, saving).
 function createSidePanel(
   className?: string,
-  protectNavigation = false,
   beforeClose?: () => Promise<boolean>
 ) {
-  function SidePanelNavigationGuard() {
-    useUnsavedPolicyNavigation(true);
-    return null;
-  }
   let open = false;
   let saving = false;
   const setSaving = (value: boolean) => {
@@ -54,30 +49,27 @@ function createSidePanel(
     const isOpen = useSyncExternalStore(subscribe, getOpen);
 
     return (
-      <>
-        {protectNavigation && isOpen && <SidePanelNavigationGuard />}
-        <Drawer
-          // The drawer renders in a portal, outside the page's own ph-unmask scope.
-          className={className}
-          // For some reason, without this, the text field in AddRole will not be autofocused
-          disableRestoreFocus
-          anchor="right"
-          open={isOpen}
-          onClose={requestCloseSidePanel}
-          slotProps={{
-            paper: {
-              sx: {
-                padding: 2,
-                paddingTop: { xs: 7, sm: 8, md: 6 },
-              },
+      <Drawer
+        // The drawer renders in a portal, outside the page's own ph-unmask scope.
+        className={className}
+        // For some reason, without this, the text field in AddRole will not be autofocused
+        disableRestoreFocus
+        anchor="right"
+        open={isOpen}
+        onClose={requestCloseSidePanel}
+        slotProps={{
+          paper: {
+            sx: {
+              padding: 2,
+              paddingTop: { xs: 7, sm: 8, md: 6 },
             },
-          }}
-        >
-          <SidePanelSavingContext.Provider value={setSaving}>
-            {children}
-          </SidePanelSavingContext.Provider>
-        </Drawer>
-      </>
+          },
+        }}
+      >
+        <SidePanelSavingContext.Provider value={setSaving}>
+          {children}
+        </SidePanelSavingContext.Provider>
+      </Drawer>
     );
   }
 
@@ -86,11 +78,9 @@ function createSidePanel(
 
 export function useSidePanel({
   className,
-  protectNavigation,
   onBeforeClose,
 }: {
   className?: string;
-  protectNavigation?: boolean;
   onBeforeClose?: () => Promise<boolean>;
 } = {}) {
   const beforeClose = useRef(onBeforeClose);
@@ -98,7 +88,6 @@ export function useSidePanel({
   const [sidePanel] = useState(() =>
     createSidePanel(
       className,
-      protectNavigation,
       () => beforeClose.current?.() ?? Promise.resolve(true)
     )
   );
