@@ -52,3 +52,44 @@ export function arrangementVisibilityModel(
     ['actionName', true],
   ]);
 }
+
+/** The matrix tab that shows every arrangement type. */
+export const ALL_ARRANGEMENTS_TAB = 'all';
+
+/** The arrangement type a matrix tab shows; none for the All tab or a tab that is gone. */
+export function tabArrangement(
+  groups: readonly ArrangementColumns[],
+  tab: string
+): ArrangementColumns | undefined {
+  return groups.find((group) => group.id === tab);
+}
+
+/**
+ * Column visibility for a matrix tab: the All tab keeps the columns the user hid,
+ * an arrangement tab shows only that arrangement type.
+ */
+export function tabVisibilityModel(
+  groups: readonly ArrangementColumns[],
+  hidden: ReadonlySet<string>,
+  arrangement: ArrangementColumns | undefined
+): GridColumnVisibilityModel {
+  if (!arrangement) return arrangementVisibilityModel(groups, hidden);
+  return arrangementVisibilityModel(
+    groups,
+    new Set(
+      groups.filter((group) => group.id !== arrangement.id).map((g) => g.id)
+    )
+  );
+}
+
+/** Whether an action row has requirements, or unsaved changes, in an arrangement type. */
+export function rowUsesArrangement(
+  cells: Readonly<
+    Record<string, { own: readonly unknown[]; dirty: boolean } | undefined>
+  >,
+  arrangement: ArrangementColumns
+) {
+  return arrangement.fields.some(
+    (field) => !!cells[field]?.own.length || !!cells[field]?.dirty
+  );
+}

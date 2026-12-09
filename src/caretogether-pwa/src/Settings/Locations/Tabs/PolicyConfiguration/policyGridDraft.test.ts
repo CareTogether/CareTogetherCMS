@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import {
   createPolicyGridDraft,
-  countPolicyGridChanges,
   policyGridHasChanges,
   resolvePolicyGridDraft,
   savePolicyGridDraft,
@@ -148,51 +147,6 @@ test('history preserves model instances, staged schedules and unrelated referenc
   assert.equal(redone.value.unrelated, unrelated);
   assert.ok(redone.value.recurrence instanceof Model);
   assert.deepEqual(redone.value.recurrence.toJSON().stages, changed.stages);
-});
-
-test('change counts distinguish clean, single, multiple and added requirement values', () => {
-  const original = {
-    actions: { Form: { required: true, notes: false } },
-    requirements: [{ name: 'First', required: true }],
-  };
-  assert.equal(countPolicyGridChanges(original, original), 0);
-  assert.equal(
-    countPolicyGridChanges(original, {
-      ...original,
-      actions: { Form: { required: false, notes: false } },
-    }),
-    1
-  );
-  assert.equal(
-    countPolicyGridChanges(original, {
-      ...original,
-      actions: { Form: { required: false, notes: true } },
-    }),
-    2
-  );
-  assert.equal(
-    countPolicyGridChanges(original, {
-      ...original,
-      requirements: [
-        ...original.requirements,
-        { name: 'Second', required: true },
-      ],
-    }),
-    1
-  );
-});
-
-test('removing a requirement counts once without treating following rows as edits', () => {
-  const first = { actionName: 'First', isRequired: true };
-  const second = { actionName: 'Second', isRequired: false };
-  assert.equal(countPolicyGridChanges([first, second], [second]), 1);
-  assert.equal(
-    countPolicyGridChanges(
-      [{ action: first }, { action: second }],
-      [{ action: second }]
-    ),
-    1
-  );
 });
 
 test('multiple staged fields are saved together once and unrelated values survive', async () => {

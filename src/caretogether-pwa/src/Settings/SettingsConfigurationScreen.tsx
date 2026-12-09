@@ -1,4 +1,13 @@
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { wideTablePageSx } from '../Utilities/wideTablePageSx';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useFeatureFlagEnabled } from 'posthog-js/react';
@@ -32,6 +41,8 @@ import { usePolicyValidation } from './Locations/usePolicyValidation';
 import {
   settingsSections,
   settingsCategoryBreadcrumb,
+  settingsSectionFillsPage,
+  fillPageHeightSx,
   type SettingsSection,
 } from './settingsSections';
 import { StandalonePolicyContent } from './Locations/Tabs/PolicyConfiguration/sharedUi';
@@ -53,6 +64,7 @@ export function SettingsConfigurationScreen({
     (item) => item.id === context.locationId
   );
   const definition = settingsSections.find((item) => item.id === section)!;
+  const isDesktop = useMediaQuery(useTheme().breakpoints.up('md'));
   useScreenTitle(definition.label);
   if (!permissions(Permission.AccessSettingsScreen) || !location)
     return (
@@ -68,8 +80,20 @@ export function SettingsConfigurationScreen({
     );
   if (section !== 'accessLevels' && enabled !== true)
     return <Navigate to="../" replace />;
-  return (
-    <Stack spacing={2} sx={{ minWidth: 0, width: '100%', py: 2 }}>
+  // On smaller screens the controls above the grid leave it too little room, so
+  // the page scrolls there instead.
+  const fillsPage = settingsSectionFillsPage(section) && isDesktop;
+  const page = (
+    <Stack
+      spacing={2}
+      sx={{
+        minWidth: 0,
+        width: '100%',
+        py: 2,
+        // The section's save bar sets its own space below, beside the chat button.
+        ...(fillsPage && { ...fillPageHeightSx, pb: 0 }),
+      }}
+    >
       <Breadcrumbs
         items={[
           {
@@ -89,7 +113,7 @@ export function SettingsConfigurationScreen({
         ]}
         currentPageLabel={definition.label}
       />
-      <StandalonePolicyContent title={definition.label}>
+      <StandalonePolicyContent title={definition.label} fillsPage={fillsPage}>
         {section === 'accessLevels' ? (
           <AccessLevels
             key={context.organizationId + '/' + context.locationId}
@@ -106,6 +130,10 @@ export function SettingsConfigurationScreen({
       </StandalonePolicyContent>
     </Stack>
   );
+  // The page fits the screen and the section's grid takes the height left over.
+  // It reaches the bottom of the screen: the section's save bar sits beside the
+  // support chat button, not under it.
+  return fillsPage ? <Box sx={wideTablePageSx(false)}>{page}</Box> : page;
 }
 
 function LocationPolicyEditor({
@@ -211,7 +239,13 @@ function LocationPolicyEditor({
   const locationRoles =
     configuration?.roles?.map((role) => role.roleName) ?? [];
   return (
-    <Stack spacing={2} sx={{ minWidth: 0 }}>
+    <Stack
+      spacing={2}
+      sx={{
+        minWidth: 0,
+        ...(settingsSectionFillsPage(section) && fillPageHeightSx),
+      }}
+    >
       {validation?.status === 'loading' && (
         <Typography role="status" sx={{ mb: 2 }}>
           Checking policy configuration...

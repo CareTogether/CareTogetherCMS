@@ -55,7 +55,7 @@ import {
 } from './actionDefinitionsDataGrid';
 import { usePolicyGridDraft } from './usePolicyGridDraft';
 import { useIncrementalGridRows } from './useIncrementalGridRows';
-import { PolicyGridDraftActions } from './PolicyGridDraftActions';
+import { SettingsSaveBar, SettingsSaveBarDock } from '../../../SettingsSaveBar';
 import { discardPolicyGridCellEdits } from './policyGridDraft';
 
 // Row buttons read this instead of the columns depending on it, so a save starting
@@ -318,20 +318,6 @@ export function ActionDefinitionsTab({
         </Alert>
       )}
 
-      <PolicyGridDraftActions
-        saveSuccessId={draft.saveSuccessId}
-        changeCount={draft.changeCount}
-        saving={saving}
-        editing={editing}
-        error={draft.error}
-        onSave={() => void draft.save()}
-        onCancel={() => {
-          draft.cancel();
-          if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
-          setEditing(false);
-          setEditError(undefined);
-        }}
-      />
       <RowActionsDisabled.Provider value={saving}>
         <ActionDefinitionsGrid
           apiRef={apiRef}
@@ -343,6 +329,22 @@ export function ActionDefinitionsTab({
           onError={setEditError}
         />
       </RowActionsDisabled.Provider>
+      <SettingsSaveBarDock sticky>
+        <SettingsSaveBar
+          saveSuccessId={draft.saveSuccessId}
+          dirty={draft.dirty}
+          saving={saving}
+          editing={editing}
+          error={draft.error}
+          onSave={() => void draft.save()}
+          onCancel={() => {
+            draft.cancel();
+            if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
+            setEditing(false);
+            setEditError(undefined);
+          }}
+        />
+      </SettingsSaveBarDock>
 
       <ActionSidePanel>
         <ActionDefinitionSidePanel

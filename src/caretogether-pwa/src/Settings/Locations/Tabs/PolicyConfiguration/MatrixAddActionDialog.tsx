@@ -241,7 +241,7 @@ export function MatrixAddActionDialog({
               getOptionLabel={(item) =>
                 item.functionName
                   ? `${item.arrangement} / ${item.functionName} / ${item.variant} (additional)`
-                  : `${item.arrangement} / Base`
+                  : `${item.arrangement} / ${item.label}`
               }
               onChange={(_event, item) => {
                 setField(item?.field);
@@ -253,8 +253,8 @@ export function MatrixAddActionDialog({
               )}
             />
             <Typography variant="body2">
-              Base requirements apply to every variant. Variant requirements are
-              additional, not overrides.
+              Base requirements apply to every function variant. Variant
+              requirements are additional, not overrides.
             </Typography>
             <MatrixRequirementFields
               value={value}

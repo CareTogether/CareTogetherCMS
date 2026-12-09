@@ -1,23 +1,35 @@
 import {
   Alert,
+  Box,
   Button,
+  Divider,
+  Drawer,
   FormControl,
   FormControlLabel,
   FormLabel,
-  Paper,
-  Popper,
+  IconButton,
   Radio,
   RadioGroup,
   Stack,
-  Switch,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { useId, useRef, useState } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from 'react';
 import type { GridRenderEditCellParams } from '@mui/x-data-grid-premium';
 import {
   matrixPhases,
   type MatrixEdit,
   type MatrixRequirement,
+  type MatrixScope,
 } from './casePolicyMatrix';
 import { defaultMatrixSchedule, scheduleValidation } from './matrixSchedule';
 import { MatrixScheduleFields } from './MatrixScheduleFields';
@@ -29,19 +41,44 @@ export function MatrixRequirementFields({
   index = 0,
   occupied,
   phaseLocked = false,
+  phaseAsHeading = false,
   onChange,
+  onRemove,
 }: {
   value: Omit<MatrixEdit, 'phase'> & { phase: MatrixEdit['phase'] | '' };
   index?: number;
   occupied: ReadonlySet<MatrixEdit['phase']>;
   phaseLocked?: boolean;
+  /** Shows a phase that cannot change as a heading instead of radio buttons. */
+  phaseAsHeading?: boolean;
   onChange: (changes: Partial<MatrixEdit>) => void;
+  /** Shown when the cell has more than one requirement to remove from. */
+  onRemove?: () => void;
 }) {
   const editorId = useId();
   return (
     <>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <FormControl component="fieldset" sx={{ flex: 1, minWidth: 0 }}>
+      {/* A phase that cannot change is a heading, not a set of radio buttons. */}
+      {phaseAsHeading && phaseLocked && value.phase ? (
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Typography variant="subtitle2" component="h3">
+            {value.phase} requirement
+          </Typography>
+          {onRemove && (
+            <IconButton
+              size="small"
+              aria-label={`Remove ${value.phase} requirement`}
+              onClick={onRemove}
+            >
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          )}
+        </Stack>
+      ) : (
+        <FormControl component="fieldset" sx={{ minWidth: 0 }}>
           <FormLabel component="legend" id={`${editorId}-${index}-phase`}>
             {`Requirement ${index + 1} phase`}
           </FormLabel>
@@ -84,33 +121,35 @@ export function MatrixRequirementFields({
             ))}
           </RadioGroup>
         </FormControl>
-        <Stack sx={{ minWidth: 140 }}>
-          <FormControlLabel
-            label="Required"
-            control={
-              <Switch
-                checked={value.isRequired}
-                onChange={(_event, checked) =>
-                  onChange({ isRequired: checked })
-                }
-                slotProps={{
-                  input: {
-                    role: 'switch',
-                    'aria-label': `Requirement ${index + 1} Required`,
-                    'aria-describedby': `${editorId}-${index}-applicability`,
-                  },
-                }}
-              />
-            }
-          />
-          <Typography
-            id={`${editorId}-${index}-applicability`}
-            variant="caption"
-            color="text.secondary"
-          >
-            {value.isRequired ? 'Required' : 'Optional'}
-          </Typography>
-        </Stack>
+      )}
+      <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          color="primary"
+          value={value.isRequired ? 'required' : 'optional'}
+          onChange={(_event, choice: 'required' | 'optional' | null) => {
+            if (choice) onChange({ isRequired: choice === 'required' });
+          }}
+          aria-label={`Requirement ${index + 1} completion`}
+          aria-describedby={`${editorId}-${index}-completion`}
+        >
+          <ToggleButton value="required" sx={{ px: 2 }}>
+            Required
+          </ToggleButton>
+          <ToggleButton value="optional" sx={{ px: 2 }}>
+            Optional
+          </ToggleButton>
+        </ToggleButtonGroup>
+        <Typography
+          id={`${editorId}-${index}-completion`}
+          variant="caption"
+          color="text.secondary"
+        >
+          {value.isRequired
+            ? 'Staff must complete this action.'
+            : 'Staff see this action, but do not have to complete it.'}
+        </Typography>
       </Stack>
       {value.phase === 'Monitoring' && (
         <MatrixScheduleFields
@@ -122,18 +161,37 @@ export function MatrixRequirementFields({
   );
 }
 
+function ScopeLine({ name, kind }: { name: string; kind?: string }) {
+  return (
+    <Typography variant="body2" color="text.secondary">
+      <Box component="span" sx={{ fontWeight: 500, color: 'text.primary' }}>
+        {name}
+      </Box>
+      {kind && (
+        <>
+          {' '}
+          <span className="ph-unmask">({kind})</span>
+        </>
+      )}
+    </Typography>
+  );
+}
+
 export function CasePolicyMatrixCellEditor({
   params,
   requirements,
   shared,
   scopeLabel,
+  scope,
   phaseResolution,
   onFinished,
 }: {
   params: GridRenderEditCellParams;
   requirements: MatrixRequirement[];
   shared: MatrixRequirement[];
+  /** Names the panel for assistive technology. */
   scopeLabel: string;
+  scope: MatrixScope;
   phaseResolution: ActionPhaseResolution;
   onFinished: () => void;
 }) {
@@ -202,64 +260,82 @@ export function CasePolicyMatrixCellEditor({
       );
     }
   }
+  const title = `${String(params.id)} — ${scopeLabel}`;
+  const changed = JSON.stringify(values) !== JSON.stringify(initial);
   return (
-    <Popper
+    <Drawer
       open
-      anchorEl={params.api.getCellElement(params.id, params.field)}
-      placement="bottom-start"
-      modifiers={[
-        { name: 'flip', enabled: false },
-        {
-          name: 'preventOverflow',
-          options: {
-            mainAxis: true,
-            altAxis: true,
-            tether: false,
-            padding: 12,
-            rootBoundary: 'viewport',
-          },
-        },
-      ]}
-      sx={{ zIndex: 1299 }}
-    >
-      <Paper
-        role="dialog"
-        aria-label={`Edit ${String(params.id)} — ${scopeLabel}`}
-        elevation={8}
-        sx={{
-          p: 2,
-          width: 'min(600px, calc(100vw - 24px))',
-          maxHeight: '70vh',
-          overflow: 'auto',
-          boxSizing: 'border-box',
-        }}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Escape') {
+      anchor="right"
+      // Escape cancels; a click outside cancels only when nothing was changed.
+      onClose={(_, reason) => {
+        if (reason === 'backdropClick' && changed) return;
+        cancel();
+      }}
+      // Above the app bar, which otherwise covers the panel's title.
+      sx={{ zIndex: (theme) => theme.zIndex.drawer + 2 }}
+      slotProps={{
+        paper: {
+          role: 'dialog',
+          'aria-label': `Edit ${title}`,
+          // The panel renders in a portal, but React still bubbles its events
+          // to the grid cell, where they would end the edit or move focus.
+          // That also keeps Escape from the drawer, so it is handled here.
+          onKeyDown: (event: KeyboardEvent) => {
+            event.stopPropagation();
+            if (event.key !== 'Escape') return;
             event.preventDefault();
             cancel();
-          }
+          },
+          onClick: (event: SyntheticEvent) => event.stopPropagation(),
+          sx: {
+            width: { xs: '100vw', sm: 600 },
+            maxWidth: '100vw',
+            boxSizing: 'border-box',
+            display: 'flex',
+            flexDirection: 'column',
+          },
+        },
+      }}
+    >
+      <Stack
+        direction="row"
+        sx={{
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 1,
+          p: 2,
         }}
-        onClick={(event) => event.stopPropagation()}
       >
+        {/* The action, then the column's scope, one level per line as in the
+            matrix headers. */}
+        <Stack sx={{ minWidth: 0 }}>
+          <Typography variant="h6" component="h2">
+            {String(params.id)}
+          </Typography>
+          <ScopeLine name={scope.arrangement} kind="arrangement type" />
+          {scope.functionName ? (
+            <>
+              <ScopeLine name={scope.functionName} kind="function" />
+              <ScopeLine name={scope.label + ' Policy'} kind="variant" />
+            </>
+          ) : (
+            <ScopeLine name={scope.label + ' Policy'} />
+          )}
+        </Stack>
+        <IconButton aria-label="Close" onClick={cancel}>
+          <CloseIcon />
+        </IconButton>
+      </Stack>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2 }}>
         <Stack spacing={2}>
-          <Typography variant="subtitle1">
-            {String(params.id)} — {scopeLabel}
-          </Typography>
-          <Typography variant="caption">
-            Base requirements apply to every variant. Additional variant
-            requirements never override Base. Use the Base column to change base
-            requirements.
-          </Typography>
-          {phaseResolution.message && (
-            <Alert severity={preserveAssignments ? 'warning' : 'info'}>
-              {phaseResolution.message}
-            </Alert>
+          {/* Only when the action's phase limits what can be changed here. */}
+          {preserveAssignments && phaseResolution.message && (
+            <Alert severity="warning">{phaseResolution.message}</Alert>
           )}
           {shared.map((item) => (
             <Typography key={item.id} variant="body2" color="primary">
               Base · {item.phase} · {item.isRequired ? 'Required' : 'Optional'}{' '}
-              (edit in the Base column)
+              (edit in the All Function Variants Policy column)
             </Typography>
           ))}
           {protectedRows.map((item) => (
@@ -288,27 +364,24 @@ export function CasePolicyMatrixCellEditor({
             </Typography>
           )}
           {values.map((item, index) => (
-            <Stack
-              key={item.id}
-              spacing={1}
-              sx={{ p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
-            >
+            <Stack key={item.id} spacing={2}>
+              {index > 0 && <Divider />}
               <MatrixRequirementFields
                 value={item}
                 index={index}
                 occupied={occupied}
                 phaseLocked={phaseResolution.status !== 'unused'}
+                phaseAsHeading
                 onChange={(changes) => update(index, changes)}
-              />
-              <Button
-                color="error"
-                disabled={preserveAssignments}
-                onClick={() =>
-                  setValues((current) => current.filter((_, i) => i !== index))
+                onRemove={
+                  values.length > 1 && !preserveAssignments
+                    ? () =>
+                        setValues((current) =>
+                          current.filter((_, i) => i !== index)
+                        )
+                    : undefined
                 }
-              >
-                Not used — remove requirement {index + 1}
-              </Button>
+              />
             </Stack>
           ))}
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
@@ -337,22 +410,39 @@ export function CasePolicyMatrixCellEditor({
           {(invalid || error) && (
             <Alert severity="error">{invalid || error}</Alert>
           )}
-          <Stack direction="row" spacing={1}>
-            <Button onClick={cancel}>Cancel cell</Button>
-            <Button
-              variant="contained"
-              disabled={
-                phaseResolution.status === 'ambiguous' ||
-                !!invalid ||
-                JSON.stringify(values) === JSON.stringify(initial)
-              }
-              onClick={() => void apply()}
-            >
-              Apply to draft
-            </Button>
-          </Stack>
         </Stack>
-      </Paper>
-    </Popper>
+      </Box>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: 'center',
+          p: 2,
+          borderTop: 1,
+          borderColor: 'divider',
+        }}
+      >
+        {/* Empties the cell: the action is not used in this scope. */}
+        <Button
+          color="error"
+          startIcon={<DeleteOutlineIcon />}
+          disabled={preserveAssignments || values.length === 0}
+          onClick={() => setValues([])}
+        >
+          Clear cell
+        </Button>
+        <Box sx={{ flex: 1 }} />
+        <Button onClick={cancel}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={
+            phaseResolution.status === 'ambiguous' || !!invalid || !changed
+          }
+          onClick={() => void apply()}
+        >
+          Apply to draft
+        </Button>
+      </Stack>
+    </Drawer>
   );
 }

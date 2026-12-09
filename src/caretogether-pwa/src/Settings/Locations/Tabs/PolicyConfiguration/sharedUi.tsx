@@ -1,3 +1,4 @@
+import { fillPageHeightSx } from '../../../settingsSections';
 import {
   Add as AddIcon,
   ControlPointDuplicate as DuplicateIcon,
@@ -27,14 +28,21 @@ const StandalonePolicyHeadingContext = createContext<string | undefined>(
 
 export function StandalonePolicyContent({
   title,
+  fillsPage = false,
   children,
 }: {
   title: string;
+  /** Stretch to the page height left over, for sections whose page does not scroll. */
+  fillsPage?: boolean;
   children: ReactNode;
 }) {
   return (
     <StandalonePolicyHeadingContext.Provider value={title}>
-      <Stack component="section" aria-label={title} sx={{ minWidth: 0 }}>
+      <Stack
+        component="section"
+        aria-label={title}
+        sx={{ minWidth: 0, ...(fillsPage && fillPageHeightSx) }}
+      >
         {children}
       </Stack>
     </StandalonePolicyHeadingContext.Provider>

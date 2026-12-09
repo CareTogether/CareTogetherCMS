@@ -4,7 +4,6 @@ import type { GridApiPremium } from '@mui/x-data-grid-premium';
 import { useLocation } from 'react-router-dom';
 import {
   createPolicyGridDraft,
-  countPolicyGridChanges,
   policyGridHasChanges,
   resolvePolicyGridDraft,
   savePolicyGridDraft,
@@ -125,7 +124,6 @@ export function usePolicyGridDraft<T>(
     base: current.base,
     value: current.value,
     dirty,
-    changeCount: countPolicyGridChanges(current.base, current.value),
     saving,
     error,
     saveSuccessId:

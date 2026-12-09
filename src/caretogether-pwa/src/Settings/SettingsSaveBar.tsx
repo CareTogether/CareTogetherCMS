@@ -9,12 +9,60 @@ import {
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
-import { policyDraftStatus } from './policyDraftStatus';
+import { saveBarStatus } from './saveBarStatus';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  CHAT_BUTTON_INSET,
+  CHAT_BUTTON_SIZE,
+  MOBILE_BOTTOM_NAV_HEIGHT,
+  SHELL_CONTENT_PADDING_X,
+} from '../Shell/shellLayoutConstants';
 
-export function PolicyGridDraftActions({
-  changeCount,
+/** The save bar's height: its padding and border around the 40px buttons. */
+const SAVE_BAR_HEIGHT = 66;
+/** The space between the save bar and the support chat button. */
+const CHAT_BUTTON_GAP = 12;
+const chatButtonClearance =
+  CHAT_BUTTON_INSET + CHAT_BUTTON_SIZE + CHAT_BUTTON_GAP;
+
+/**
+ * Puts the save bar level with the support chat button, at the bottom of the
+ * page, and keeps it clear of the button. When sticky, it stays at the bottom
+ * of the screen while the page scrolls.
+ */
+export function SettingsSaveBarDock({
+  sticky,
+  children,
+}: {
+  sticky?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      sx={{
+        flex: '0 0 auto',
+        pb: `${CHAT_BUTTON_INSET + CHAT_BUTTON_SIZE / 2 - SAVE_BAR_HEIGHT / 2}px`,
+        pr: {
+          xs: `${chatButtonClearance - SHELL_CONTENT_PADDING_X.xs}px`,
+          sm: `${chatButtonClearance - SHELL_CONTENT_PADDING_X.sm}px`,
+        },
+        ...(sticky && {
+          position: 'sticky',
+          bottom: { xs: `${MOBILE_BOTTOM_NAV_HEIGHT}px`, md: 0 },
+          zIndex: 3,
+          pt: 1.5,
+          bgcolor: 'background.default',
+        }),
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+export function SettingsSaveBar({
+  dirty,
   saving,
   editing,
   error,
@@ -22,7 +70,7 @@ export function PolicyGridDraftActions({
   onSave,
   onCancel,
 }: {
-  changeCount: number;
+  dirty: boolean;
   saving: boolean;
   editing?: boolean;
   error?: string;
@@ -30,7 +78,6 @@ export function PolicyGridDraftActions({
   onSave: () => void;
   onCancel: () => void;
 }) {
-  const dirty = changeCount > 0;
   const [recentSave, setRecentSave] = useState<number>();
   const consumedSave = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -47,8 +94,8 @@ export function PolicyGridDraftActions({
     const timer = window.setTimeout(() => setRecentSave(undefined), 3000);
     return () => window.clearTimeout(timer);
   }, [recentSave]);
-  const status = policyDraftStatus({
-    changeCount,
+  const status = saveBarStatus({
+    dirty,
     saving,
     editing,
     error,
@@ -72,7 +119,8 @@ export function PolicyGridDraftActions({
           spacing={1.5}
           sx={{
             alignItems: 'center',
-            justifyContent: 'space-between',
+            // The status sits right beside the buttons it is about.
+            justifyContent: 'flex-end',
             flexWrap: 'wrap',
           }}
         >
@@ -81,6 +129,7 @@ export function PolicyGridDraftActions({
             spacing={0.75}
             sx={{
               alignItems: 'center',
+              justifyContent: 'flex-end',
               minWidth: 0,
               minHeight: 20,
               flexBasis: { xs: '100%', sm: 'auto' },
@@ -88,10 +137,7 @@ export function PolicyGridDraftActions({
           >
             <Box sx={{ width: 18, height: 18, flexShrink: 0 }}>
               {status.kind === 'saving' ? (
-                <CircularProgress
-                  size={18}
-                  aria-label="Saving policy changes"
-                />
+                <CircularProgress size={18} aria-label="Saving changes" />
               ) : status.kind === 'saved' ? (
                 <CheckCircleOutlineIcon
                   sx={{ fontSize: 18, color: 'success.main' }}
@@ -106,7 +152,7 @@ export function PolicyGridDraftActions({
             </Box>
             <Typography
               role="status"
-              aria-label="Policy draft status"
+              aria-label="Save status"
               aria-live="polite"
               aria-atomic="true"
               variant="body2"
@@ -119,7 +165,6 @@ export function PolicyGridDraftActions({
             direction="row"
             spacing={1}
             sx={{
-              ml: 'auto',
               flexShrink: 0,
               '& .MuiButton-root': { minHeight: 40 },
             }}

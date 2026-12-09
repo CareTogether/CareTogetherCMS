@@ -44,10 +44,9 @@ export function matrixCellPresentation(
 ) {
   return {
     requirements: cell.own,
-    provenance: additional ? 'Additional' : 'Base',
     emptyLabel: additional
       ? cell.shared.length
-        ? 'Not used for additional requirements; Base requirements apply. See the Base column.'
+        ? 'Not used for additional requirements; Base requirements apply. See the All Function Variants Policy column.'
         : 'Not used for additional requirements'
       : 'Not used',
   };
@@ -98,7 +97,7 @@ export function matrixScopes(policy: EffectiveLocationPolicy) {
     scopes.push({
       ...base,
       field: JSON.stringify([base.arrangement, null, null]),
-      label: 'Base',
+      label: 'All Function Variants',
     });
     for (const fn of arrangement.arrangementFunctions ?? []) {
       if (
@@ -392,7 +391,7 @@ export function matrixActionPhase(
         contributions.push({
           scope:
             path.filter((item) => item !== null).join(' / ') +
-            (path[1] === null ? ' / Base' : ''),
+            (path[1] === null ? ' / All Function Variants' : ''),
           phase: row.phase,
           source: row.source,
           ambiguous:

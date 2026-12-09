@@ -1,3 +1,4 @@
+import { fillPageHeightSx } from '../../../settingsSections';
 import { CasePoliciesMatrix } from './CasePoliciesMatrix';
 import {
   Accordion,
@@ -55,14 +56,14 @@ type CasePolicyProps = {
 
 export function CasePolicyTab(props: CasePolicyProps) {
   const canLeaveAdministration = usePolicyTransitionGuard();
-  const [management, setManagement] = useState<'manage' | 'create'>();
+  const [creating, setCreating] = useState(false);
   const [matrixState, setMatrixState] = useState({
     dirty: false,
     editing: false,
     saving: false,
   });
   const [managementError, setManagementError] = useState<string>();
-  function openManagement(mode: 'manage' | 'create') {
+  function openCreation() {
     if (matrixState.saving) {
       void canLeaveAdministration();
       return;
@@ -74,30 +75,10 @@ export function CasePolicyTab(props: CasePolicyProps) {
       return;
     }
     setManagementError(undefined);
-    setManagement(mode);
+    setCreating(true);
   }
   return (
-    <Stack spacing={2} sx={{ minWidth: 0 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}
-      >
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={() => openManagement('create')}
-        >
-          Add Arrangement
-        </Button>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={() => openManagement('manage')}
-        >
-          Manage Arrangements &amp; Functions
-        </Button>
-      </Stack>
+    <Stack spacing={2} sx={{ minWidth: 0, ...fillPageHeightSx }}>
       {managementError && (matrixState.dirty || matrixState.editing) && (
         <Alert severity="info">{managementError}</Alert>
       )}
@@ -105,17 +86,20 @@ export function CasePolicyTab(props: CasePolicyProps) {
         policy={props.policy}
         onPolicyChange={props.onPolicyChange}
         onEditingStateChange={setMatrixState}
+        onAddArrangement={openCreation}
+        manageContent={
+          <PolicyAdministrationDrawer inline open>
+            <CasePolicyDetailsEditor {...props} />
+          </PolicyAdministrationDrawer>
+        }
       />
-      {management && (
+      {creating && (
         <PolicyAdministrationDrawer
           open
-          direct={management === 'create'}
-          onClose={() => setManagement(undefined)}
+          direct
+          onClose={() => setCreating(false)}
         >
-          <CasePolicyDetailsEditor
-            {...props}
-            createArrangement={management === 'create'}
-          />
+          <CasePolicyDetailsEditor {...props} createArrangement />
         </PolicyAdministrationDrawer>
       )}
     </Stack>

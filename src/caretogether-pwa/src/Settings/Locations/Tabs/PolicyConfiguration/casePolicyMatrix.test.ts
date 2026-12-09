@@ -39,9 +39,7 @@ test('cell presentation separates Base from Additional without changing effectiv
   const base = matrixCellPresentation({ own: shared, shared: [] }, false);
   const additional = matrixCellPresentation(cell, true);
   assert.equal(base.requirements, shared);
-  assert.equal(base.provenance, 'Base');
   assert.equal(additional.requirements, own);
-  assert.equal(additional.provenance, 'Additional');
   assert.deepEqual(
     [...cell.shared, ...additional.requirements],
     [...shared, ...own]
@@ -526,7 +524,7 @@ test('matrix identifiers follow dynamic names and remain stable across arrangeme
   const { scopes, issues } = matrixScopes(value);
   assert.equal(scopes.length, 3);
   assert.deepEqual(issues, []);
-  assert.equal(scopes[0].label, 'Base');
+  assert.equal(scopes[0].label, 'All Function Variants');
   assert.equal(
     scopes[0].field,
     JSON.stringify(['Dynamic arrangement', null, null])

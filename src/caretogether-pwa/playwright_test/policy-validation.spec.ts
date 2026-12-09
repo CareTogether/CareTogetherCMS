@@ -137,7 +137,7 @@ async function mount(
   );
   await page.addScriptTag({ content: bundle });
   if (tab === 'casePolicy' && !matrix) {
-    const action = page.getByRole('button', {
+    const action = page.getByRole('tab', {
       name: 'Manage Arrangements & Functions',
       exact: true,
     });
@@ -210,17 +210,16 @@ async function cancelPolicyForm(page: Page) {
   if (await dialog.isVisible()) await policyDecision(page, true);
 }
 async function openCaseAdministration(page: Page) {
-  const action = page.getByRole('button', {
+  const action = page.getByRole('tab', {
     name: 'Manage Arrangements & Functions',
     exact: true,
   });
-  const drawer = page.getByRole('dialog', {
+  const panel = page.getByRole('region', {
     name: 'Manage Arrangements & Functions',
     exact: true,
   });
-  await expect(action.or(drawer)).toBeVisible();
-  if (await action.isVisible()) await action.click();
-  await expect(drawer).toBeVisible();
+  if (!(await panel.isVisible())) await action.click();
+  await expect(panel).toBeVisible();
 }
 async function addFunction(
   page: Page,
@@ -228,7 +227,7 @@ async function addFunction(
   role = 'Family Friend'
 ) {
   await openCaseAdministration(page);
-  const management = page.getByRole('dialog', {
+  const management = page.getByRole('region', {
     name: 'Manage Arrangements & Functions',
     exact: true,
   });
@@ -464,7 +463,7 @@ test('integrated arrangement CRUD refreshes matrix columns and preserves search 
     })
   ).toHaveCount(0);
   await page
-    .getByRole('button', {
+    .getByRole('tab', {
       name: 'Manage Arrangements & Functions',
       exact: true,
     })
@@ -509,7 +508,7 @@ test('integrated arrangement CRUD refreshes matrix columns and preserves search 
     })
   ).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Close administration', exact: true })
+    .getByRole('tab', { name: 'All arrangements', exact: true })
     .click();
   await expect(
     matrix.getByText('Renamed Hosting', { exact: true })
@@ -572,12 +571,12 @@ test('integrated function and case assignment CRUD reuse eligibility forms and p
   });
   await mount(page, 'casePolicy', undefined, true);
   await page
-    .getByRole('button', {
+    .getByRole('tab', {
       name: 'Manage Arrangements & Functions',
       exact: true,
     })
     .click();
-  const management = page.getByRole('dialog', {
+  const management = page.getByRole('region', {
     name: 'Manage Arrangements & Functions',
     exact: true,
   });
@@ -769,7 +768,7 @@ test('integrated function and case assignment CRUD reuse eligibility forms and p
     stored.referralPolicy.arrangementPolicies[0].arrangementFunctions
   ).toHaveLength(1);
   await page
-    .getByRole('button', { name: 'Close administration', exact: true })
+    .getByRole('tab', { name: 'All arrangements', exact: true })
     .click();
   await expect(page).toHaveURL('/org/org/a/settings/case-policies');
 });
@@ -848,9 +847,7 @@ test.describe('Settings categories with unavailable sections', () => {
     await expect(
       sidebar.getByRole('link', { name: 'Case Policies', exact: true })
     ).toHaveCount(0);
-    await sidebar
-      .getByRole('link', { name: 'Tenant', exact: true })
-      .click();
+    await sidebar.getByRole('link', { name: 'Tenant', exact: true }).click();
     await expect(page.getByRole('heading', { level: 6 })).toHaveText(['Roles']);
     await expect(
       sidebar.getByRole('link', {
@@ -883,7 +880,7 @@ test('browser back and location switches guard a dirty draft without leaking it'
   await cell.locator('input').fill('Only A');
   await cell.locator('input').press('Enter');
   await expect(
-    page.getByText('1 unsaved change', { exact: true })
+    page.getByText('There are unsaved changes', { exact: true })
   ).toBeVisible();
   const decision7 = policyDecision(page, false);
   await page.goBack();
@@ -1060,7 +1057,7 @@ test.describe('Case Policies matrix', () => {
         .getByRole('option', {
           name: variant
             ? 'Hosting / Provider function / First profile (additional)'
-            : 'Hosting / Base',
+            : 'Hosting / All Function Variants',
           exact: true,
         })
         .click();
@@ -1072,12 +1069,15 @@ test.describe('Case Policies matrix', () => {
         })
         .check();
       await dialog
-        .getByRole('switch', { name: 'Requirement 1 Required', exact: true })
-        .uncheck();
+        .getByRole('group', { name: 'Requirement 1 completion', exact: true })
+        .getByRole('button', { name: 'Optional', exact: true })
+        .click();
       if (variant)
         await expect(
-          dialog.getByRole('combobox', { name: 'Schedule type', exact: true })
-        ).toHaveText('One-time');
+          dialog
+            .getByRole('radiogroup', { name: 'Schedule type', exact: true })
+            .getByRole('radio', { name: 'Once', exact: true })
+        ).toBeChecked();
       await dialog
         .getByRole('button', { name: 'Apply to draft', exact: true })
         .click();
@@ -1195,10 +1195,7 @@ test.describe('Case Policies matrix', () => {
     await cell.click();
     const editor = page.getByRole('dialog', { name: /^Edit Only/ });
     await editor
-      .getByRole('button', {
-        name: 'Not used — remove requirement 1',
-        exact: true,
-      })
+      .getByRole('button', { name: 'Clear cell', exact: true })
       .click();
     await editor
       .getByRole('button', { name: 'Apply to draft', exact: true })
@@ -1211,7 +1208,7 @@ test.describe('Case Policies matrix', () => {
     await expect(cell.getByText('—', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(
-      cell.getByText('Base · Setup · Required', { exact: true })
+      cell.getByText('Setup · Required', { exact: true })
     ).toBeVisible();
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await page
@@ -1242,7 +1239,10 @@ test.describe('Case Policies matrix', () => {
       grid.getByRole('columnheader', { name: 'Actions', exact: true })
     ).toHaveAttribute('data-field', 'actionName');
     await expect(
-      grid.getByRole('columnheader', { name: 'Base', exact: true })
+      grid.getByRole('columnheader', {
+        name: 'All Function Variants Policy',
+        exact: true,
+      })
     ).toHaveAttribute('data-field', JSON.stringify(['Hosting', null, null]));
     await expect(
       grid.getByRole('columnheader', { name: 'Shared', exact: true })
@@ -1260,16 +1260,13 @@ test.describe('Case Policies matrix', () => {
       })
     ).toBeVisible();
     let editor = await openMatrixCell(page);
-    await expect(editor).toHaveAccessibleName('Edit Form — Hosting / Base');
-    await expect(
-      editor.getByText(
-        'Base requirements apply to every variant. Additional variant requirements never override Base. Use the Base column to change base requirements.',
-        { exact: true }
-      )
-    ).toBeVisible();
+    await expect(editor).toHaveAccessibleName(
+      'Edit Form — Hosting / All Function Variants'
+    );
     await editor
-      .getByRole('switch', { name: 'Requirement 1 Required', exact: true })
-      .setChecked(false);
+      .getByRole('group', { name: 'Requirement 1 completion', exact: true })
+      .getByRole('button', { name: 'Optional', exact: true })
+      .click();
     await editor
       .getByRole('button', { name: 'Apply to draft', exact: true })
       .click();
@@ -1292,19 +1289,24 @@ test.describe('Case Policies matrix', () => {
     ).toBeVisible();
     editor = await openMatrixCell(page, 'Provider function', 'First profile');
     await expect(
-      editor.getByText('Base · Setup · Optional (edit in the Base column)', {
-        exact: true,
-      })
+      editor.getByText(
+        'Base · Setup · Optional (edit in the All Function Variants Policy column)',
+        {
+          exact: true,
+        }
+      )
     ).toBeVisible();
     await editor
-      .getByRole('switch', { name: 'Requirement 1 Required', exact: true })
-      .setChecked(true);
+      .getByRole('group', { name: 'Requirement 1 completion', exact: true })
+      .getByRole('button', { name: 'Required', exact: true })
+      .click();
     await expect(
       editor.getByRole('button', { name: 'Add Closeout', exact: true })
     ).toHaveCount(0);
     await editor
-      .getByRole('switch', { name: 'Requirement 2 Required', exact: true })
-      .setChecked(false);
+      .getByRole('group', { name: 'Requirement 2 completion', exact: true })
+      .getByRole('button', { name: 'Optional', exact: true })
+      .click();
     await editor
       .getByRole('button', { name: 'Apply to draft', exact: true })
       .click();
@@ -1370,7 +1372,7 @@ test.describe('Case Policies matrix', () => {
     const editor = await openMatrixCell(page);
     await editor
       .getByRole('spinbutton', {
-        name: 'Stage 1 occurrence limit',
+        name: 'Stage 1 number of times',
         exact: true,
       })
       .fill('1');
@@ -1378,14 +1380,13 @@ test.describe('Case Policies matrix', () => {
       .getByRole('button', { name: 'Add stage', exact: true })
       .click();
     await editor
-      .getByRole('spinbutton', { name: 'Stage 2 interval (days)', exact: true })
+      .getByRole('spinbutton', { name: 'Stage 2 every (days)', exact: true })
       .fill('7');
     await editor
-      .getByLabel('Unlimited occurrences', { exact: true })
-      .nth(1)
+      .getByLabel('Stage 2 repeats until the arrangement ends', { exact: true })
       .check();
     await editor
-      .getByRole('spinbutton', { name: 'Stage 2 interval (days)', exact: true })
+      .getByRole('spinbutton', { name: 'Stage 2 every (days)', exact: true })
       .press('Enter');
     await expect(editor).toBeVisible();
     await expect(
@@ -1402,7 +1403,7 @@ test.describe('Case Policies matrix', () => {
       /policy-cell-unsaved/
     );
     await expect(
-      matrixCell(page, 'Form').getByText('Stage 1: 2 days; 3 occurrence(s)', {
+      matrixCell(page, 'Form').getByText('3 times, every 2 days', {
         exact: true,
       })
     ).toBeVisible();
@@ -1492,10 +1493,9 @@ test('action cells stage multiple values, cancel and save once while preserving 
     await row.locator('[data-field="' + field + '"] input').press('Tab');
   }
   expect(requests.puts()).toBe(0);
-  await expect(page.getByRole('status')).toContainText(/unsaved change/i);
-  await expect(
-    page.getByText('2 unsaved changes', { exact: true })
-  ).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(
+    'There are unsaved changes'
+  );
   await cancelPolicyForm(page);
   await expect(row.locator('[data-field="instructions"]')).toHaveText(
     'Original instructions'
@@ -1826,7 +1826,7 @@ test('save that finishes after a location switch refreshes the saved location', 
   for (const section of ['Arrangements', 'Hosting', 'Arrangement Functions']) {
     if (section === 'Arrangements')
       await page
-        .getByRole('button', {
+        .getByRole('tab', {
           name: 'Manage Arrangements & Functions',
           exact: true,
         })
@@ -2013,7 +2013,7 @@ test('supplied-policy regression persists a new function through reload with all
     await expect(page.getByText(message, { exact: true })).toHaveCount(1);
   await page.getByText('Arrangements', { exact: true }).click();
   await page
-    .getByRole('dialog', {
+    .getByRole('region', {
       name: 'Manage Arrangements & Functions',
       exact: true,
     })

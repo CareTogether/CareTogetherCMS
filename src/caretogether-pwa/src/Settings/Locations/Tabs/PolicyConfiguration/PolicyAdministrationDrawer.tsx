@@ -15,16 +15,22 @@ import {
   AdministrationContext,
   type FormState,
 } from './usePolicyAdministrationPanels';
+/**
+ * Arrangement administration. In a drawer by default; inline shows the list on the
+ * page and opens only its edit forms in a drawer.
+ */
 export function PolicyAdministrationDrawer({
   children,
   open,
   direct = false,
+  inline = false,
   onClose,
 }: {
   children: ReactNode;
   open: boolean;
   direct?: boolean;
-  onClose: () => void;
+  inline?: boolean;
+  onClose?: () => void;
 }) {
   const [active, setActive] = useState<string | null>(null);
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
@@ -53,12 +59,12 @@ export function PolicyAdministrationDrawer({
   function closePanel() {
     setActive(null);
     setForm({ dirty: false, saving: false });
-    if (direct) onClose();
+    if (direct) onClose?.();
   }
   async function requestClose() {
     if (active !== null) {
       if (await canCloseForm()) closePanel();
-    } else if (await canLeave()) onClose();
+    } else if (!inline && (await canLeave())) onClose?.();
   }
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -109,17 +115,29 @@ export function PolicyAdministrationDrawer({
         setFormState,
       }}
     >
+      {inline && <Box sx={{ minWidth: 0 }}>{children}</Box>}
       <Drawer
         anchor="right"
-        open={open}
+        open={inline ? active !== null : open}
+        keepMounted={inline}
         onClose={requestClose}
+        // Above the app bar, which otherwise covers the panel's title.
+        sx={{ zIndex: (theme) => theme.zIndex.drawer + 2 }}
         slotProps={{
           paper: {
             role: 'dialog',
             'aria-modal': true,
-            'aria-label': 'Manage Arrangements & Functions',
+            // Inline, the drawer holds an edit form, which names itself.
+            'aria-label': inline
+              ? undefined
+              : direct
+                ? 'Add Arrangement'
+                : 'Manage Arrangements & Functions',
             sx: {
-              width: { xs: '100vw', sm: active !== null ? 600 : 1100 },
+              width: {
+                xs: '100vw',
+                sm: active !== null || inline ? 600 : 1100,
+              },
               maxWidth: '100vw',
               boxSizing: 'border-box',
               p: 2,
@@ -128,7 +146,7 @@ export function PolicyAdministrationDrawer({
           },
         }}
       >
-        {content}
+        {!inline && content}
         <Box ref={setTarget} sx={{ minWidth: 0 }} />
       </Drawer>
     </AdministrationContext.Provider>

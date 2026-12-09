@@ -3,6 +3,12 @@ import type {
   RecurrencePolicy,
 } from '../../../../GeneratedClient.ts';
 import type { RequirementPhase } from './arrangementRequirementRows.ts';
+import {
+  matrixChildCarePhrase,
+  matrixScheduleKinds,
+  matrixStagePhrase,
+  recurrenceDelayLabel,
+} from './matrixSchedule.ts';
 
 export type VariantRequirementRow = {
   id: string;
@@ -73,57 +79,55 @@ export function variantRequirementRows(
   );
 }
 
-export function recurrenceDelayLabel(value?: string) {
-  if (!value) return 'no delay';
-  const match = /^(?:(\d+)\.)?(\d+):(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return value;
-  const amounts = [
-    Number(match[1] ?? 0),
-    Number(match[2]),
-    Number(match[3]),
-    Number(match[4]),
-  ];
-  const units = ['day', 'hour', 'minute', 'second'];
-  return (
-    amounts
-      .flatMap((amount, index) =>
-        amount ? [`${amount} ${units[index]}${amount === 1 ? '' : 's'}`] : []
-      )
-      .join(', ') || '0 seconds'
-  );
-}
+// Kept here for existing callers; it lives with the other schedule wording.
+export { recurrenceDelayLabel } from './matrixSchedule.ts';
 
+/** A schedule in the words the cell editor uses, one line per part. */
 export function variantScheduleSummary(
   recurrence?: RecurrencePolicy
 ): string[] {
   if (!recurrence) return ['No schedule configured'];
   const data = recurrence.toJSON();
+  const kind = matrixScheduleKinds.find(
+    (item) => item.value === data.discriminator
+  );
   switch (data.discriminator) {
     case 'OneTimeRecurrencePolicy':
-      return [
-        data.delay
-          ? `Once after ${recurrenceDelayLabel(data.delay)}`
-          : 'Once, with no delay',
-      ];
+      if (!data.delay) return ['Once, no deadline'];
+      return recurrenceDelayLabel(data.delay) === '0 seconds'
+        ? ['Once, due the day the arrangement starts']
+        : [`Once, due ${recurrenceDelayLabel(data.delay)} after the start`];
     case 'DurationStagesRecurrencePolicy':
-    case 'DurationStagesPerChildLocationRecurrencePolicy':
+    case 'DurationStagesPerChildLocationRecurrencePolicy': {
+      const stages: { delay?: string; maxOccurrences?: number | null }[] =
+        data.stages ?? [];
+      const phrases = stages.map((stage) =>
+        matrixStagePhrase(stage.delay, stage.maxOccurrences)
+      );
       return [
-        data.discriminator === 'DurationStagesPerChildLocationRecurrencePolicy'
-          ? 'Stages based on child placement with the assigned family'
-          : 'Stages based on arrangement duration',
-        ...(data.stages ?? []).map(
-          (
-            stage: { delay?: string; maxOccurrences?: number | null },
-            index: number
-          ) =>
-            `Stage ${index + 1}: ${recurrenceDelayLabel(stage.delay)}; ${stage.maxOccurrences == null ? 'unlimited occurrences' : `${stage.maxOccurrences} occurrence(s)`}`
-        ),
+        kind!.label,
+        ...(phrases.length === 1
+          ? [capitalize(phrases[0])]
+          : phrases.map((phrase, index) => `Stage ${index + 1}: ${phrase}`)),
       ];
-    case 'ChildCareOccurrenceBasedRecurrencePolicy':
+    }
+    case 'ChildCareOccurrenceBasedRecurrencePolicy': {
+      const phrase = matrixChildCarePhrase(
+        data.delay,
+        data.frequency,
+        data.initialSkipCount,
+        data.positive
+      );
       return [
-        `Child-care occurrences: frequency ${data.frequency}, initial skip ${data.initialSkipCount}, ${data.positive ? 'matching' : 'non-matching'} occurrences; delay ${recurrenceDelayLabel(data.delay)}`,
+        kind!.label,
+        phrase ? `Due ${phrase}` : 'Stay pattern incomplete',
       ];
+    }
     default:
       return ['This schedule cannot be summarized in the read-only viewer.'];
   }
+}
+
+function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

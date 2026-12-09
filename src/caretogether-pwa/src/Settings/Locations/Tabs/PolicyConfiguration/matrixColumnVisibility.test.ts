@@ -3,9 +3,13 @@ import { test } from 'vitest';
 import type { EffectiveLocationPolicy } from '../../../../GeneratedClient.ts';
 import { matrixScopes, type MatrixScope } from './casePolicyMatrix.ts';
 import {
+  ALL_ARRANGEMENTS_TAB,
   arrangementColumns,
   arrangementVisibilityModel,
   reconcileHiddenArrangements,
+  rowUsesArrangement,
+  tabArrangement,
+  tabVisibilityModel,
   toggleArrangementVisibility,
 } from './matrixColumnVisibility.ts';
 
@@ -165,4 +169,36 @@ test('visibility derivation preserves scope metadata and cannot hide the Actions
   assert.equal(model.actionName, true);
   assert.equal(JSON.stringify(scopes), before);
   assert.equal(groups[0].fields[0], scopes[0].field);
+});
+
+test('the All tab keeps hidden arrangements; an arrangement tab shows only its own columns', () => {
+  const groups = arrangementColumns(scopes);
+  const hidden = new Set([id('Two')]);
+  assert.equal(tabArrangement(groups, ALL_ARRANGEMENTS_TAB), undefined);
+  assert.deepEqual(
+    tabVisibilityModel(groups, hidden, undefined),
+    arrangementVisibilityModel(groups, hidden)
+  );
+  const two = tabArrangement(groups, id('Two'));
+  assert.equal(two?.name, 'Two');
+  const model = tabVisibilityModel(groups, hidden, two);
+  for (const item of scopes)
+    assert.equal(model[item.field], item.arrangement === 'Two');
+  assert.equal(model.actionName, true);
+});
+
+test('a tab for an arrangement that no longer exists falls back to the All tab', () => {
+  const groups = arrangementColumns([scope('Renamed')]);
+  assert.equal(tabArrangement(groups, id('One')), undefined);
+});
+
+test('an arrangement tab keeps rows with requirements or unsaved changes there', () => {
+  const [one, two] = arrangementColumns(scopes);
+  const empty = { own: [], dirty: false };
+  const used = { [scopes[1].field]: { own: [{}], dirty: false } };
+  const removed = { [scopes[3].field]: { own: [], dirty: true } };
+  assert.equal(rowUsesArrangement(used, one), true);
+  assert.equal(rowUsesArrangement(used, two), false);
+  assert.equal(rowUsesArrangement(removed, two), true);
+  assert.equal(rowUsesArrangement({ [scopes[0].field]: empty }, one), false);
 });

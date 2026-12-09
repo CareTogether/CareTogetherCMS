@@ -3,13 +3,18 @@ import {
   Box,
   Button,
   Chip,
+  Divider,
   Stack,
+  Tab,
+  Tabs,
+  Tooltip,
   Typography,
   useTheme,
   useMediaQuery,
 } from '@mui/material';
 import {
   DataGridPremium,
+  GridOverlay,
   gridFilteredSortedRowIdsSelector,
   useGridApiRef,
   type GridApiPremium,
@@ -20,8 +25,11 @@ import {
   type GridRenderEditCellParams,
   type GridColumnGroupingModel,
   type GridGetRowsToExportParams,
+  type GridAutosizeOptions,
 } from '@mui/x-data-grid-premium';
 import AddIcon from '@mui/icons-material/Add';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import {
   createContext,
   memo,
@@ -32,6 +40,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -42,7 +51,7 @@ import {
   RequirementDefinition,
 } from '../../../../GeneratedClient';
 import { v2DataGridStyles } from '../../../../Families/v2DataGridStyles';
-import { PolicyGridDraftActions } from './PolicyGridDraftActions';
+import { SettingsSaveBar, SettingsSaveBarDock } from '../../../SettingsSaveBar';
 import { useUnsavedPolicyNavigation } from '../../../../Hooks/useUnsavedPolicyNavigation';
 import { usePolicyGridDraft } from './usePolicyGridDraft';
 import {
@@ -50,6 +59,12 @@ import {
   samePolicyGridValue,
 } from './policyGridDraft';
 import { useIncrementalGridRows } from './useIncrementalGridRows';
+import {
+  compareMatrixPhaseSections,
+  matrixPhaseSection,
+  sortByMatrixPhaseSection,
+} from './matrixPhaseSections';
+import { fillPageHeightSx } from '../../../settingsSections';
 import { pageContentHeight } from '../../../../Utilities/wideTablePageSx';
 import {
   arrangementUsedActions,
@@ -72,9 +87,12 @@ import { MatrixAddActionDialog } from './MatrixAddActionDialog';
 import { MatrixColumnsManagement } from './MatrixColumnsManagement';
 import { matrixAddActionRowId } from './matrixAddActionRow';
 import {
+  ALL_ARRANGEMENTS_TAB,
   arrangementColumns,
-  arrangementVisibilityModel,
   reconcileHiddenArrangements,
+  rowUsesArrangement,
+  tabArrangement,
+  tabVisibilityModel,
   toggleArrangementVisibility,
 } from './matrixColumnVisibility';
 import { variantScheduleSummary } from './arrangementVariantRequirements';
@@ -93,6 +111,8 @@ type MatrixRow = {
   id: string;
   addAction?: true;
   actionName: string;
+  /** The action's phase across the location; rows are listed in phase order. */
+  phase: string;
   unresolved: boolean;
   cells: Record<string, MatrixCell>;
 };
@@ -163,7 +183,7 @@ function MatrixCellContents({
           <Chip
             size="small"
             variant="outlined"
-            label={`${presentation.provenance} · ${item.phase} · ${item.isRequired ? 'Required' : 'Optional'}`}
+            label={`${item.phase} · ${item.isRequired ? 'Required' : 'Optional'}`}
             sx={{
               maxWidth: '100%',
               alignSelf: 'flex-start',
@@ -361,6 +381,45 @@ function MatrixAddActionCell({ hasFocus }: { hasFocus: boolean }) {
   );
 }
 
+/**
+ * Shown when no action matches the search or filters, or the tab has none: the
+ * Add Action row is hidden then, so the message offers the button instead.
+ */
+function MatrixEmptyOverlay({ message }: { message: string }) {
+  const { addActionDisabledReason, addActionHelpId, onAddAction } =
+    useMatrixCellState();
+  return (
+    <GridOverlay>
+      <Stack spacing={1} sx={{ alignItems: 'center', p: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          {message}
+        </Typography>
+        <Button
+          size="small"
+          startIcon={<AddIcon fontSize="small" />}
+          disabled={!!addActionDisabledReason}
+          aria-describedby={
+            addActionDisabledReason ? addActionHelpId : undefined
+          }
+          onClick={onAddAction}
+        >
+          <span className="ph-unmask">Add Action</span>
+        </Button>
+      </Stack>
+    </GridOverlay>
+  );
+}
+
+function MatrixNoResultsOverlay() {
+  return (
+    <MatrixEmptyOverlay message="No actions match your search or filters." />
+  );
+}
+
+function MatrixNoRowsOverlay() {
+  return <MatrixEmptyOverlay message="No actions are used here yet." />;
+}
+
 function MatrixActionNameCell({ row }: { row: MatrixRow }) {
   const phase = useMatrixCellState().actionPhases.get(row.actionName)!;
   return (
@@ -411,8 +470,9 @@ function MatrixEditCell({
         scopeLabel={
           scope.functionName
             ? scope.functionName + ' / ' + scope.variant
-            : scope.arrangement + ' / Base'
+            : scope.arrangement + ' / ' + scope.label
         }
+        scope={scope}
         onFinished={onEditFinished}
       />
     </>
@@ -470,6 +530,56 @@ function matrixColumnGrouping(scopes: MatrixScope[]) {
   return grouping;
 }
 
+const baseRequirementsHelp =
+  'Base requirements apply to every function variant.';
+
+/** The All Function Variants Policy column header, with what its Base requirements mean in a tooltip. */
+function MatrixBaseHeader({ name }: { name: string }) {
+  return (
+    <Box
+      component="span"
+      sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}
+    >
+      <Box
+        component="span"
+        sx={{
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          fontWeight: 'var(--unstable_DataGrid-headWeight)',
+        }}
+      >
+        {name}
+      </Box>
+      {/* describeChild keeps the header's accessible name to just the column name. */}
+      <Tooltip
+        title={<span className="ph-unmask">{baseRequirementsHelp}</span>}
+        describeChild
+        enterTouchDelay={0}
+      >
+        <Box
+          component="span"
+          tabIndex={0}
+          // The header sorts on click; the icon only shows the tooltip.
+          onClick={(event) => event.stopPropagation()}
+          sx={{
+            display: 'inline-flex',
+            color: 'text.secondary',
+            cursor: 'help',
+          }}
+        >
+          <InfoOutlinedIcon fontSize="inherit" />
+        </Box>
+      </Tooltip>
+    </Box>
+  );
+}
+
+/** A requirement column's header: the column holds that scope's policy. */
+function matrixColumnHeader(scope: MatrixScope) {
+  return scope.label + ' Policy';
+}
+
 function matrixColumns(
   scopes: MatrixScope[],
   compact: boolean
@@ -479,7 +589,10 @@ function matrixColumns(
       field: 'actionName',
       hideable: false,
       headerName: 'Actions',
-      minWidth: 140,
+      // Widths are set to the content when the grid is autosized; these
+      // apply until then and bound it.
+      minWidth: 100,
+      maxWidth: compact ? 160 : 320,
       width: compact ? 140 : 240,
       renderCell: ({ row, hasFocus }) =>
         row.addAction ? (
@@ -488,16 +601,39 @@ function matrixColumns(
           <MatrixActionNameCell row={row} />
         ),
     },
+    {
+      field: 'phase',
+      hideable: false,
+      headerName: 'Phase',
+      width: 120,
+      // Setup, then Monitoring, then Closeout, not alphabetical.
+      sortComparator: compareMatrixPhaseSections,
+      // Fixed phase names, so safe for analytics; padded like the action name.
+      renderCell: ({ row }: { row: MatrixRow }) => (
+        <Typography variant="body2" className="ph-unmask" sx={{ py: 1 }}>
+          {row.phase}
+        </Typography>
+      ),
+    },
     ...scopes.map((scope) => ({
       field: scope.field,
       cellClassName: 'policy-requirement-cell',
       hideable: false,
-      headerName: scope.functionName ? scope.label + ' (variant)' : scope.label,
+      headerName: scope.functionName
+        ? matrixColumnHeader(scope) + ' (variant)'
+        : matrixColumnHeader(scope),
       renderHeader: scope.functionName
-        ? () => <MatrixGroupHeader name={scope.label} kind="variant" />
-        : undefined,
+        ? () => (
+            <MatrixGroupHeader
+              name={matrixColumnHeader(scope)}
+              kind="variant"
+            />
+          )
+        : () => <MatrixBaseHeader name={matrixColumnHeader(scope)} />,
       width: 280,
-      minWidth: 230,
+      minWidth: 120,
+      // Long schedule descriptions wrap instead of widening the column.
+      maxWidth: 360,
       editable: true,
       valueGetter: (_value: unknown, row: MatrixRow) =>
         row.addAction
@@ -524,10 +660,37 @@ function matrixColumns(
   ];
 }
 
-const matrixHeight = pageContentHeight(false);
+/** Sizes a button in the tab bar like the tabs around it. */
+const matrixTabActionSx = {
+  minHeight: 48,
+  px: 2,
+  borderRadius: 0,
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+} as const;
+
+/** The tab that shows arrangement administration instead of the matrix. */
+const MANAGE_TAB = 'manage';
+
+/** Puts a non-tab element in the tab bar; Tabs passes tab props to each child. */
+function TabBarItem({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+const noHiddenArrangements: ReadonlySet<string> = new Set();
+
+const mobileMatrixHeight = pageContentHeight(false);
+
+/** Columns are as wide as their header and their widest cell. */
+const AUTOSIZE_DELAY_MS = 150;
+
+const matrixAutosizeOptions: GridAutosizeOptions = {
+  includeHeaders: true,
+  includeOutliers: true,
+};
 
 const matrixInitialState: GridInitialState = {
-  pinnedColumns: { left: ['actionName'] },
+  pinnedColumns: { left: ['actionName', 'phase'] },
   density: 'compact',
 };
 
@@ -542,6 +705,7 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
   columnVisibilityModel,
   groups,
   hidden,
+  visibilityLocked,
   onToggleVisibility,
   scopes,
   editing,
@@ -558,6 +722,7 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
   columnVisibilityModel: GridColumnVisibilityModel;
   groups: ReturnType<typeof arrangementColumns>;
   hidden: ReadonlySet<string>;
+  visibilityLocked: boolean;
   onToggleVisibility: (id: string) => void;
   scopes: MatrixScope[];
   editing: boolean;
@@ -566,6 +731,18 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
   processRowUpdate: (updated: MatrixRow, original: MatrixRow) => MatrixRow;
   onError: (message: string) => void;
 }) {
+  // Fits the columns to the cells shown: again when the rows or columns change,
+  // and after each edit, whose content can be wider.
+  useEffect(() => {
+    if (editing) return;
+    // Waits for the rows to be measured: until then the grid renders only the
+    // few rows that fit its estimated heights, and autosizing measures those.
+    const timer = window.setTimeout(
+      () => void apiRef.current?.autosizeColumns(matrixAutosizeOptions),
+      AUTOSIZE_DELAY_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [apiRef, rows, columns, columnVisibilityModel, editing]);
   return (
     <DataGridPremium<MatrixRow>
       apiRef={apiRef}
@@ -579,20 +756,23 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
       columnGroupingModel={grouping}
       columnVisibilityModel={columnVisibilityModel}
       columnGroupHeaderHeight={42}
-      getRowHeight={({ model }) => (model.addAction ? 56 : 'auto')}
-      getEstimatedRowHeight={() => 120}
+      getRowHeight={() => 'auto'}
+      // Most rows hold one line; a close estimate renders more rows at first.
+      getEstimatedRowHeight={() => 48}
       showToolbar
       historyStackSize={0}
       slots={{
         toolbar: CasePolicyMatrixToolbar,
         columnsManagement: MatrixColumnsManagement,
+        noResultsOverlay: MatrixNoResultsOverlay,
+        noRowsOverlay: MatrixNoRowsOverlay,
       }}
       slotProps={{
         columnsManagement: {
           arrangementVisibility: {
             groups,
             hidden,
-            disabled: editing || saving,
+            disabled: editing || saving || visibilityLocked,
             onToggle: onToggleVisibility,
           },
         },
@@ -607,6 +787,8 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
         baseTextField: { disabled: editing },
       }}
       initialState={matrixInitialState}
+      autosizeOptions={matrixAutosizeOptions}
+      hideFooter
       disableRowSelectionOnClick
       isRowSelectable={({ row }) => !row.addAction}
       disableClipboardPaste
@@ -671,6 +853,24 @@ const CasePoliciesMatrixGrid = memo(function CasePoliciesMatrixGrid({
           '&:hover': { bgcolor: 'action.hover' },
         },
         '& .MuiDataGrid-cell': { alignItems: 'flex-start' },
+        // The pinned Add Action row stays out of sorting and filtering, but it
+        // follows the last action instead of sticking to the bottom: people
+        // scroll to the end looking for an action, and add it when it is missing.
+        // The empty space below short lists goes after it, not before.
+        '& .MuiDataGrid-bottomContainer': { position: 'static' },
+        // With nothing to list, the empty-list message offers Add Action.
+        '&:has(.MuiDataGrid-overlay) .MuiDataGrid-bottomContainer': {
+          display: 'none',
+        },
+        '& .MuiDataGrid-bottomContainer .MuiDataGrid-cell': {
+          alignItems: 'center',
+        },
+        '& .MuiDataGrid-filler': { order: 1 },
+        // The bottom scroll shadow would otherwise stay where the row was pinned.
+        '& .MuiDataGrid-scrollShadow--vertical': {
+          bottom:
+            'calc(var(--DataGrid-hasScrollX) * var(--DataGrid-scrollbarSize))',
+        },
       }}
     />
   );
@@ -680,9 +880,15 @@ export function CasePoliciesMatrix({
   policy,
   onPolicyChange,
   onEditingStateChange,
+  onAddArrangement,
+  manageContent,
 }: {
   policy: EffectiveLocationPolicy;
   onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
+  /** Shown after the arrangement tabs, in place of buttons above the page. */
+  onAddArrangement: () => void;
+  /** The Manage Arrangements & Functions tab's content. */
+  manageContent: ReactNode;
   onEditingStateChange?: (state: {
     dirty: boolean;
     editing: boolean;
@@ -733,9 +939,14 @@ export function CasePoliciesMatrix({
         : new Set<string>(),
     [visibility, groups, pathname]
   );
+  const [tab, setTab] = useState(ALL_ARRANGEMENTS_TAB);
+  const managing = tab === MANAGE_TAB;
+  const [leaveError, setLeaveError] = useState<string>();
+  // A tab whose arrangement type is gone falls back to showing every arrangement.
+  const arrangement = useMemo(() => tabArrangement(groups, tab), [groups, tab]);
   const columnVisibilityModel = useMemo(
-    () => arrangementVisibilityModel(groups, hidden),
-    [groups, hidden]
+    () => tabVisibilityModel(groups, hidden, arrangement),
+    [groups, hidden, arrangement]
   );
   useEffect(() => {
     setVisibility((current) => {
@@ -764,7 +975,7 @@ export function CasePoliciesMatrix({
     },
     [editing, draft.saving, groups, pathname]
   );
-  const rows: MatrixRow[] = useMemo(() => {
+  const rows: Omit<MatrixRow, 'phase'>[] = useMemo(() => {
     const baseFields = new Set(
       matrixScopes(draft.base).scopes.map((item) => item.field)
     );
@@ -913,6 +1124,7 @@ export function CasePoliciesMatrix({
           id: addActionId,
           addAction: true as const,
           actionName: '',
+          phase: '',
           unresolved: false,
           cells: {},
         } satisfies MatrixRow,
@@ -944,7 +1156,28 @@ export function CasePoliciesMatrix({
       ),
     [rows, draft.value, policy]
   );
-  const gridRows = useIncrementalGridRows(rows, apiRef, samePolicyGridValue);
+  const phasedRows = useMemo(
+    () =>
+      sortByMatrixPhaseSection(
+        rows.map((row) => ({
+          ...row,
+          phase: matrixPhaseSection(actionPhases.get(row.actionName)),
+        }))
+      ),
+    [rows, actionPhases]
+  );
+  const tabRows = useMemo(
+    () =>
+      arrangement
+        ? phasedRows.filter((row) => rowUsesArrangement(row.cells, arrangement))
+        : phasedRows,
+    [phasedRows, arrangement]
+  );
+  const gridRows = useIncrementalGridRows(tabRows, apiRef, samePolicyGridValue);
+  const panelGroups = useMemo(
+    () => (arrangement ? [arrangement] : groups),
+    [arrangement, groups]
+  );
   const onAddAction = useCallback(() => setAdding(true), []);
   const onEditFinished = useCallback(() => setEditing(false), []);
   const cellState = useMemo(
@@ -1000,25 +1233,7 @@ export function CasePoliciesMatrix({
           redo: draft.redo,
         }}
       >
-        <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <Typography variant="body2">
-            Base requirements apply to every variant. Additional requirements
-            apply only to the selected assignment variant; they do not override
-            Base. Click a cell or press Enter to edit all of its phases.
-          </Typography>
-          <PolicyGridDraftActions
-            saveSuccessId={draft.saveSuccessId}
-            changeCount={draft.changeCount}
-            saving={draft.saving}
-            editing={editing}
-            error={draft.error}
-            onSave={() => void draft.save()}
-            onCancel={() => {
-              if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
-              draft.cancel();
-              setEditing(false);
-            }}
-          />
+        <Stack spacing={2} sx={{ minWidth: 0, ...fillPageHeightSx }}>
           {!scopes.some((scope) => !scope.readOnlyReason) && (
             <Typography variant="body2">
               Add Action requires an editable arrangement scope.
@@ -1032,6 +1247,7 @@ export function CasePoliciesMatrix({
                   color="inherit"
                   disabled={editing || draft.saving}
                   onClick={() => {
+                    setTab(ALL_ARRANGEMENTS_TAB);
                     apiRef.current?.setFilterModel({
                       items: [],
                       quickFilterValues: [],
@@ -1072,6 +1288,8 @@ export function CasePoliciesMatrix({
                 setAdding(false);
               }}
               onFind={(name) => {
+                if (!tabRows.some((row) => row.actionName === name))
+                  setTab(ALL_ARRANGEMENTS_TAB);
                 setAdding(false);
                 setFinding(name);
               }}
@@ -1079,6 +1297,8 @@ export function CasePoliciesMatrix({
                 draft.stage((current) =>
                   updateMatrixPolicy(current, policy, scope, name, [edit])
                 );
+                if (arrangement && scope.arrangement !== arrangement.name)
+                  setTab(ALL_ARRANGEMENTS_TAB);
                 setAdding(false);
                 setFinding(name);
               }}
@@ -1103,6 +1323,87 @@ export function CasePoliciesMatrix({
               configure an existing Action Definition.
             </Alert>
           )}
+          <Tabs
+            value={
+              managing ? MANAGE_TAB : (arrangement?.id ?? ALL_ARRANGEMENTS_TAB)
+            }
+            onChange={(_, value: string) => {
+              // The matrix keeps its draft while hidden, but administration
+              // changes the policy under it, so it has to be saved first.
+              if (value === MANAGE_TAB && draft.dirty) {
+                setLeaveError(
+                  'Save or Cancel matrix changes before managing arrangements and functions.'
+                );
+                return;
+              }
+              setLeaveError(undefined);
+              setTab(value);
+            }}
+            variant="scrollable"
+            scrollButtons="auto"
+            aria-label="Case Policies views"
+            sx={{
+              flex: '0 0 auto',
+              mb: -1,
+              minWidth: 0,
+            }}
+          >
+            <Tab
+              value={ALL_ARRANGEMENTS_TAB}
+              label={<span className="ph-unmask">All arrangements</span>}
+              disabled={editing || draft.saving}
+            />
+            {groups.length > 1 &&
+              groups.map((group) => (
+                <Tab
+                  key={group.id}
+                  value={group.id}
+                  label={group.name}
+                  disabled={editing || draft.saving}
+                />
+              ))}
+            {/* An action, not a view: it opens the Add Arrangement panel. */}
+            <TabBarItem>
+              <Button
+                startIcon={<AddIcon />}
+                onClick={onAddArrangement}
+                sx={matrixTabActionSx}
+              >
+                <span className="ph-unmask">Add Arrangement</span>
+              </Button>
+            </TabBarItem>
+            <TabBarItem>
+              <Divider
+                orientation="vertical"
+                flexItem
+                sx={{ my: 1.5, mx: 1 }}
+              />
+            </TabBarItem>
+            <Tab
+              value={MANAGE_TAB}
+              icon={<SettingsOutlinedIcon />}
+              iconPosition="start"
+              label={
+                <span className="ph-unmask">
+                  Manage Arrangements &amp; Functions
+                </span>
+              }
+              disabled={editing || draft.saving}
+              sx={{ minHeight: 48 }}
+            />
+          </Tabs>
+          {leaveError && draft.dirty && (
+            <Alert severity="info">{leaveError}</Alert>
+          )}
+          {managing && (
+            <Box
+              role="region"
+              aria-label="Manage Arrangements & Functions"
+              sx={{ ...fillPageHeightSx, overflowY: 'auto', minWidth: 0 }}
+            >
+              {manageContent}
+            </Box>
+          )}
           <Box
             onKeyDown={(event) => {
               if (
@@ -1123,11 +1424,18 @@ export function CasePoliciesMatrix({
             }}
             sx={{
               ...v2DataGridStyles(theme),
-              // Like the calendar: fills the screen, and the shell's bottom padding
-              // adds scroll space below so the support chat button covers no rows.
-              height: matrixHeight,
-              minHeight: 520,
+              // On desktop it takes the page height left over and the page does not
+              // scroll; on smaller screens the page scrolls and it fills the screen.
+              flex: { md: 1 },
+              height: {
+                xs: mobileMatrixHeight.xs,
+                sm: mobileMatrixHeight.sm,
+                md: 'auto',
+              },
+              minHeight: { md: 240 },
               minWidth: 0,
+              // Hidden, not unmounted, so the grid keeps its state.
+              ...(managing && { display: 'none' }),
             }}
           >
             <CasePoliciesMatrixGrid
@@ -1137,8 +1445,9 @@ export function CasePoliciesMatrix({
               columns={columns}
               grouping={grouping}
               columnVisibilityModel={columnVisibilityModel}
-              groups={groups}
-              hidden={hidden}
+              groups={panelGroups}
+              hidden={arrangement ? noHiddenArrangements : hidden}
+              visibilityLocked={!!arrangement}
               onToggleVisibility={toggleVisibility}
               scopes={scopes}
               editing={editing}
@@ -1148,6 +1457,24 @@ export function CasePoliciesMatrix({
               onError={draft.setError}
             />
           </Box>
+          {!managing && (
+            <SettingsSaveBarDock>
+              <SettingsSaveBar
+                saveSuccessId={draft.saveSuccessId}
+                dirty={draft.dirty}
+                saving={draft.saving}
+                editing={editing}
+                error={draft.error}
+                onSave={() => void draft.save()}
+                onCancel={() => {
+                  if (apiRef.current)
+                    discardPolicyGridCellEdits(apiRef.current);
+                  draft.cancel();
+                  setEditing(false);
+                }}
+              />
+            </SettingsSaveBarDock>
+          )}
         </Stack>
       </CasePolicyMatrixHistory>
     </MatrixCellStateContext.Provider>

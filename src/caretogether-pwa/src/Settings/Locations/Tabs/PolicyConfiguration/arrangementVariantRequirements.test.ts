@@ -106,9 +106,9 @@ test('stage summaries preserve timing, limits and placement scope', () => {
   };
   const before = JSON.stringify(data);
   const lines = variantScheduleSummary(schedule(data));
-  assert.match(lines[0], /child placement/);
-  assert.equal(lines[1], 'Stage 1: 12 hours, 30 minutes; 2 occurrence(s)');
-  assert.equal(lines[2], 'Stage 2: 14 days; unlimited occurrences');
+  assert.equal(lines[0], 'Repeats while the child is with the family');
+  assert.equal(lines[1], 'Stage 1: 2 times, every 12 hours, 30 minutes');
+  assert.equal(lines[2], 'Stage 2: every 14 days until the arrangement ends');
   assert.equal(JSON.stringify(data), before);
 });
 
@@ -120,9 +120,9 @@ test('summaries cover one-time, occurrence-based, missing and unrecognized sched
         delay: '2.00:00:00',
       })
     ),
-    ['Once after 2 days']
+    ['Once, due 2 days after the start']
   );
-  assert.match(
+  assert.deepEqual(
     variantScheduleSummary(
       schedule({
         discriminator: 'ChildCareOccurrenceBasedRecurrencePolicy',
@@ -131,8 +131,29 @@ test('summaries cover one-time, occurrence-based, missing and unrecognized sched
         positive: false,
         delay: '00:02:00',
       })
-    )[0],
-    /frequency 3, initial skip 1, non-matching occurrences; delay 2 minutes/
+    ),
+    [
+      'When a child care stay starts',
+      'Due within 2 minutes of the start of stays 1, 3, 4, 6 and so on',
+    ]
+  );
+  assert.deepEqual(
+    variantScheduleSummary(
+      schedule({
+        discriminator: 'DurationStagesRecurrencePolicy',
+        stages: [{ delay: '7.00:00:00', maxOccurrences: null }],
+      })
+    ),
+    [
+      'Repeats during the arrangement',
+      'Every 7 days until the arrangement ends',
+    ]
+  );
+  assert.deepEqual(
+    variantScheduleSummary(
+      schedule({ discriminator: 'OneTimeRecurrencePolicy' })
+    ),
+    ['Once, no deadline']
   );
   assert.deepEqual(variantScheduleSummary(), ['No schedule configured']);
   assert.match(

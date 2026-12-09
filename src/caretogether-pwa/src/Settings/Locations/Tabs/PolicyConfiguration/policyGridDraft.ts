@@ -27,64 +27,6 @@ export function samePolicyGridValue<T>(left: T, right: T) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function countPolicyGridChanges<T>(base: T, value: T): number {
-  function count(left: unknown, right: unknown): number {
-    if (left === right) return 0;
-    if (
-      left === null ||
-      right === null ||
-      typeof left !== 'object' ||
-      typeof right !== 'object'
-    )
-      return 1;
-    if (Array.isArray(left) && Array.isArray(right)) {
-      const actionKey = (
-        item: { actionName?: string; action?: { actionName?: string } } | null
-      ) => item?.actionName ?? item?.action?.actionName;
-      const beforeKeys = left.map(actionKey);
-      const afterKeys = right.map(actionKey);
-      if (
-        [...beforeKeys, ...afterKeys].every((key) => typeof key === 'string') &&
-        new Set(beforeKeys).size === left.length &&
-        new Set(afterKeys).size === right.length
-      ) {
-        const before = new Map(
-          left.map((item, index) => [beforeKeys[index], item])
-        );
-        const after = new Map(
-          right.map((item, index) => [afterKeys[index], item])
-        );
-        const changes = [
-          ...new Set([...before.keys(), ...after.keys()]),
-        ].reduce(
-          (total, key) => total + count(before.get(key), after.get(key)),
-          0
-        );
-        return (
-          changes ||
-          (JSON.stringify(beforeKeys) === JSON.stringify(afterKeys) ? 0 : 1)
-        );
-      }
-    }
-    const before = left as Record<string, unknown>;
-    const after = right as Record<string, unknown>;
-    return [...new Set([...Object.keys(before), ...Object.keys(after)])].reduce(
-      (total, key) => total + count(before[key], after[key]),
-      0
-    );
-  }
-  const before = JSON.stringify(base);
-  const after = JSON.stringify(value);
-  if (before === after) return 0;
-  return Math.max(
-    1,
-    count(
-      before === undefined ? undefined : JSON.parse(before),
-      after === undefined ? undefined : JSON.parse(after)
-    )
-  );
-}
-
 export type PolicyGridDraft<T> = {
   scope: string;
   loaded: T;

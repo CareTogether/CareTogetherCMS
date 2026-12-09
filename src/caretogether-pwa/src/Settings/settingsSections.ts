@@ -50,6 +50,14 @@ export const settingsSections = [
 ] as const;
 export type SettingsSection = (typeof settingsSections)[number]['id'];
 export const CASE_POLICY_ADMINISTRATION_PATH = 'case-policies/administration';
+
+/** Sections whose page does not scroll: their grid fills the height left over. */
+export function settingsSectionFillsPage(section: SettingsSection) {
+  return section === 'casePolicy';
+}
+
+/** Lets a container stretch inside a page that fills the screen height. */
+export const fillPageHeightSx = { flex: 1, minHeight: 0 } as const;
 export const settingsCategories = [
   {
     id: 'tenant',
