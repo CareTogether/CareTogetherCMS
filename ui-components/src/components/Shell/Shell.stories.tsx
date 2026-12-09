@@ -107,7 +107,7 @@ export const Complete: Story = {
               <Typography variant="h4" gutterBottom>
                 Welcome to CareTogether
               </Typography>
-              <Typography variant="body1" paragraph>
+              <Typography variant="body1" sx={{ marginBottom: "16px" }}>
                 This is an example of the Shell slots API. The header, sidebar, content area, and
                 footer are all passed as props for maximum flexibility and Fast Refresh
                 compatibility.
@@ -119,7 +119,7 @@ export const Complete: Story = {
               <Typography variant="h5" gutterBottom sx={{ mt: 4 }}>
                 Scrollable Content
               </Typography>
-              <Typography variant="body1" paragraph>
+              <Typography variant="body1" sx={{ marginBottom: "16px" }}>
                 Scroll down to see how the shell handles longer content. The header stays at the
                 top, the sidebar remains fixed on the left, and the content area is scrollable.
               </Typography>
@@ -129,7 +129,7 @@ export const Complete: Story = {
                   <Typography variant="h6" gutterBottom>
                     Section {i + 1}
                   </Typography>
-                  <Typography variant="body2" paragraph>
+                  <Typography variant="body2" sx={{ marginBottom: "16px" }}>
                     This is placeholder content to demonstrate scrolling behavior. The Shell
                     component provides a flexible layout system that adapts to different content
                     heights. Notice how the sidebar and header remain in their positions as you
@@ -141,7 +141,7 @@ export const Complete: Story = {
               <Typography variant="h5" gutterBottom>
                 End of Content
               </Typography>
-              <Typography variant="body1" paragraph>
+              <Typography variant="body1" sx={{ marginBottom: "16px" }}>
                 You&apos;ve reached the bottom! The footer should be visible below this content.
               </Typography>
             </Container>
@@ -150,10 +150,10 @@ export const Complete: Story = {
         footer={
           <Shell.Footer>
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 © 2025 CareTogether
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: "text.secondary" }}>
                 v1.0.0
               </Typography>
             </Box>
@@ -272,17 +272,17 @@ export const FooterOnly: Story = {
   render: () => (
     <Shell.Footer>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
           © 2025 CareTogether. All rights reserved.
         </Typography>
         <Box sx={{ display: "flex", gap: 2 }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>
             Privacy Policy
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>
             Terms of Service
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>
             v1.2.3
           </Typography>
         </Box>
@@ -307,7 +307,7 @@ export const FixedHeader: Story = {
         <Shell.Content>
           <Container sx={{ py: 4 }}>
             {Array.from({ length: 50 }, (_, i) => (
-              <Typography key={i} paragraph>
+              <Typography key={i} sx={{ marginBottom: "16px" }}>
                 Content line {i + 1}. Scroll to see the fixed header and footer in action.
               </Typography>
             ))}
@@ -316,7 +316,7 @@ export const FixedHeader: Story = {
       }
       footer={
         <Shell.Footer>
-          <Typography variant="body2" color="text.secondary" textAlign="center">
+          <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
             Footer stays at bottom
           </Typography>
         </Shell.Footer>
@@ -418,31 +418,31 @@ export const MobileNavigation: Story = {
                 <Typography variant="h5" gutterBottom sx={{ mt: 4 }}>
                   Implementation Notes
                 </Typography>
-                <Typography variant="body1" paragraph>
+                <Typography variant="body1" sx={{ marginBottom: "16px" }}>
                   This pattern demonstrates the recommended approach for responsive navigation:
                 </Typography>
                 <Box component="ul" sx={{ pl: 3 }}>
                   <li>
-                    <Typography variant="body2" paragraph>
+                    <Typography variant="body2" sx={{ marginBottom: "16px" }}>
                       <strong>Shell Component:</strong> Set{" "}
                       <code>hideSidebarBelow=&quot;md&quot;</code> to automatically hide the sidebar
                       on mobile screens.
                     </Typography>
                   </li>
                   <li>
-                    <Typography variant="body2" paragraph>
+                    <Typography variant="body2" sx={{ marginBottom: "16px" }}>
                       <strong>Header Button:</strong> Conditionally render hamburger (mobile) vs
                       sidebar toggle (desktop) using <code>useMediaQuery</code>.
                     </Typography>
                   </li>
                   <li>
-                    <Typography variant="body2" paragraph>
+                    <Typography variant="body2" sx={{ marginBottom: "16px" }}>
                       <strong>Mobile Menu:</strong> Implement your own MUI Drawer for mobile
                       navigation with application-specific menu items and logic.
                     </Typography>
                   </li>
                   <li>
-                    <Typography variant="body2" paragraph>
+                    <Typography variant="body2" sx={{ marginBottom: "16px" }}>
                       <strong>Bottom Navigation (Optional):</strong> Add BottomNavigation for quick
                       access to primary actions on mobile.
                     </Typography>
@@ -455,7 +455,7 @@ export const MobileNavigation: Story = {
                   Scrollable Content
                 </Typography>
                 {Array.from({ length: 20 }, (_, i) => (
-                  <Typography key={i} variant="body2" paragraph>
+                  <Typography key={i} variant="body2" sx={{ marginBottom: "16px" }}>
                     Content section {i + 1}. Scroll to see how the layout adapts. On mobile, notice
                     the bottom navigation stays fixed at the bottom of the viewport.
                   </Typography>
@@ -465,7 +465,7 @@ export const MobileNavigation: Story = {
           }
           footer={
             <Shell.Footer>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 © 2025 CareTogether
               </Typography>
             </Shell.Footer>

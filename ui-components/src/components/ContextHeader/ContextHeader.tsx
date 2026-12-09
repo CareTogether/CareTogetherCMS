@@ -125,8 +125,8 @@ const ContextHeaderBreadcrumbs = ({
           ) : (
             <Typography
               key={index}
-              color="text.primary"
               sx={{
+                color: "text.primary",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",

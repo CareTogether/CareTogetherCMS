@@ -119,8 +119,8 @@ export const StepNav = ({ title, stepGroups, activeStep, onStepClick, sx }: Step
               >
                 <Typography
                   variant="subtitle1"
-                  fontWeight={500}
                   sx={{
+                    fontWeight: 500,
                     color: isActiveInGroup ? "primary.dark" : "text.primary",
                   }}
                 >

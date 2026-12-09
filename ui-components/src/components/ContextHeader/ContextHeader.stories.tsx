@@ -355,7 +355,7 @@ export const TabsWithMetadata: Story = {
           </Typography>
         </ContextHeader.Content>
         <ContextHeader.Content>
-          <Typography variant="body2" fontWeight="medium" gutterBottom>
+          <Typography variant="body2" gutterBottom sx={{ fontWeight: "medium" }}>
             Referral Summary
           </Typography>
           <Typography variant="body2">

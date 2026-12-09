@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Typography, TypographyProps, Button, Box } from "@mui/material";
+import { Typography, TypographyProps, Button, Box, useTheme } from "@mui/material";
 import { truncate } from "lodash";
 
 type ExpandableTextBaseProps = Pick<TypographyProps, "sx" | "className" | "variant" | "color">;
@@ -54,6 +54,7 @@ export const ExpandableText = ({
   className,
 }: ExpandableTextProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const theme = useTheme();
 
   // Return null for empty text
   if (!text?.trim()) {
@@ -69,12 +70,20 @@ export const ExpandableText = ({
 
   const displayText = isExpanded ? text : truncatedText;
 
+  const paletteColor =
+    typeof color === "string" ? theme.palette[color as keyof typeof theme.palette] : undefined;
+  const isPaletteColor =
+    typeof color === "string" &&
+    (/^text(Primary|Secondary|Disabled)$/.test(color) ||
+      (typeof paletteColor === "object" && paletteColor !== null && "main" in paletteColor));
+
   return (
     <Box sx={sx} className={className}>
       <Typography
         variant={variant}
-        color={color}
+        color={isPaletteColor ? color : undefined}
         sx={{
+          ...(color !== undefined && !isPaletteColor ? { color } : {}),
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
         }}

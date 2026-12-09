@@ -196,9 +196,8 @@ export const CompleteShowcase: Story = {
         </Typography>
         <Typography
           variant="caption"
-          display="block"
           gutterBottom
-          sx={{ mb: 3, color: "text.secondary" }}
+          sx={{ display: "block", mb: 3, color: "text.secondary" }}
         >
           Font Family: Inter | Border Radius: 8px
         </Typography>
@@ -233,9 +232,8 @@ export const CompleteShowcase: Story = {
         </Typography>
         <Typography
           variant="caption"
-          display="block"
           gutterBottom
-          sx={{ mb: 3, color: "text.secondary" }}
+          sx={{ display: "block", mb: 3, color: "text.secondary" }}
         >
           Border Radius: 24px • Text Transform: none • 500 weight
         </Typography>
@@ -245,7 +243,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="h6" gutterBottom>
               Contained Buttons
             </Typography>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
               <Button variant="contained" color="primary">
                 Primary
               </Button>
@@ -277,7 +275,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="h6" gutterBottom>
               Outlined Buttons
             </Typography>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
               <Button variant="outlined" color="primary">
                 Primary
               </Button>
@@ -300,7 +298,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="h6" gutterBottom>
               Text Buttons
             </Typography>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
               <Button variant="text" color="primary">
                 Primary
               </Button>
@@ -323,7 +321,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="h6" gutterBottom>
               Buttons with Icons
             </Typography>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
               <Button variant="contained" startIcon={<SendIcon />}>
                 Send
               </Button>
@@ -343,7 +341,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="h6" gutterBottom>
               Button Sizes
             </Typography>
-            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
               <Button variant="contained" size="small">
                 Small
               </Button>
@@ -428,9 +426,8 @@ export const CompleteShowcase: Story = {
         </Typography>
         <Typography
           variant="caption"
-          display="block"
           gutterBottom
-          sx={{ mb: 3, color: "text.secondary" }}
+          sx={{ display: "block", mb: 3, color: "text.secondary" }}
         >
           Border Radius: 8px
         </Typography>
@@ -440,7 +437,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="body2" gutterBottom>
               Filled Chips
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
               <Chip label="Primary" color="primary" />
               <Chip label="Primary Dark" color="primaryDark" />
               <Chip label="Secondary" color="secondary" />
@@ -456,7 +453,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="body2" gutterBottom>
               Outlined Chips
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
               <Chip label="Primary" color="primary" variant="outlined" />
               <Chip label="Primary Dark" color="primaryDark" variant="outlined" />
               <Chip label="Secondary" color="secondary" variant="outlined" />
@@ -468,7 +465,7 @@ export const CompleteShowcase: Story = {
             <Typography variant="body2" gutterBottom>
               Chips with Actions
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
               <Chip label="Deletable" color="primary" onDelete={() => {}} />
               <Chip label="Clickable" color="primary" onClick={() => {}} />
               <Chip label="With Icon" color="primary" icon={<FavoriteIcon />} />
@@ -486,9 +483,8 @@ export const CompleteShowcase: Story = {
         </Typography>
         <Typography
           variant="caption"
-          display="block"
           gutterBottom
-          sx={{ mb: 3, color: "text.secondary" }}
+          sx={{ display: "block", mb: 3, color: "text.secondary" }}
         >
           Border Radius: 8px
         </Typography>
@@ -499,7 +495,7 @@ export const CompleteShowcase: Story = {
               <Typography variant="h5" gutterBottom>
                 Card Title
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 Cards are surfaces that display content and actions on a single topic. They should
                 be easy to scan for relevant and actionable information.
               </Typography>
@@ -701,9 +697,8 @@ export const TypographyOnly: Story = {
       </Typography>
       <Typography
         variant="caption"
-        display="block"
         gutterBottom
-        sx={{ mb: 4, color: "text.secondary" }}
+        sx={{ display: "block", mb: 4, color: "text.secondary" }}
       >
         Font Family: Inter, Helvetica, Arial, sans-serif
       </Typography>
@@ -793,7 +788,7 @@ function TypographyExample({ variant, text }: TypographyExampleProps) {
   return (
     <Box>
       <Typography variant={variant}>{text}</Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>
         {fontSize} • {fontWeight} weight • {letterSpacing} spacing
       </Typography>
     </Box>

@@ -100,7 +100,7 @@ export const RichContent: Story = {
           <Typography variant="h6" gutterBottom>
             Feature Explanation
           </Typography>
-          <Typography variant="body2" paragraph>
+          <Typography variant="body2" sx={{ marginBottom: "16px" }}>
             This feature allows you to manage your account settings with fine-grained control.
           </Typography>
           <Box sx={{ display: "flex", gap: 1, mt: 1 }}>

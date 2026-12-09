@@ -104,9 +104,9 @@ const RecentActivityGroup = ({ title, children, sx, className }: RecentActivityG
       {title && (
         <Typography
           variant="h6"
-          color="text.secondary"
-          fontWeight={400}
           sx={{
+            color: "text.secondary",
+            fontWeight: 400,
             mb: 2,
           }}
         >

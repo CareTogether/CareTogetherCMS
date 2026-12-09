@@ -69,8 +69,8 @@ export const TimelineItem = ({
       >
         <Typography
           variant="body2"
-          color="text.secondary"
           sx={{
+            color: "text.secondary",
             fontSize: "0.875rem",
           }}
         >
@@ -139,7 +139,7 @@ export const TimelineItem = ({
         >
           {name}
         </Typography>
-        <Typography variant="body2" color="grey.900">
+        <Typography variant="body2" sx={{ color: "grey.900" }}>
           {description}
         </Typography>
       </Box>
