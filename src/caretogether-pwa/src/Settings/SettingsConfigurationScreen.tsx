@@ -8,7 +8,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { wideTablePageSx } from '../Utilities/wideTablePageSx';
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { useFeatureFlagsLoaded } from '../Utilities/Instrumentation/useFeatureFlagsLoaded';
@@ -218,7 +218,9 @@ function LocationPolicyEditor({
             nextPolicy
           );
           persisted = true;
-          refreshPolicy();
+          // Keeps the page on screen while the policy reloads. Suspending here would
+          // stop a closing panel's animation, leaving its backdrop over the page.
+          startTransition(() => refreshPolicy());
           if (!mounted.current) return;
           setPolicyDraft(
             clonePolicyWithActionDefinitionOrder(saved, nextOrder)
