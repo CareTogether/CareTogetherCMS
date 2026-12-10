@@ -6,6 +6,7 @@ import {
 } from '@mui/icons-material';
 import { ReactElement, useState } from 'react';
 import { useBackdrop } from './useBackdrop';
+import { CancelButton } from '../Generic/CancelButton';
 
 export interface IInlineEditor<T> {
   value: T | undefined;
@@ -56,16 +57,14 @@ export function useInlineEditor<T, U>(
       </Tooltip>
     ),
     cancelButton: editing && (
-      <Button
+      <CancelButton
         onClick={() => cancelEditing()}
-        variant="contained"
         size="small"
         startIcon={<UndoIcon />}
-        color="secondary"
         sx={{ margin: 1 }}
       >
         Cancel
-      </Button>
+      </CancelButton>
     ),
     saveButton: editing && (
       <Button

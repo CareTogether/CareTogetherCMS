@@ -18,6 +18,7 @@ import {
   MOBILE_BOTTOM_NAV_HEIGHT,
   SHELL_CONTENT_PADDING_X,
 } from '../Shell/shellLayoutConstants';
+import { CancelButton } from '../Generic/CancelButton';
 
 /** The save bar's height: its padding and border around the 40px buttons. */
 const SAVE_BAR_HEIGHT = 66;
@@ -169,14 +170,9 @@ export function SettingsSaveBar({
               '& .MuiButton-root': { minHeight: 40 },
             }}
           >
-            <Button
-              variant="outlined"
-              color="inherit"
-              disabled={!dirty || saving}
-              onClick={onCancel}
-            >
+            <CancelButton disabled={!dirty || saving} onClick={onCancel}>
               Cancel
-            </Button>
+            </CancelButton>
             <Button
               variant="contained"
               disableElevation

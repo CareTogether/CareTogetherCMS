@@ -9,6 +9,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { CancelButton } from '../Generic/CancelButton';
 
 type ApprovalWorkflowConfirmationSectionV2Props = {
   title: string;
@@ -59,9 +60,12 @@ export function ApprovalWorkflowConfirmationSectionV2({
           <DialogContentText>{confirmationDescription}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button disabled={loading} onClick={() => setConfirmOpen(false)}>
+          <CancelButton
+            disabled={loading}
+            onClick={() => setConfirmOpen(false)}
+          >
             Cancel
-          </Button>
+          </CancelButton>
           <Button
             aria-busy={loading}
             color="error"
