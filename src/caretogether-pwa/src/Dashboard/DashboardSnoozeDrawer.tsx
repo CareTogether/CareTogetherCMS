@@ -125,7 +125,7 @@ export function DashboardSnoozeDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="inherit">
+        <Button onClick={onClose} color="secondary">
           Cancel
         </Button>
         <Button variant="contained" color="primary" onClick={confirm}>

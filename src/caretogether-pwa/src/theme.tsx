@@ -1,5 +1,6 @@
-import { createTheme } from '@mui/material/styles';
+import { alpha, createTheme } from '@mui/material/styles';
 import { amber } from '@mui/material/colors';
+import { buttonClasses } from '@mui/material/Button';
 import { drawerClasses } from '@mui/material/Drawer';
 import {
   DESKTOP_BOTTOM_SAFE_AREA,
@@ -28,6 +29,36 @@ export const theme = createTheme({
     },
   },
   components: {
+    MuiButton: {
+      styleOverrides: {
+        root: ({ ownerState, theme }) => {
+          if (
+            ownerState.variant !== 'text' ||
+            ownerState.color !== 'secondary'
+          )
+            return {};
+
+          return {
+            padding:
+              ownerState.size === 'small'
+                ? '3px 9px'
+                : ownerState.size === 'large'
+                  ? '7px 21px'
+                  : '5px 15px',
+            border: `1px solid ${theme.palette.secondary.main}`,
+            '--variant-textColor': theme.palette.text.primary,
+            '@media (hover: hover)': {
+              '&:hover': {
+                '--variant-textBg': alpha(theme.palette.secondary.main, 0.12),
+              },
+            },
+            [`&.${buttonClasses.disabled}`]: {
+              borderColor: theme.palette.action.disabledBackground,
+            },
+          };
+        },
+      },
+    },
     MuiDrawer: {
       styleOverrides: {
         root: ({ theme }) => ({
