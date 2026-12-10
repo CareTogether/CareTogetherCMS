@@ -1,3 +1,4 @@
+import { fillPageHeightSx } from '../../../settingsSections';
 import {
   Add as AddIcon,
   ControlPointDuplicate as DuplicateIcon,
@@ -17,14 +18,48 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { ReactNode, useState } from 'react';
+import { createContext, ReactNode, useContext, useState } from 'react';
 import { listText } from './policyUtils';
+import { useAdministrationSidePanel } from './usePolicyAdministrationPanels';
+
+const StandalonePolicyHeadingContext = createContext<string | undefined>(
+  undefined
+);
+
+export function StandalonePolicyContent({
+  title,
+  fillsPage = false,
+  children,
+}: {
+  title: string;
+  /** Stretch to the page height left over, for sections whose page does not scroll. */
+  fillsPage?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <StandalonePolicyHeadingContext.Provider value={title}>
+      <Stack
+        component="section"
+        aria-label={title}
+        sx={{ minWidth: 0, ...(fillsPage && fillPageHeightSx) }}
+      >
+        {children}
+      </Stack>
+    </StandalonePolicyHeadingContext.Provider>
+  );
+}
 
 export function ValuesText({ values }: { values?: string[] }) {
   return <Typography variant="body2">{listText(values)}</Typography>;
 }
 
-export function EditableActions({ onAdd }: { onAdd: () => void }) {
+export function EditableActions({
+  onAdd,
+  disabled = false,
+}: {
+  onAdd: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
       <Button
@@ -32,6 +67,7 @@ export function EditableActions({ onAdd }: { onAdd: () => void }) {
         variant="contained"
         startIcon={<AddIcon />}
         onClick={onAdd}
+        disabled={disabled}
       >
         Add
       </Button>
@@ -48,19 +84,24 @@ export function SectionHeader({
   children?: ReactNode;
   actions?: ReactNode;
 }) {
+  const standaloneHeading = useContext(StandalonePolicyHeadingContext);
+  const hideTitle = title === standaloneHeading;
+  if (hideTitle && !actions && !children) return null;
   return (
     <Stack spacing={1.5} sx={{ mb: 2 }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{
-          alignItems: { xs: 'stretch', sm: 'center' },
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography variant="h6">{title}</Typography>
-        {actions}
-      </Stack>
+      {(!hideTitle || actions) && (
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: hideTitle ? 'flex-end' : 'space-between',
+          }}
+        >
+          {!hideTitle && <Typography variant="h6">{title}</Typography>}
+          {actions}
+        </Stack>
+      )}
       {children}
     </Stack>
   );
@@ -90,25 +131,56 @@ export function ConfirmedRowAction({
   icon,
   title,
   message,
+  blockedReason,
   onClick,
+  disabled = false,
 }: {
   label: string;
   action: string;
   icon: ReactNode;
   title: string;
   message: string;
+  /** When set, the dialog explains why the action is not possible instead of confirming it. */
+  blockedReason?: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const panel = useAdministrationSidePanel();
 
   function closeDialog() {
+    if (panel.coordinated) {
+      panel.closeSidePanel();
+      return;
+    }
     setConfirming(false);
   }
 
   function confirmDuplicate() {
+    if (disabled) return;
     onClick();
     closeDialog();
   }
+
+  const heading = blockedReason
+    ? `Cannot ${action.toLowerCase()} ${label}`
+    : title;
+  const actions = blockedReason ? (
+    <Button variant="contained" onClick={closeDialog}>
+      OK
+    </Button>
+  ) : (
+    <>
+      <Button onClick={closeDialog}>No</Button>
+      <Button
+        variant="contained"
+        onClick={confirmDuplicate}
+        disabled={disabled}
+      >
+        Yes
+      </Button>
+    </>
+  );
 
   return (
     <>
@@ -116,32 +188,45 @@ export function ConfirmedRowAction({
         <IconButton
           size="small"
           aria-label={`${action} ${label}`}
+          disabled={disabled}
           onClick={(event) => {
             event.stopPropagation();
-            setConfirming(true);
+            if (panel.coordinated) panel.openSidePanel();
+            else setConfirming(true);
           }}
         >
           {icon}
         </IconButton>
       </Tooltip>
 
-      <Dialog
-        className="ph-unmask"
-        open={confirming}
-        onClose={closeDialog}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <DialogTitle>{title}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{message}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={closeDialog}>No</Button>
-          <Button variant="contained" onClick={confirmDuplicate}>
-            Yes
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {panel.coordinated ? (
+        <panel.SidePanel>
+          <Stack
+            className="ph-unmask"
+            spacing={2}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Typography variant="h6">{heading}</Typography>
+            <Typography>{blockedReason ?? message}</Typography>
+            <Stack direction="row" spacing={1}>
+              {actions}
+            </Stack>
+          </Stack>
+        </panel.SidePanel>
+      ) : (
+        <Dialog
+          className="ph-unmask"
+          open={confirming}
+          onClose={closeDialog}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <DialogTitle>{heading}</DialogTitle>
+          <DialogContent>
+            <DialogContentText>{blockedReason ?? message}</DialogContentText>
+          </DialogContent>
+          <DialogActions>{actions}</DialogActions>
+        </Dialog>
+      )}
     </>
   );
 }
@@ -167,18 +252,24 @@ export function DuplicateRowAction({
 
 export function DeleteRowAction({
   label,
+  blockedReason,
   onClick,
+  disabled = false,
 }: {
   label: string;
+  blockedReason?: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <ConfirmedRowAction
       label={label}
       action="Delete"
+      disabled={disabled}
       icon={<DeleteIcon fontSize="small" />}
       title={`Delete ${label}?`}
       message={`Are you sure you want to delete ${label}?`}
+      blockedReason={blockedReason}
       onClick={onClick}
     />
   );

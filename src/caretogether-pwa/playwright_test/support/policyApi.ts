@@ -1,4 +1,8 @@
 import type { Page } from '@playwright/test';
+import {
+  type SettingsSection,
+  settingsSectionPath,
+} from '../../src/Settings/settingsSections';
 import { ATLANTIS_LOCATION_ID, ATLANTIS_ORGANIZATION_ID } from './constants';
 
 // The policy editor runs in the real app; only its policy endpoints are stubbed so
@@ -24,13 +28,10 @@ export function locationPolicyPath(
 }
 
 export function locationSettingsPath(
-  editingLocationId = ATLANTIS_LOCATION_ID,
-  tab = 'basic'
+  section: SettingsSection,
+  locationId = ATLANTIS_LOCATION_ID
 ) {
-  return (
-    `/org/${ATLANTIS_ORGANIZATION_ID}/${ATLANTIS_LOCATION_ID}` +
-    `/settings/locations/${editingLocationId}?tab=${tab}`
-  );
+  return settingsSectionPath(ATLANTIS_ORGANIZATION_ID, locationId, section);
 }
 
 // Serves the location policy from memory: PUT stores the request body and returns it,
@@ -95,4 +96,21 @@ export async function stubPolicyValidation(
   );
 
   return { validations: () => validations };
+}
+
+// Rewrites the signed-in user's access to each location, to test other permissions.
+export async function stubUserAccess(
+  page: Page,
+  access: (location: PolicyJson) => PolicyJson
+) {
+  await page.route(
+    (url) => url.pathname === '/api/Users/me/tenantAccess',
+    async (route) => {
+      const response = await route.fetch();
+      const user = await response.json();
+      for (const organization of user.organizations)
+        organization.locations = organization.locations.map(access);
+      await route.fulfill({ json: user });
+    }
+  );
 }

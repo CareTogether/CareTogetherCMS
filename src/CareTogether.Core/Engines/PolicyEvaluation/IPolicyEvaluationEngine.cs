@@ -242,7 +242,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     )
     {
         public RoleApprovalStatus? CurrentStatus =>
-            EffectiveRoleApprovalStatus?.ValueAt(DateTime.UtcNow);
+            EffectiveRoleApprovalStatus?.ValueOrNullAt(DateTime.UtcNow);
 
         public ImmutableList<(
             string ActionName,
@@ -319,7 +319,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     {
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
-        public RoleApprovalStatus? CurrentStatus => Status?.ValueAt(DateTime.UtcNow);
+        public RoleApprovalStatus? CurrentStatus => Status?.ValueOrNullAt(DateTime.UtcNow);
 
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
@@ -382,7 +382,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     )
     {
         public RoleApprovalStatus? CurrentStatus =>
-            EffectiveRoleApprovalStatus?.ValueAt(DateTime.UtcNow);
+            EffectiveRoleApprovalStatus?.ValueOrNullAt(DateTime.UtcNow);
 
         public ImmutableList<(
             string ActionName,
@@ -522,7 +522,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     )
     {
         public RoleApprovalStatus? CurrentStatus =>
-            EffectiveRoleApprovalStatus?.ValueAt(DateTime.UtcNow);
+            EffectiveRoleApprovalStatus?.ValueOrNullAt(DateTime.UtcNow);
 
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
@@ -553,7 +553,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     {
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
-        public RoleApprovalStatus? CurrentStatus => Status?.ValueAt(DateTime.UtcNow);
+        public RoleApprovalStatus? CurrentStatus => Status?.ValueOrNullAt(DateTime.UtcNow);
 
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
@@ -610,7 +610,7 @@ namespace CareTogether.Engines.PolicyEvaluation
     {
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
-        public RoleApprovalStatus? CurrentStatus => Status?.ValueAt(DateTime.UtcNow);
+        public RoleApprovalStatus? CurrentStatus => Status?.ValueOrNullAt(DateTime.UtcNow);
 
         [JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]

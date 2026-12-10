@@ -51,7 +51,7 @@ function columns(
   return buildReferralsColumns(rows, roles, fields, ['Wake', 'Durham'], true);
 }
 
-test('preserves referral search scope through one internal quick-filter column', () => {
+test('preserves referral search scope through one internal quick-filter column @pr', () => {
   const referral = row();
   const built = columns([referral]);
   const search = built.find(
@@ -72,7 +72,7 @@ test('preserves referral search scope through one internal quick-filter column',
   expect(isInternalReferralsColumn(search.field)).toBe(true);
 });
 
-test('uses raw status and typed date values', () => {
+test('uses raw status and typed date values @pr', () => {
   const referral = row();
   const built = columns([referral]);
   const status = built.find((column) => column.field === 'status')!;
@@ -91,7 +91,7 @@ test('uses raw status and typed date values', () => {
   ]);
 });
 
-test('filters assignments by identity and handles unassigned rows', () => {
+test('filters assignments by identity and handles unassigned rows @pr', () => {
   const roles: ReferralAssignmentRoleV2[] = [
     {
       role: 'Coordinator',
@@ -154,7 +154,7 @@ test('filters assignments by identity and handles unassigned rows', () => {
   ).toBe('John Smith');
 });
 
-test('derives typed custom-field columns from each configuration', () => {
+test('derives typed custom-field columns from each configuration @pr', () => {
   const configA = [
     customField('Housing stable', CustomFieldType.Boolean),
     customField('Program', CustomFieldType.String, ['Mentoring', 'Respite']),
@@ -197,7 +197,7 @@ test('derives typed custom-field columns from each configuration', () => {
   ).toBe(false);
 });
 
-test('keeps unexpected configured-string values as filterable text', () => {
+test('keeps unexpected configured-string values as filterable text @pr', () => {
   const definition = customField('Program', CustomFieldType.String, [
     'Mentoring',
   ]);
@@ -214,7 +214,7 @@ test('keeps unexpected configured-string values as filterable text', () => {
   ).toBe('Other program');
 });
 
-test('exports display values while keeping identities and comments internal', () => {
+test('exports display values while keeping identities and comments internal @pr', () => {
   const definition = customField('Housing stable', CustomFieldType.Boolean);
   const roles: ReferralAssignmentRoleV2[] = [
     {
@@ -250,7 +250,7 @@ test('exports display values while keeping identities and comments internal', ()
   expect(built.some((column) => column.field === 'comments')).toBe(false);
 });
 
-test('keeps sensitive fields excluded from analytics', () => {
+test('keeps sensitive fields excluded from analytics @pr', () => {
   for (const column of columns([row()]).filter(
     (column) => !['referralCount', 'status', 'county'].includes(column.field)
   )) {

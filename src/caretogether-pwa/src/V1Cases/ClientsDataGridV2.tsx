@@ -379,6 +379,7 @@ export function ClientsDataGridV2({
               pivotActive ? undefined : onColumnVisibilityModelChange
             }
             apiRef={apiRef}
+            scrollMemoryKey={pivotActive ? undefined : 'clients'}
             onColumnOrderChange={pivotActive ? undefined : onColumnOrderChange}
             columnHeaderHeight={42}
             density="comfortable"

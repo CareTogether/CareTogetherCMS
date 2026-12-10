@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { SELF_SERVICE_POLICY_FEATURE_FLAG } from '../src/featureFlags';
+import type { SettingsSection } from '../src/Settings/settingsSections';
 import {
   type PolicyJson,
   locationSettingsPath,
@@ -64,7 +65,7 @@ function storedSupersededAtUtc(kind: PolicyKind, policy: PolicyJson) {
   return version.supersededAtUtc ?? null;
 }
 
-const tabs: Record<PolicyKind, string> = {
+const sections: Record<PolicyKind, SettingsSection> = {
   arrangement: 'casePolicy',
   individual: 'volunteerPolicy',
   family: 'volunteerPolicy',
@@ -82,9 +83,18 @@ function policyListEntry(page: Page, kind: PolicyKind) {
 
 // Loads the page and shows the test policy in its list.
 async function openPolicyList(page: Page, kind: PolicyKind) {
-  await page.goto(locationSettingsPath(undefined, tabs[kind]));
-  if (kind === 'arrangement')
-    await page.getByRole('button', { name: 'Arrangements' }).click();
+  await page.goto(locationSettingsPath(sections[kind]));
+  if (kind === 'arrangement') {
+    await page
+      .getByRole('tab', {
+        name: 'Manage Arrangements & Functions',
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole('button', { name: 'Arrangements', exact: true })
+      .click();
+  }
   if (kind === 'family')
     await page.getByRole('button', { name: 'Volunteer Family Roles' }).click();
   return policyListEntry(page, kind);
@@ -143,7 +153,15 @@ for (const [kind, timezoneId] of [
       await day.fill('15');
       await year.fill('2026');
       await page.getByRole('button', { name: /choose date/i }).click();
-      await page.getByRole('gridcell', { name: '16', exact: true }).click();
+      // By keyboard: the panel can scroll under a mouse click, and this also
+      // checks that the panel's focus trap lets the calendar take the focus.
+      const calendarDay = (name: string) =>
+        page.getByRole('gridcell', { name, exact: true });
+      await expect(calendarDay('15')).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(calendarDay('16')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(day).toHaveText('16');
       await save.click();
       await expect(picker).toHaveCount(0);
       expect(policy.puts()).toBe(1);

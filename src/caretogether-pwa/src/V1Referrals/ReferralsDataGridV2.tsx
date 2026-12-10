@@ -228,6 +228,7 @@ function ReferralsGridSession({
             onSortModelChange={pivotActive ? undefined : setSortModel}
             filterModel={filterModel}
             filterModelRestored={filterModelRestored}
+            scrollMemoryKey={pivotActive ? undefined : 'referrals'}
             onFilterModelChange={onFilterModelChange}
             filterDebounceMs={200}
             columnVisibilityModel={visibleColumns}

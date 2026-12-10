@@ -1,12 +1,43 @@
-import { Box, Typography, useTheme } from '@mui/material';
-import { DataGridPremium, type GridRowParams } from '@mui/x-data-grid-premium';
-import { useCallback, useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  useTheme,
+} from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import {
+  DataGridPremium,
+  gridEditRowsStateSelector,
+  useGridApiContext,
+  useGridApiRef,
+  useGridSelector,
+  type GridApiPremium,
+  type GridCellParams,
+  type GridColDef,
+  type GridRowId,
+} from '@mui/x-data-grid-premium';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type RefObject,
+} from 'react';
 import {
   ActionRequirement,
   EffectiveLocationPolicy,
 } from '../../../../GeneratedClient';
 import { v2DataGridStyles } from '../../../../Families/v2DataGridStyles';
 import { useSidePanel } from '../../../../Hooks/useSidePanel';
+import {
+  usePolicyTransitionGuard,
+  useUnsavedPolicyNavigation,
+} from '../../../../Hooks/useUnsavedPolicyNavigation';
 import {
   ActionDefinitionSidePanel,
   DeleteRowAction,
@@ -18,8 +49,62 @@ import {
 import {
   buildActionDefinitionGridColumns,
   buildActionDefinitionGridRows,
+  actionDefinitionFromGridRow,
+  canEditActionValidity,
   type ActionDefinitionGridRow,
 } from './actionDefinitionsDataGrid';
+import { usePolicyGridDraft } from './usePolicyGridDraft';
+import { useIncrementalGridRows } from './useIncrementalGridRows';
+import { SettingsSaveBar, SettingsSaveBarDock } from '../../../SettingsSaveBar';
+import { discardPolicyGridCellEdits } from './policyGridDraft';
+
+// Row buttons read this instead of the columns depending on it, so a save starting
+// or ending does not rebuild every column of the grid.
+const RowActionsDisabled = createContext(false);
+
+// gridRowIsEditingSelector only reports row edit mode; this grid edits single cells.
+const rowHasCellEdits = (apiRef: RefObject<GridApiPremium>, rowId: GridRowId) =>
+  Boolean(gridEditRowsStateSelector(apiRef)[rowId]);
+
+const sameActionDefinitionRow = (
+  left: ActionDefinitionGridRow,
+  right: ActionDefinitionGridRow
+) => left.action === right.action && left.usage === right.usage;
+
+function RowActions({
+  row,
+  onEdit,
+  onDelete,
+}: {
+  row: ActionDefinitionGridRow;
+  onEdit: (actionName: string, action: ActionRequirement) => void;
+  onDelete: (actionName: string) => void;
+}) {
+  // Only the row being edited re-renders when a cell edit starts or stops: toggling
+  // the buttons (and their tooltips) of every row made each click noticeably slow.
+  const apiRef = useGridApiContext();
+  const rowEditing = useGridSelector(apiRef, rowHasCellEdits, row.id);
+  const disabled = useContext(RowActionsDisabled) || rowEditing;
+  return (
+    <Stack direction="row" spacing={0.5}>
+      <Tooltip title="Edit details">
+        <IconButton
+          size="small"
+          aria-label={`Edit details ${row.actionName}`}
+          disabled={disabled}
+          onClick={() => onEdit(row.actionName, row.action)}
+        >
+          <EditIcon />
+        </IconButton>
+      </Tooltip>
+      <DeleteRowAction
+        label={row.actionName}
+        disabled={disabled}
+        onClick={() => onDelete(row.actionName)}
+      />
+    </Stack>
+  );
+}
 
 function NoActionDefinitionsOverlay() {
   return (
@@ -29,104 +114,258 @@ function NoActionDefinitionsOverlay() {
   );
 }
 
+const editableCellStyles = {
+  '& .MuiDataGrid-cell--editable': {
+    cursor: 'text',
+    '&:hover': { bgcolor: 'action.hover' },
+    '&:focus-within': {
+      outline: '2px solid',
+      outlineColor: 'primary.main',
+    },
+  },
+};
+const initialGridState = { pinnedColumns: { right: ['actions'] } };
+const gridSlots = { noRowsOverlay: NoActionDefinitionsOverlay };
+
+// Memoized with stable props, so the tab re-rendering (starting a cell edit, the
+// change counter) does not re-render the grid and every one of its cells.
+const ActionDefinitionsGrid = memo(function ActionDefinitionsGrid({
+  apiRef,
+  rows,
+  columns,
+  saving,
+  onEditingChange,
+  processRowUpdate,
+  onError,
+}: {
+  apiRef: RefObject<GridApiPremium | null>;
+  rows: ActionDefinitionGridRow[];
+  columns: GridColDef<ActionDefinitionGridRow>[];
+  saving: boolean;
+  onEditingChange: (editing: boolean) => void;
+  processRowUpdate: (row: ActionDefinitionGridRow) => ActionDefinitionGridRow;
+  onError: (message: string) => void;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => v2DataGridStyles(theme), [theme]);
+  const isCellEditable = useCallback(
+    ({ row, field }: GridCellParams<ActionDefinitionGridRow>) =>
+      !saving &&
+      (field !== 'validity' || canEditActionValidity(row.action.validity)),
+    [saving]
+  );
+  return (
+    <Box sx={styles}>
+      <DataGridPremium
+        aria-label="Action Definitions"
+        apiRef={apiRef}
+        onCellClick={(params) => {
+          if (
+            params.isEditable &&
+            apiRef.current!.getCellMode(params.id, params.field) === 'view'
+          ) {
+            onEditingChange(true);
+            apiRef.current!.startCellEditMode({
+              id: params.id,
+              field: params.field,
+            });
+          }
+        }}
+        onCellDoubleClick={(_, event) => {
+          event.defaultMuiPrevented = true;
+        }}
+        onCellEditStart={() => onEditingChange(true)}
+        onCellEditStop={(params, event) => {
+          if (params.reason === 'cellFocusOut')
+            event.defaultMuiPrevented = true;
+          if (params.reason === 'escapeKeyDown') onEditingChange(false);
+        }}
+        showToolbar
+        autoHeight
+        rows={rows}
+        columns={columns}
+        rowHeight={56}
+        columnHeaderHeight={42}
+        disableRowSelectionOnClick
+        disableClipboardPaste
+        disableColumnSorting
+        disableAggregation
+        disablePivoting
+        disableRowGrouping
+        hideFooter
+        initialState={initialGridState}
+        slots={gridSlots}
+        isCellEditable={isCellEditable}
+        processRowUpdate={processRowUpdate}
+        sx={editableCellStyles}
+        onProcessRowUpdateError={(error) =>
+          onError(
+            error instanceof Error
+              ? error.message
+              : 'The change could not be saved.'
+          )
+        }
+      />
+    </Box>
+  );
+});
+
 export function ActionDefinitionsTab({
   policy,
   onPolicyChange,
 }: {
   policy: EffectiveLocationPolicy;
-  onPolicyChange: (policy: EffectiveLocationPolicy) => void;
+  onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
 }) {
-  const theme = useTheme();
-  const usage = useMemo(() => getRequirementUsage(policy), [policy]);
+  const apiRef = useGridApiRef();
+  const draft = usePolicyGridDraft(policy, onPolicyChange, '', false, apiRef);
+  const [editing, setEditing] = useState(false);
+  const [drawerDirty, setDrawerDirty] = useState(false);
+  useUnsavedPolicyNavigation(drawerDirty || editing, draft.saving);
+  const canClose = usePolicyTransitionGuard({
+    dirty: drawerDirty,
+    saving: draft.saving,
+  });
+  const usage = useMemo(() => getRequirementUsage(draft.value), [draft.value]);
   const rows = useMemo(
-    () => buildActionDefinitionGridRows(policy, usage),
-    [policy, usage]
+    () => buildActionDefinitionGridRows(draft.value, usage),
+    [draft.value, usage]
+  );
+  const gridRows = useIncrementalGridRows(
+    rows,
+    apiRef,
+    sameActionDefinitionRow
   );
   const {
     SidePanel: ActionSidePanel,
     openSidePanel,
     closeSidePanel,
-  } = useSidePanel({ className: 'ph-unmask' });
+    requestCloseSidePanel,
+  } = useSidePanel({
+    onBeforeClose: async () => {
+      if (!(await canClose())) return false;
+      setDrawerDirty(false);
+      return true;
+    },
+  });
   const [workingAction, setWorkingAction] = useState<
     { actionName?: string; action?: ActionRequirement } | undefined
   >();
+  const [editError, setEditError] = useState<string>();
+  const saving = draft.saving;
 
   function openAddAction() {
     setWorkingAction(undefined);
     openSidePanel();
   }
 
-  function openEditAction(actionName: string, action: ActionRequirement) {
-    setWorkingAction({ actionName, action });
-    openSidePanel();
-  }
-
-  const deleteAction = useCallback(
-    (actionName: string) => {
-      const actionDefinitions = { ...(policy.actionDefinitions ?? {}) };
-      delete actionDefinitions[actionName];
-      onPolicyChange(
-        new EffectiveLocationPolicy({ ...policy, actionDefinitions })
-      );
+  const openEditAction = useCallback(
+    (actionName: string, action: ActionRequirement) => {
+      setWorkingAction({ actionName, action });
+      openSidePanel();
     },
-    [onPolicyChange, policy]
+    [openSidePanel]
+  );
+
+  const { stage } = draft;
+  const deleteAction = useCallback(
+    (actionName: string) =>
+      stage((current) => {
+        const actionDefinitions = { ...(current.actionDefinitions ?? {}) };
+        delete actionDefinitions[actionName];
+        return new EffectiveLocationPolicy({ ...current, actionDefinitions });
+      }),
+    [stage]
   );
   const columns = useMemo(
     () =>
       buildActionDefinitionGridColumns((row) => (
-        <DeleteRowAction
-          label={row.actionName}
-          onClick={() => deleteAction(row.actionName)}
-        />
+        <RowActions row={row} onEdit={openEditAction} onDelete={deleteAction} />
       )),
-    [deleteAction]
+    [deleteAction, openEditAction]
+  );
+
+  const processRowUpdate = useCallback(
+    (updated: ActionDefinitionGridRow) => {
+      const candidate = actionDefinitionFromGridRow(updated);
+      stage((current) =>
+        clonePolicyWithActionDefinition(
+          current,
+          updated.actionName,
+          updated.actionName,
+          candidate
+        )
+      );
+      setEditing(false);
+      setEditError(undefined);
+      return { ...updated, action: candidate };
+    },
+    [stage]
   );
 
   return (
     <Box>
       <SectionHeader
         title="Action Definitions"
-        actions={<EditableActions onAdd={openAddAction} />}
+        actions={
+          <EditableActions onAdd={openAddAction} disabled={saving || editing} />
+        }
       />
 
-      <Box sx={v2DataGridStyles(theme)}>
-        <DataGridPremium
-          showToolbar
-          autoHeight
-          rows={rows}
+      {editError && (
+        <Alert severity="error" sx={{ mb: 1 }}>
+          {editError}
+        </Alert>
+      )}
+
+      <RowActionsDisabled.Provider value={saving}>
+        <ActionDefinitionsGrid
+          apiRef={apiRef}
+          rows={gridRows}
           columns={columns}
-          rowHeight={56}
-          columnHeaderHeight={42}
-          disableRowSelectionOnClick
-          disableColumnSorting
-          disableAggregation
-          disablePivoting
-          disableRowGrouping
-          hideFooter
-          slots={{ noRowsOverlay: NoActionDefinitionsOverlay }}
-          onRowClick={({ row }: GridRowParams<ActionDefinitionGridRow>) =>
-            openEditAction(row.actionName, row.action)
-          }
+          saving={saving}
+          onEditingChange={setEditing}
+          processRowUpdate={processRowUpdate}
+          onError={setEditError}
         />
-      </Box>
+      </RowActionsDisabled.Provider>
+      <SettingsSaveBarDock sticky>
+        <SettingsSaveBar
+          saveSuccessId={draft.saveSuccessId}
+          dirty={draft.dirty}
+          saving={saving}
+          editing={editing}
+          error={draft.error}
+          onSave={() => void draft.save()}
+          onCancel={() => {
+            draft.cancel();
+            if (apiRef.current) discardPolicyGridCellEdits(apiRef.current);
+            setEditing(false);
+            setEditError(undefined);
+          }}
+        />
+      </SettingsSaveBarDock>
 
       <ActionSidePanel>
         <ActionDefinitionSidePanel
           key={workingAction?.actionName ?? 'new-action-definition'}
           actionName={workingAction?.actionName}
           action={workingAction?.action}
+          saveLabel="Apply to draft"
+          onDirtyChange={setDrawerDirty}
           existingActionNames={rows.map((row) => row.actionName)}
-          onClose={closeSidePanel}
+          onClose={requestCloseSidePanel}
           onSave={(previousName, actionName, action) => {
-            onPolicyChange(
+            draft.stage(
               clonePolicyWithActionDefinition(
-                policy,
+                draft.value,
                 previousName,
                 actionName,
                 action
               )
             );
             closeSidePanel();
+            setDrawerDirty(false);
           }}
         />
       </ActionSidePanel>

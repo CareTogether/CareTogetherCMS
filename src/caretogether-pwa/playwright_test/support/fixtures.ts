@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import {
+  ACTIONABLE_DASHBOARD_FEATURE_FLAG,
   FAMILY_SCREEN_V2_EARLY_ACCESS_FEATURE_FLAG,
   REFERRALS_FEATURE_FLAG,
   type FeatureFlagOverrides,
@@ -11,6 +12,7 @@ type FeatureFlagFixtures = {
 };
 
 const defaultE2EFeatureFlags: FeatureFlagOverrides = {
+  [ACTIONABLE_DASHBOARD_FEATURE_FLAG]: true,
   [FAMILY_SCREEN_V2_EARLY_ACCESS_FEATURE_FLAG]: true,
   [REFERRALS_FEATURE_FLAG]: true,
 };

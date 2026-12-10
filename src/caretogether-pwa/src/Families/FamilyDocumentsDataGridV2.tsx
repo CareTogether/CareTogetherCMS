@@ -256,6 +256,7 @@ export function FamilyDocumentsDataGridV2({
         columns={columns}
         filterModel={filterModel}
         filterModelRestored={filterModelRestored}
+        scrollMemoryKey="familyDocuments"
         onFilterModelChange={onFilterModelChange}
         rowHeight={56}
         columnHeaderHeight={42}

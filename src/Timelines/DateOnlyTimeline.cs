@@ -408,3 +408,21 @@ public sealed class DateOnlyTimeline<T> : IEquatable<DateOnlyTimeline<T>>
         return hashCode.ToHashCode();
     }
 }
+
+public static class DateOnlyTimelineExtensions
+{
+    /// <summary>
+    /// Gets the tag of the range that contains the given date, or null if no range contains it.
+    /// Unlike <see cref="DateOnlyTimeline{T}.ValueAt(DateOnly)"/>, this distinguishes "no range"
+    /// from a range tagged with the default value of a value type (e.g., 0 for an enum).
+    /// </summary>
+    public static T? ValueOrNullAt<T>(this DateOnlyTimeline<T> timeline, DateOnly value)
+        where T : struct =>
+        timeline
+            .Ranges.Where(range => range.Contains(value))
+            .Select(range => (T?)range.Tag)
+            .SingleOrDefault();
+
+    public static T? ValueOrNullAt<T>(this DateOnlyTimeline<T> timeline, DateTime value)
+        where T : struct => timeline.ValueOrNullAt(DateOnly.FromDateTime(value));
+}

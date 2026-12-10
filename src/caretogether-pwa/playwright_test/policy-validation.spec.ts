@@ -1,10 +1,15 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { SELF_SERVICE_POLICY_FEATURE_FLAG } from '../src/featureFlags';
+import type { SettingsSection } from '../src/Settings/settingsSections';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { EffectiveLocationPolicy } from '../src/GeneratedClient';
-import { EL_DORADO_LOCATION_ID } from './support/constants';
+import {
+  ATLANTIS_LOCATION_ID,
+  ATLANTIS_ORGANIZATION_ID,
+  EL_DORADO_LOCATION_ID,
+} from './support/constants';
 import {
   type PolicyJson,
   locationPolicyPath,
@@ -40,18 +45,52 @@ function withTestCasePolicy(policy: PolicyJson): PolicyJson {
   return policy;
 }
 
-async function mount(page: Page, tab = 'basic') {
-  await page.goto(locationSettingsPath(undefined, tab));
+async function mount(page: Page, section: SettingsSection) {
+  await page.goto(locationSettingsPath(section));
+  if (section === 'casePolicy') await openCaseAdministration(page);
+}
+
+function caseAdministration(page: Page) {
+  return page.getByRole('region', {
+    name: 'Manage Arrangements & Functions',
+    exact: true,
+  });
+}
+
+async function openCaseAdministration(page: Page) {
+  await page
+    .getByRole('tab', { name: 'Manage Arrangements & Functions', exact: true })
+    .click();
+  await expect(caseAdministration(page)).toBeVisible();
+}
+
+async function openArrangementFunctions(page: Page, arrangement: string) {
+  const administration = caseAdministration(page);
+  for (const section of ['Arrangements', arrangement, 'Arrangement Functions'])
+    await administration.getByText(section, { exact: true }).click();
 }
 
 // The open drawer is modal, so switch locations through history like the back button.
-function switchTo(page: Page, locationId: string | undefined, tab: string) {
-  return page.evaluate(
+async function switchTo(
+  page: Page,
+  locationId: string,
+  section: SettingsSection
+) {
+  await page.evaluate(
     (target) => {
       window.history.pushState({}, '', target);
       window.dispatchEvent(new PopStateEvent('popstate'));
     },
-    locationSettingsPath(locationId, tab)
+    locationSettingsPath(section, locationId)
+  );
+  // The breadcrumb shows which location the page has rendered.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Settings', exact: true })
+  ).toHaveAttribute(
+    'href',
+    `/org/${ATLANTIS_ORGANIZATION_ID}/${locationId}/settings`
   );
 }
 
@@ -90,10 +129,8 @@ async function addFunction(
   arrangement = 'Hosting',
   role = 'Family Friend'
 ) {
-  await page.getByText('Arrangements', { exact: true }).click();
-  await page.getByText(arrangement, { exact: true }).click();
-  await page.getByText('Arrangement Functions', { exact: true }).click();
-  const section = page
+  await openArrangementFunctions(page, arrangement);
+  const section = caseAdministration(page)
     .locator('.MuiAccordion-root')
     .filter({ has: page.getByText('Arrangement Functions', { exact: true }) })
     .last();
@@ -109,7 +146,7 @@ async function addFunction(
 }
 
 async function addCaseFunctionAssignment(page: Page) {
-  const section = page
+  const section = caseAdministration(page)
     .locator('.MuiAccordion-root')
     .filter({ has: page.getByText('Functions', { exact: true }) })
     .first();
@@ -127,18 +164,18 @@ async function addCaseFunctionAssignment(page: Page) {
 }
 
 test.describe('policy validation @pr', () => {
-  test('initial Basic Settings shows warnings once and never saves', async ({
+  test('initial Settings policy page shows warnings once and never saves', async ({
     page,
   }) => {
     const requests = await backend(page);
-    await mount(page);
+    await mount(page, 'actionDefinitions');
     await expect(alertWith(page, warning)).toHaveCount(1);
     await expect(page.getByText(warning, { exact: true })).toHaveCount(1);
     expect(
       await page
         .getByText(warning, { exact: true })
         .evaluate((element) => element.closest('.ph-unmask') !== null)
-    ).toBe(true);
+    ).toBe(false);
     expect(requests.puts()).toBe(0);
     expect(requests.validations()).toBe(1);
   });
@@ -151,7 +188,7 @@ test.describe('policy validation @pr', () => {
       errors: [blockingError],
       warnings: [warning],
     }));
-    await mount(page);
+    await mount(page, 'actionDefinitions');
     await expect(alertWith(page, blockingError)).toHaveCount(1);
     await expect(alertWith(page, warning)).toHaveCount(1);
     await expect(alertWith(page, blockingError)).not.toContainText(warning);
@@ -256,9 +293,9 @@ test.describe('policy validation @pr', () => {
       return { errors: [], warnings: [warning] };
     });
 
-    await mount(page);
+    await mount(page, 'actionDefinitions');
     await expect.poll(() => started).toBe(true);
-    await switchTo(page, EL_DORADO_LOCATION_ID, 'basic');
+    await switchTo(page, EL_DORADO_LOCATION_ID, 'actionDefinitions');
     await expect(
       page.getByText('Location B warning', { exact: true })
     ).toBeVisible();
@@ -283,7 +320,7 @@ test.describe('policy validation @pr', () => {
       (url) => url.pathname === `${locationPolicyPath()}/validation`,
       (route) => route.fulfill({ status: 503, body: 'Unavailable' })
     );
-    await mount(page);
+    await mount(page, 'actionDefinitions');
     await expect(
       alertWith(page, 'Policy validation could not be loaded')
     ).toBeVisible();
@@ -300,7 +337,7 @@ test.describe('policy validation @pr', () => {
           ? route.fulfill({ status: 503, body: 'Unavailable' })
           : route.fulfill({ json: { errors: [], warnings: [warning] } })
     );
-    await mount(page);
+    await mount(page, 'actionDefinitions');
     await expect(
       alertWith(page, 'Policy validation could not be loaded')
     ).toBeVisible();
@@ -380,15 +417,12 @@ test.describe('policy validation @pr', () => {
 
     await mount(page, 'casePolicy');
     await expect(page.getByText(warning, { exact: true })).toBeVisible();
-    const heading = page.getByRole('heading', { level: 1 });
-    const savedLocationHeading = await heading.textContent();
     await addFunction(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Save', exact: true })
     ).toBeDisabled();
     await switchTo(page, EL_DORADO_LOCATION_ID, 'casePolicy');
-    await expect(heading).not.toHaveText(savedLocationHeading!);
     const saved = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === locationPolicyPath() &&
@@ -397,21 +431,9 @@ test.describe('policy validation @pr', () => {
     release();
     await saved;
 
-    await switchTo(page, undefined, 'casePolicy');
-    await expect(heading).toHaveText(savedLocationHeading!);
-    // The accordions keep their expanded state across the location switch.
-    for (const section of [
-      'Arrangements',
-      'Hosting',
-      'Arrangement Functions',
-    ]) {
-      const header = page
-        .locator('.MuiAccordionSummary-root')
-        .filter({ has: page.getByText(section, { exact: true }) })
-        .first();
-      if ((await header.getAttribute('aria-expanded')) !== 'true')
-        await header.click();
-    }
+    await switchTo(page, ATLANTIS_LOCATION_ID, 'casePolicy');
+    await openCaseAdministration(page);
+    await openArrangementFunctions(page, 'Hosting');
     await expect(page.getByText(/^New Function -/)).toBeVisible();
     await expect(page.getByTestId('policy-save-errors')).toHaveCount(0);
   });
@@ -506,11 +528,10 @@ test.describe('policy validation @pr', () => {
       warnings: diagnostics(EffectiveLocationPolicy.fromJS(candidate)),
     }));
 
-    await mount(page);
+    await mount(page, 'casePolicy');
     for (const message of expected)
       await expect(page.getByText(message, { exact: true })).toHaveCount(1);
     expect(policy.puts()).toBe(0);
-    await page.getByText('Case Policies', { exact: true }).click();
     await addFunction(page, 'Overnight Hosting', 'Community Friend');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(
@@ -526,12 +547,11 @@ test.describe('policy validation @pr', () => {
     ).toEqual(originalReferences);
 
     await page.reload();
+    await openCaseAdministration(page);
     await expect.poll(validation.validations).toBe(3);
     for (const message of expected)
       await expect(page.getByText(message, { exact: true })).toHaveCount(1);
-    await page.getByText('Arrangements', { exact: true }).click();
-    await page.getByText('Overnight Hosting', { exact: true }).click();
-    await page.getByText('Arrangement Functions', { exact: true }).click();
+    await openArrangementFunctions(page, 'Overnight Hosting');
     await expect(page.getByText(/^New Function -/)).toBeVisible();
     expect(policy.puts()).toBe(1);
   });
@@ -544,10 +564,8 @@ test.describe('policy self-service disabled @pr', () => {
     page,
   }) => {
     const requests = await backend(page);
-    await mount(page);
-    await expect(
-      page.getByRole('heading', { name: /^Editing .+ configuration$/ })
-    ).toBeVisible();
+    await mount(page, 'actionDefinitions');
+    await expect(page).toHaveURL(/\/settings\/?$/);
     await expect(
       page.getByText('Checking policy configuration...')
     ).toHaveCount(0);

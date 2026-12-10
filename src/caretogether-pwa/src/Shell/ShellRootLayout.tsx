@@ -19,6 +19,7 @@ import {
   EXPANDED_DRAWER_WIDTH,
   MOBILE_BOTTOM_SAFE_AREA,
   SHELL_APP_BAR_HEIGHT,
+  SHELL_CONTENT_PADDING_X,
 } from './shellLayoutConstants';
 
 function ShellRootLayout({ children }: React.PropsWithChildren) {
@@ -60,7 +61,10 @@ function ShellRootLayout({ children }: React.PropsWithChildren) {
           maxWidth={false}
           sx={{
             marginTop: SHELL_APP_BAR_HEIGHT,
-            px: { xs: 2, sm: 3 },
+            px: {
+              xs: `${SHELL_CONTENT_PADDING_X.xs}px`,
+              sm: `${SHELL_CONTENT_PADDING_X.sm}px`,
+            },
             paddingBottom: {
               xs: `${MOBILE_BOTTOM_SAFE_AREA}px`,
               md: `${DESKTOP_BOTTOM_SAFE_AREA}px`,
