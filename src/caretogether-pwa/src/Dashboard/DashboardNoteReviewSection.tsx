@@ -31,7 +31,6 @@ import { DiscardV1ReferralNoteDialog } from '../V1Referrals/DiscardV1ReferralNot
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
-  DashboardSnoozedList,
 } from './DashboardRequirementPanel';
 import { filterDashboardNoteReview } from './dashboardNoteReview';
 import { type DashboardPreferences } from './dashboardPreferences';
@@ -96,24 +95,22 @@ export function DashboardNoteReview({
             : noteReviewPanel.emptyMessage
       }
       count={visible.length}
-      footer={
-        <DashboardSnoozedList
-          focusToggle={focusSnoozed}
-          onToggleFocused={onSnoozedFocused}
-          items={snoozed.map(({ item, token, wakeAt }) => ({
-            key: token,
-            title: item.name,
-            details: (
-              <Typography variant="body2" color="text.secondary">
-                {item.preview}
-              </Typography>
-            ),
-            wakeAt,
-            restoreLabel: 'Unsnooze note',
-            onRestore: () => onUnsnooze(token),
-          }))}
-        />
-      }
+      snoozed={{
+        focusToggle: focusSnoozed,
+        onToggleFocused: onSnoozedFocused,
+        items: snoozed.map(({ item, token, wakeAt }) => ({
+          key: token,
+          title: item.name,
+          details: (
+            <Typography variant="body2" color="text.secondary">
+              {item.preview}
+            </Typography>
+          ),
+          wakeAt,
+          restoreLabel: 'Unsnooze note',
+          onRestore: () => onUnsnooze(token),
+        })),
+      }}
       headerAction={
         <ToggleButtonGroup
           exclusive

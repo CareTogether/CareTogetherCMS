@@ -1,37 +1,48 @@
-import { Children, useId, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Box, Button, List } from '@mui/material';
+import { useShowMore, type ShowMore } from './useShowMore';
 
-// Shows the first `initialVisibleCount` rows, then a "Show N more" toggle
-// below the list so the page stays the only scroll container.
+export function ShowMoreButton({
+  listId,
+  expanded,
+  hiddenCount,
+  toggle,
+}: Omit<ShowMore, 'visibleItems'>) {
+  return (
+    <Button
+      size="small"
+      aria-expanded={expanded}
+      aria-controls={listId}
+      onClick={toggle}
+    >
+      <span className="ph-unmask">
+        {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}
+      </span>
+    </Button>
+  );
+}
+
 export function ShowMoreList({
-  initialVisibleCount = 5,
+  initialVisibleCount,
+  dense = false,
+  disableGutters = false,
   children,
 }: {
   initialVisibleCount?: number;
+  dense?: boolean;
+  disableGutters?: boolean;
   children?: ReactNode;
 }) {
-  const listId = useId();
-  const [expanded, setExpanded] = useState(false);
-  const items = Children.toArray(children);
-  const hiddenCount = items.length - initialVisibleCount;
+  const showMore = useShowMore(children, initialVisibleCount);
 
   return (
     <>
-      <List id={listId} disablePadding>
-        {expanded ? items : items.slice(0, initialVisibleCount)}
+      <List id={showMore.listId} dense={dense} disablePadding>
+        {showMore.visibleItems}
       </List>
-      {hiddenCount > 0 && (
-        <Box sx={{ px: 2, py: 1 }}>
-          <Button
-            size="small"
-            aria-expanded={expanded}
-            aria-controls={listId}
-            onClick={() => setExpanded((show) => !show)}
-          >
-            <span className="ph-unmask">
-              {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}
-            </span>
-          </Button>
+      {showMore.hiddenCount > 0 && (
+        <Box sx={{ px: disableGutters ? 0 : 2, py: 1 }}>
+          <ShowMoreButton {...showMore} />
         </Box>
       )}
     </>

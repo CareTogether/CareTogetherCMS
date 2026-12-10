@@ -22,7 +22,6 @@ import { ORGANIZATION_APPROVALS_FEATURE_FLAG } from '../featureFlags';
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
-  DashboardSnoozedList,
   type DashboardSnoozedItem,
 } from './DashboardRequirementPanel';
 import type { ApprovalExpirationWorkItem } from './approvalExpirationWorkQueue';
@@ -255,13 +254,11 @@ export function DashboardApprovalExpirations({
         expiring.length +
         expired.length
       }
-      footer={
-        <DashboardSnoozedList
-          items={snoozedItems}
-          focusToggle={focusSnoozed}
-          onToggleFocused={onSnoozedFocused}
-        />
-      }
+      snoozed={{
+        items: snoozedItems,
+        focusToggle: focusSnoozed,
+        onToggleFocused: onSnoozedFocused,
+      }}
       headerAction={
         <NextDaysSelect
           label="Expiring approvals and requirements time frame"
