@@ -23,7 +23,7 @@ import {
 } from '../Model/DirectoryModel';
 import { AddEditNoteDialog } from '../Notes/AddEditNoteDialog';
 import { AddEditNoteDrawer } from '../Notes/AddEditNoteDrawer';
-import { ApproveNoteDialog } from '../Notes/ApproveNoteDialog';
+import { ApproveNoteDrawer } from '../Notes/ApproveNoteDrawer';
 import { DiscardNoteDialog } from '../Notes/DiscardNoteDialog';
 import { AddEditV1ReferralNoteDrawer } from '../V1Referrals/AddEditV1ReferralNoteDrawer';
 import { ApproveV1ReferralNoteDialog } from '../V1Referrals/ApproveV1ReferralNoteDialog';
@@ -279,7 +279,7 @@ export function DashboardNoteDialog({
   if (item.source === 'family') {
     const Dialog = {
       edit: familyV2 ? AddEditNoteDrawer : AddEditNoteDialog,
-      approve: ApproveNoteDialog,
+      approve: ApproveNoteDrawer,
       delete: DiscardNoteDialog,
     }[action];
     return (
