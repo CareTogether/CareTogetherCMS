@@ -28,6 +28,7 @@ import {
   type RequirementDeadlineUrgency,
   type RequirementGroup,
 } from './dashboardRequirements';
+import { ShowMoreList } from './ShowMoreList';
 
 type DashboardRequirementPanelProps = {
   title: string;
@@ -47,7 +48,8 @@ type DashboardRequirementPanelProps = {
   errorMessage?: string;
   headerAction?: ReactNode;
   footer?: ReactNode;
-  compact?: boolean;
+  limitItems?: boolean;
+  initialVisibleCount?: number;
   children?: ReactNode;
 };
 
@@ -64,7 +66,8 @@ export function DashboardRequirementPanel({
   headerAction,
   footer,
   errorMessage,
-  compact = false,
+  limitItems = true,
+  initialVisibleCount,
   children,
 }: DashboardRequirementPanelProps) {
   const headingId = useId();
@@ -220,24 +223,14 @@ export function DashboardRequirementPanel({
           </Box>
         </Stack>
       ) : (
-        <Box
-          role="group"
-          aria-labelledby={headingId}
-          tabIndex={0}
-          sx={{
-            maxHeight: compact
-              ? { xs: 'min(50dvh, 20rem)', lg: '15rem' }
-              : { xs: 'min(65dvh, 36rem)', lg: 'min(42dvh, 18rem)' },
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            '&:focus-visible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
-              outlineOffset: '-2px',
-            },
-          }}
-        >
-          <List disablePadding>{children}</List>
+        <Box role="group" aria-labelledby={headingId}>
+          {limitItems ? (
+            <ShowMoreList initialVisibleCount={initialVisibleCount}>
+              {children}
+            </ShowMoreList>
+          ) : (
+            <List disablePadding>{children}</List>
+          )}
         </Box>
       )}
       {footer}
