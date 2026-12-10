@@ -17,11 +17,12 @@ import { usePartneringFamilies } from '../Model/V1CasesModel';
 import { useFamilyLookup } from '../Model/DirectoryModel';
 import { useAppNavigate } from '../Hooks/useAppNavigate';
 import { useLocalStorage } from '../Hooks/useLocalStorage';
+import { pageContentHeight } from '../Utilities/wideTablePageSx';
 import {
-  buildDashboardCalendarEventGroups,
+  buildCalendarEventGroups,
   CalendarFilters,
-  DashboardCalendarEvent,
-} from './dashboardCalendarEvents';
+  CalendarEvent,
+} from './calendarEvents';
 
 const DASHBOARD_CALENDAR_VIEW_KEY = 'caretogether:dashboardCalendarView';
 const DASHBOARD_CALENDAR_EVENT_TYPE_FILTERS_KEY =
@@ -136,6 +137,8 @@ const calendarEventTypeFilters: CalendarEventTypeFilter[] = [
 ];
 
 const calendarViews: CalendarView[] = ['month', 'agenda'];
+// Fills the whole screen; the shell's bottom padding adds the scroll space below it.
+const calendarHeight = pageContentHeight(false);
 const calendarPreferences: Partial<EventCalendarPreferences> = {
   showWeekends: true,
   showEmptyDaysInAgenda: true,
@@ -178,7 +181,7 @@ function getVisibleDateRange(view: CalendarView, visibleDate: Date) {
   };
 }
 
-function getDashboardCalendarEventId(element: Element | null) {
+function getCalendarEventId(element: Element | null) {
   const eventElement = element?.closest('.dashboard-calendar-event');
   const eventIdClass = Array.from(eventElement?.classList || []).find((name) =>
     name.startsWith('dashboard-calendar-event-id-')
@@ -187,9 +190,9 @@ function getDashboardCalendarEventId(element: Element | null) {
   return eventIdClass?.replace('dashboard-calendar-event-id-', '');
 }
 
-function getDashboardCalendarEventTypeFilterKey(
+function getCalendarEventTypeFilterKey(
   filter: CalendarFilters,
-  event: DashboardCalendarEvent
+  event: CalendarEvent
 ) {
   if (filter === CalendarFilters.ArrangementCancelled) {
     return 'cancelled-arrangement';
@@ -226,7 +229,7 @@ function getDashboardCalendarEventTypeFilterKey(
   return 'actual-childcare';
 }
 
-export function DashboardCalendar() {
+export function CalendarScheduler() {
   const familyLookup = useFamilyLookup();
   const partneringFamilies = usePartneringFamilies();
   const appNavigate = useAppNavigate();
@@ -249,7 +252,7 @@ export function DashboardCalendar() {
 
   const eventGroups = useMemo(
     () =>
-      buildDashboardCalendarEventGroups(
+      buildCalendarEventGroups(
         partneringFamilies,
         familyLookup,
         visibleDateRange
@@ -262,7 +265,7 @@ export function DashboardCalendar() {
       Object.values(CalendarFilters).flatMap((filter) =>
         eventGroups[filter].filter((event) =>
           selectedEventTypeFilterKeys.has(
-            getDashboardCalendarEventTypeFilterKey(filter, event)
+            getCalendarEventTypeFilterKey(filter, event)
           )
         )
       ),
@@ -270,7 +273,7 @@ export function DashboardCalendar() {
   );
 
   const eventsById = useMemo(() => {
-    const lookup: Record<string, DashboardCalendarEvent> = {};
+    const lookup: Record<string, CalendarEvent> = {};
 
     filteredEvents.forEach((event) => {
       lookup[String(event.id)] = event;
@@ -279,7 +282,7 @@ export function DashboardCalendar() {
     return lookup;
   }, [filteredEvents]);
 
-  function navigateToCalendarEvent(event: DashboardCalendarEvent | undefined) {
+  function navigateToCalendarEvent(event: CalendarEvent | undefined) {
     if (!event) {
       return;
     }
@@ -297,9 +300,7 @@ export function DashboardCalendar() {
   }
 
   function handleCalendarClick(event: MouseEvent<HTMLDivElement>) {
-    const calendarEventId = getDashboardCalendarEventId(
-      event.target as Element
-    );
+    const calendarEventId = getCalendarEventId(event.target as Element);
     navigateToCalendarEvent(
       calendarEventId ? eventsById[calendarEventId] : undefined
     );
@@ -328,10 +329,7 @@ export function DashboardCalendar() {
   }
 
   return (
-    <Grid
-      container
-      sx={{ flex: '1 0 auto', flexDirection: 'column', minWidth: 0 }}
-    >
+    <Grid container sx={{ flexDirection: 'column', minWidth: 0 }}>
       <Grid item sx={{ mb: { xs: 0.5, sm: 1 }, flexShrink: 0, minWidth: 0 }}>
         <Box
           aria-label="Filter event types"
@@ -445,8 +443,8 @@ export function DashboardCalendar() {
                       sx={{
                         color: 'text.secondary',
                         flex: '0 0 auto',
-                        height: 24,
-                        width: 24,
+                        height: { xs: 44, sm: 24 },
+                        width: { xs: 44, sm: 24 },
                       }}
                     >
                       <InfoOutlinedIcon fontSize="inherit" />
@@ -461,7 +459,7 @@ export function DashboardCalendar() {
       <Grid
         item
         onClickCapture={handleCalendarClick}
-        sx={{ flex: '1 0 520px', minHeight: 520, minWidth: 0 }}
+        sx={{ height: calendarHeight, minHeight: 520, minWidth: 0 }}
       >
         <EventCalendar
           key={

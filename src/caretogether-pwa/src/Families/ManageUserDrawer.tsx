@@ -26,7 +26,7 @@ import {
   useGlobalPermissions,
 } from '../Model/SessionModel';
 import { useBackdrop } from '../Hooks/useBackdrop';
-import { useSetAtom } from 'jotai';
+import { useStore } from 'jotai';
 import { personNameString } from './PersonName';
 import {
   AccountCircle,
@@ -39,7 +39,7 @@ import { useState } from 'react';
 import { api } from '../Api/Api';
 import {
   useRequiredSelectedLocationContext,
-  visibleAggregatesState,
+  visibleAggregatesForScopeData,
 } from '../Model/Data';
 import { UserLoginInfoDisplay } from './UserLoginInfoDisplay';
 import { useGlobalSnackBar } from '../Hooks/useGlobalSnackBar';
@@ -119,7 +119,7 @@ export function ManageUserDrawer({
 
   const unsavedChanges = rolesChanged;
 
-  const setVisibleAggregates = useSetAtom(visibleAggregatesState);
+  const store = useStore();
 
   const savePersonRoles = async () => {
     const updatedAggregate = await api.users.changePersonRoles(
@@ -129,19 +129,21 @@ export function ManageUserDrawer({
       selectedRoles
     );
 
-    await setVisibleAggregates((current) =>
-      current.some(
-        (currentEntry) =>
-          currentEntry.id === updatedAggregate.id &&
-          currentEntry.constructor === updatedAggregate.constructor
-      )
-        ? current.map((currentEntry) =>
+    await store.set(
+      visibleAggregatesForScopeData({ organizationId, locationId }),
+      (current) =>
+        current.some(
+          (currentEntry) =>
             currentEntry.id === updatedAggregate.id &&
             currentEntry.constructor === updatedAggregate.constructor
-            ? updatedAggregate
-            : currentEntry
-          )
-        : current.concat(updatedAggregate)
+        )
+          ? current.map((currentEntry) =>
+              currentEntry.id === updatedAggregate.id &&
+              currentEntry.constructor === updatedAggregate.constructor
+                ? updatedAggregate
+                : currentEntry
+            )
+          : current.concat(updatedAggregate)
     );
   };
 
@@ -303,12 +305,18 @@ export function ManageUserDrawer({
           ))}
         </List>
       </Grid>
-      <Grid size={12} sx={{ textAlign: 'right' }}>
+      <Grid
+        size={12}
+        sx={{
+          textAlign: 'right',
+          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+        }}
+      >
         <Button
           color="secondary"
           variant="text"
           disabled={!unsavedChanges}
-          sx={{ marginRight: 2 }}
+          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={revert}
         >
           Revert
@@ -316,7 +324,7 @@ export function ManageUserDrawer({
         <Button
           color="secondary"
           variant="contained"
-          sx={{ marginRight: 2 }}
+          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={close}
         >
           Close

@@ -6,13 +6,13 @@ import {
   V1Case,
   V1Referral,
 } from '../GeneratedClient';
-import { AddEditV1ReferralNoteDialog } from '../V1Referrals/AddEditV1ReferralNoteDialog';
+import { AddEditV1ReferralNoteDrawer } from '../V1Referrals/AddEditV1ReferralNoteDrawer';
 import { ApproveV1ReferralNoteDialog } from '../V1Referrals/ApproveV1ReferralNoteDialog';
 import { DiscardV1ReferralNoteDialog } from '../V1Referrals/DiscardV1ReferralNoteDialog';
 import { CloseV1CaseDrawer } from '../V1Cases/CloseV1CaseDrawer';
 import { OpenNewV1CaseDialog } from '../V1Cases/OpenNewV1CaseDialog';
 import { ArrangementDetailsDrawerV2 } from '../V1Cases/Arrangements/ArrangementDetailsDrawerV2';
-import { FamilyCompleteOtherController } from '../Requirements/FamilyCompleteOtherController';
+import { FamilyCompleteOtherDrawerV2 } from './FamilyCompleteOtherDrawerV2';
 import { RemoveFamilyRoleDialog } from '../Volunteers/RemoveFamilyRoleDialog';
 import { ResetFamilyRoleDialog } from '../Volunteers/ResetFamilyRoleDialog';
 import { AddEditNoteDrawer } from '../Notes/AddEditNoteDrawer';
@@ -133,7 +133,7 @@ export function FamilyScreenWorkflowCoordinatorV2({
 }: FamilyScreenWorkflowCoordinatorV2Props) {
   return (
     <>
-      <FamilyCompleteOtherController
+      <FamilyCompleteOtherDrawerV2
         familyId={familyId}
         open={familyCompleteOtherOpen}
         onClose={onFamilyCompleteOtherClose}
@@ -187,7 +187,7 @@ export function FamilyScreenWorkflowCoordinatorV2({
         />
       )}
       {recentReferralNoteAction?.action === 'edit' && (
-        <AddEditV1ReferralNoteDialog
+        <AddEditV1ReferralNoteDrawer
           referralId={recentReferralNoteAction.referralId}
           note={recentReferralNoteAction.note}
           onClose={onRecentReferralNoteActionClose}
