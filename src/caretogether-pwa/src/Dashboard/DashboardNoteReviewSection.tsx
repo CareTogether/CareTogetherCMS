@@ -212,6 +212,7 @@ export function DashboardNoteReview({
                   )}
                   <Button
                     size="small"
+                    variant="contained"
                     startIcon={<CheckIcon />}
                     className="ph-unmask"
                     onClick={() => onAction(item, 'approve')}

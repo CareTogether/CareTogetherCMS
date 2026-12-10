@@ -373,7 +373,7 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ px: 2, py: 1.25, mt: 'auto' }}
+          sx={{ px: 2, py: 1.25 }}
         >
           Some recurring requirements show only the next occurrence.
         </Typography>

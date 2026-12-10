@@ -77,7 +77,7 @@ export function ApproveNoteDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="secondary" disabled={saving}>
+        <Button onClick={onClose} color="inherit" disabled={saving}>
           Cancel
         </Button>
         <Button
