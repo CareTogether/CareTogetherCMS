@@ -421,7 +421,8 @@ function MatrixNoRowsOverlay() {
 }
 
 function MatrixActionNameCell({ row }: { row: MatrixRow }) {
-  const phase = useMatrixCellState().actionPhases.get(row.actionName)!;
+  // The grid can render a removed row once more before it drops it.
+  const phase = useMatrixCellState().actionPhases.get(row.actionName);
   return (
     <Stack sx={{ py: 1, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
       <Typography variant="body2">
@@ -432,16 +433,17 @@ function MatrixActionNameCell({ row }: { row: MatrixRow }) {
           Unresolved reference · read-only
         </Typography>
       )}
-      {['conflict', 'ambiguous'].includes(phase.status) && !row.unresolved && (
-        <Typography variant="caption" color="warning.main">
-          {phase.status === 'conflict'
-            ? 'Phase conflict: ' +
-              [...new Set(phase.contributions.map((item) => item.phase))].join(
-                ', '
-              )
-            : 'Ambiguous arrangement phase'}
-        </Typography>
-      )}
+      {(phase?.status === 'conflict' || phase?.status === 'ambiguous') &&
+        !row.unresolved && (
+          <Typography variant="caption" color="warning.main">
+            {phase.status === 'conflict'
+              ? 'Phase conflict: ' +
+                [
+                  ...new Set(phase.contributions.map((item) => item.phase)),
+                ].join(', ')
+              : 'Ambiguous arrangement phase'}
+          </Typography>
+        )}
     </Stack>
   );
 }

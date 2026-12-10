@@ -17,6 +17,9 @@ type BaseProps = {
   includeTime?: boolean;
   validateIncomplete?: boolean;
   clearable?: boolean;
+  // Keeps the calendar inside the surrounding panel, whose focus trap would
+  // otherwise take the focus back from it.
+  disablePortal?: boolean;
   label?: React.ReactNode;
 };
 
@@ -32,6 +35,7 @@ export function ValidateDatePicker({
   includeTime = false,
   validateIncomplete = false,
   clearable = false,
+  disablePortal = false,
   label,
   ...props
 }: ValidateDatePickerProps) {
@@ -83,6 +87,7 @@ export function ValidateDatePicker({
     minDateTime: DEFAULT_MIN_DATE,
     format: includeTime ? 'M/d/yyyy h:mm a' : 'MM/dd/yyyy',
     slotProps: {
+      popper: { disablePortal },
       field: {
         clearable,
         onClear: () => {

@@ -1282,6 +1282,7 @@ export function ArrangementPolicySidePanel({
           <ValidateDatePicker
             label="Superseded Date"
             clearable
+            disablePortal
             validateIncomplete
             value={draft.supersededAtUtc}
             onErrorChange={setDateError}
