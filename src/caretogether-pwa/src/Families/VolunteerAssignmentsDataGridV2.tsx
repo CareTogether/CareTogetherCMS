@@ -66,6 +66,7 @@ export function VolunteerAssignmentsDataGridV2({
         columns={columns}
         filterModel={filterModel}
         filterModelRestored={filterModelRestored}
+        scrollMemoryKey="volunteerAssignments"
         onFilterModelChange={onFilterModelChange}
         rowHeight={56}
         columnHeaderHeight={42}

@@ -69,6 +69,7 @@ export function ArrangementsDataGridV2({
         columns={columns}
         filterModel={filterModel}
         filterModelRestored={filterModelRestored}
+        scrollMemoryKey="arrangements"
         onFilterModelChange={onFilterModelChange}
         columnVisibilityModel={visibleColumns}
         onColumnVisibilityModelChange={setColumnVisibilityModel}
