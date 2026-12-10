@@ -37,6 +37,7 @@ import {
   canSubmitChildDateOfBirth,
   isClientOnlyFamily,
 } from './childDateOfBirth';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface AddChildDrawerProps {
   onClose: (event: object | undefined, reason: string) => void;
@@ -380,9 +381,9 @@ export function AddChildDrawer({ onClose }: AddChildDrawerProps) {
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={() => onClose(undefined, 'cancel')} color="secondary">
+        <CancelButton onClick={() => onClose(undefined, 'cancel')}>
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           onClick={addChild}
           variant="contained"

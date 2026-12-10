@@ -6,6 +6,7 @@ import { uploadCommunityFileToTenant } from '../Model/FilesModel';
 import { useState } from 'react';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface DrawerProps {
   onClose: () => void;
@@ -103,14 +104,12 @@ export function CommunityDocumentUpload({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           color="primary"
           variant="contained"

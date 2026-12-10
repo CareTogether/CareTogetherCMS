@@ -58,6 +58,7 @@ import { useArrangementRequirementSelection } from '../../Requirements/useArrang
 import { useRequirementCompletionForm } from '../../Requirements/useRequirementCompletionForm';
 import { useRequirementCommands } from '../../Requirements/useRequirementCommands';
 import { useRequirementExemptionForm } from '../../Requirements/useRequirementExemptionForm';
+import { CancelButton } from '../../Generic/CancelButton';
 
 export type ArrangementRequirementWorkflowV2 =
   | {
@@ -796,9 +797,9 @@ export function ArrangementRequirementManagementDrawerV2({
           spacing={1}
           sx={{ justifyContent: 'flex-end' }}
         >
-          <Button color="secondary" disabled={saving} onClick={closeDrawer}>
+          <CancelButton disabled={saving} onClick={closeDrawer}>
             Cancel
-          </Button>
+          </CancelButton>
           <Button
             color={workflow.kind === 'exempted' ? 'secondary' : 'primary'}
             disabled={!canSave || saving}

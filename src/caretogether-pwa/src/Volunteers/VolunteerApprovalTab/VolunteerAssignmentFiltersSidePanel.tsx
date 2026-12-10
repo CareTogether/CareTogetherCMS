@@ -1,11 +1,12 @@
 import Grid from '@mui/material/Grid';
-import { Button, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { CustomFieldsFilterSelect } from '../../Generic/CustomFieldsFilter/CustomFieldsFilterSelect';
 import { CustomFieldFilterOption } from '../../Generic/CustomFieldsFilter/types';
 import {
   AssignmentFilterSelectionsByArrangementType,
   AssignmentFilterValue,
 } from './assignmentFilters';
+import { CancelButton } from '../../Generic/CancelButton';
 
 type Props = {
   arrangementTypes: string[];
@@ -83,9 +84,7 @@ export function VolunteerAssignmentFiltersSidePanel({
       })}
 
       <Grid size={12} sx={{ textAlign: 'right' }}>
-        <Button color="secondary" variant="contained" onClick={onClose}>
-          Close
-        </Button>
+        <CancelButton onClick={onClose}>Close</CancelButton>
       </Grid>
     </Grid>
   );

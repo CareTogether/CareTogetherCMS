@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { CombinedFamilyInfo, Permission, V1Case } from '../GeneratedClient';
 import { useV1CasesModel } from '../Model/V1CasesModel';
 import { useFamilyPermissions } from '../Model/SessionModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 type V1CaseCommentsV2Props = {
   partneringFamily: CombinedFamilyInfo;
@@ -132,13 +133,7 @@ export function V1CaseCommentsV2({
         </DialogContent>
 
         <DialogActions>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
+          <CancelButton onClick={() => setOpen(false)}>Cancel</CancelButton>
 
           <Button variant="contained" color="primary" onClick={handleSave}>
             Save

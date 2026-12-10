@@ -10,6 +10,7 @@ import Grid from '@mui/material/Grid';
 import { AddCommunityMemberFamily, CommunityInfo } from '../GeneratedClient';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useCommunityCommand } from '../Model/DirectoryModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 type AddFamilyCommunitiesFormV2Props = {
   candidateCommunities: CommunityInfo[];
@@ -107,9 +108,7 @@ export function AddFamilyCommunitiesFormV2({
           gap: 1,
         }}
       >
-        <Button color="secondary" onClick={onClose}>
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button
           color="primary"
           disabled={selectedCommunities.length === 0}

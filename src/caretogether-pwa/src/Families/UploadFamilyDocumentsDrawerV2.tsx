@@ -11,6 +11,7 @@ import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
 import { uploadFamilyFileToTenant } from '../Model/FilesModel';
 import { handleBackdropClick } from '../Utilities/handleBackdropClick';
+import { CancelButton } from '../Generic/CancelButton';
 
 type UploadFamilyDocumentsDrawerV2Props = {
   familyId: string;
@@ -194,14 +195,13 @@ export function UploadFamilyDocumentsDrawerV2({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button
+        <CancelButton
           className="ph-unmask"
-          color="secondary"
           disabled={uploading}
           onClick={closeDrawer}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           className="ph-unmask"
           aria-busy={uploading}

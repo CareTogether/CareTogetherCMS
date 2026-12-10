@@ -1,5 +1,5 @@
 import Grid from '@mui/material/Grid';
-import { Button, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { CustomField } from '../../GeneratedClient';
 import { CustomFieldsFilter } from '../../Generic/CustomFieldsFilter/CustomFieldsFilter';
 import {
@@ -7,6 +7,7 @@ import {
   CustomFieldFilterSelectionsByField,
   CustomFieldFilterValue,
 } from '../../Generic/CustomFieldsFilter/types';
+import { CancelButton } from '../../Generic/CancelButton';
 
 type Props = {
   customFields: CustomField[];
@@ -52,9 +53,7 @@ export function VolunteerCustomFieldFiltersSidePanel({
       </Grid>
 
       <Grid size={12} sx={{ textAlign: 'right' }}>
-        <Button color="secondary" variant="contained" onClick={onClose}>
-          Close
-        </Button>
+        <CancelButton onClick={onClose}>Close</CancelButton>
       </Grid>
     </Grid>
   );

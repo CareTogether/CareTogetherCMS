@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { useState, useMemo } from 'react';
 import { usePolicy } from '../Model/PolicyModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 type CompleteOtherDialogProps = {
   open: boolean;
@@ -69,9 +70,7 @@ export function CompleteOtherDialog({
       </DialogContent>
 
       <DialogActions>
-        <Button variant="contained" color="secondary" onClick={onClose}>
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
 
         <Button
           variant="contained"

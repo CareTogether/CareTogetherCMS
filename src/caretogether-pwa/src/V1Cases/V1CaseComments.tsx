@@ -15,6 +15,7 @@ import { CombinedFamilyInfo, Permission, V1Case } from '../GeneratedClient';
 import { useV1CasesModel } from '../Model/V1CasesModel';
 import { useFamilyPermissions } from '../Model/SessionModel';
 import { ReadMoreText } from '../Generic/Forms/ReadMoreText';
+import { CancelButton } from '../Generic/CancelButton';
 
 type V1CaseCommentsProps = {
   partneringFamily: CombinedFamilyInfo;
@@ -119,13 +120,7 @@ export function V1CaseComments({
         </DialogContent>
 
         <DialogActions>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
+          <CancelButton onClick={() => setOpen(false)}>Cancel</CancelButton>
 
           <Button variant="contained" color="primary" onClick={handleSave}>
             Save

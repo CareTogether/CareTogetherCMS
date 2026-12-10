@@ -18,6 +18,7 @@ import { useAppNavigate } from '../Hooks/useAppNavigate';
 import { useFunctionAssignmentCommands } from './useFunctionAssignmentCommands';
 import { useFunctionAssignmentsEditorViewModel } from './useFunctionAssignmentsEditorViewModel';
 import { useFunctionAssignmentsViewModel } from './useFunctionAssignmentsViewModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 type FunctionAssignmentsSectionProps = {
   title?: string;
@@ -146,14 +147,9 @@ export function FunctionAssignmentsEditorDrawer({
             },
           }}
         >
-          <Button
-            color="secondary"
-            variant="contained"
-            disabled={isSaving}
-            onClick={closeDrawer}
-          >
+          <CancelButton disabled={isSaving} onClick={closeDrawer}>
             Cancel
-          </Button>
+          </CancelButton>
           <Button
             variant="contained"
             disabled={isSaving || !canSave}

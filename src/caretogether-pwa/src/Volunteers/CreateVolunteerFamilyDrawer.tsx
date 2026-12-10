@@ -37,6 +37,7 @@ import { useBackdrop } from '../Hooks/useBackdrop';
 import { subYears } from 'date-fns';
 import { AddressFormFields } from '../Families/AddressEditor';
 import { ValidateDatePicker } from '../Generic/Forms/ValidateDatePicker';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface CreateVolunteerFamilyDrawerProps {
   onClose: (volunteerFamilyId?: string) => void;
@@ -481,9 +482,7 @@ export function CreateVolunteerFamilyDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={() => onClose()} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={() => onClose()}>Cancel</CancelButton>
         <Button
           onClick={save}
           variant="contained"

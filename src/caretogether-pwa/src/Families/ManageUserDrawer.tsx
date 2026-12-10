@@ -43,6 +43,7 @@ import {
 } from '../Model/Data';
 import { UserLoginInfoDisplay } from './UserLoginInfoDisplay';
 import { useGlobalSnackBar } from '../Hooks/useGlobalSnackBar';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface ManageUserDrawerProps {
   onClose: () => void;
@@ -312,23 +313,19 @@ export function ManageUserDrawer({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          color="secondary"
-          variant="text"
+        <CancelButton
           disabled={!unsavedChanges}
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={revert}
         >
           Revert
-        </Button>
-        <Button
-          color="secondary"
-          variant="contained"
+        </CancelButton>
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={close}
         >
           Close
-        </Button>
+        </CancelButton>
         <Button
           color="primary"
           variant="contained"

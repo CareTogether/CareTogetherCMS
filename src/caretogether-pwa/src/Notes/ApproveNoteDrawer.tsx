@@ -4,6 +4,7 @@ import { Note } from '../GeneratedClient';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { ApproveNoteContent } from './ApproveNoteContent';
 import { approveNoteTitle, useApproveNote } from './useApproveNote';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface ApproveNoteDrawerProps {
   familyId: string;
@@ -77,9 +78,9 @@ export function ApproveNoteDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="secondary" disabled={saving}>
+        <CancelButton onClick={onClose} disabled={saving}>
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           onClick={save}
           variant="contained"
