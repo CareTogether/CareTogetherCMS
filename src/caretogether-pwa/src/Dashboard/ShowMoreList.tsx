@@ -14,6 +14,9 @@ export function ShowMoreButton({
       aria-expanded={expanded}
       aria-controls={listId}
       onClick={toggle}
+      sx={(theme) => ({
+        [theme.breakpoints.down('sm')]: { minHeight: 44 },
+      })}
     >
       <span className="ph-unmask">
         {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}

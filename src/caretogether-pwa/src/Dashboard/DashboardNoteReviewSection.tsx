@@ -117,15 +117,23 @@ export function DashboardNoteReview({
           value={source}
           aria-label="Filter notes awaiting review by source"
           size="small"
-          sx={{
-            flexWrap: 'wrap',
-            '& .MuiToggleButton-root': {
-              textTransform: 'none',
-              minHeight: 32,
-              color: 'text.secondary',
-              fontVariantNumeric: 'tabular-nums',
+          sx={[
+            {
+              flexWrap: 'wrap',
+              '& .MuiToggleButton-root': {
+                textTransform: 'none',
+                minHeight: 32,
+                color: 'text.secondary',
+                fontVariantNumeric: 'tabular-nums',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                flexWrap: 'nowrap',
+                '& .MuiToggleButton-root': { flex: '1 1 auto', minHeight: 44 },
+              },
+            }),
+          ]}
           onChange={(
             _,
             value: DashboardPreferences['noteReviewSource'] | null

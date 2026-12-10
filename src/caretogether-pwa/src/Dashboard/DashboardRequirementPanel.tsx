@@ -101,14 +101,21 @@ export function DashboardRequirementPanel({
         direction="row"
         spacing={1}
         useFlexGap
-        sx={{
-          p: 2,
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.035),
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
+        sx={[
+          {
+            p: 2,
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.035),
+            borderBottom: 1,
+            borderColor: 'divider',
+          },
+          (theme) => ({
+            [theme.breakpoints.down('sm')]: {
+              '& > :not(:first-child)': { width: '100%' },
+            },
+          }),
+        ]}
       >
         <Stack
           direction="row"
@@ -510,40 +517,55 @@ export function DashboardQueueRow({
         content
       )}
       {trailingAction && (
-        // A sibling of the row button (never nested in it), so clicks don't
-        // open the row and Tab order is row → action.
         <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            alignSelf: 'center',
-            flexShrink: 0,
-            pr: 2,
-            '& .Mui-focusVisible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
+          sx={[
+            {
+              display: 'flex',
+              alignItems: 'center',
+              alignSelf: 'center',
+              flexShrink: 0,
+              pr: 2,
+              '& .Mui-focusVisible': {
+                outline: '2px solid',
+                outlineColor: 'primary.dark',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                alignSelf: 'flex-start',
+                pr: 1,
+                '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
+              },
+            }),
+          ]}
         >
           {trailingAction}
         </Box>
       )}
       {actions && (
         <CardActions
-          sx={{
-            px: 2,
-            pt: 0,
-            pb: 1.25,
-            justifyContent: 'flex-end',
-            flexWrap: 'wrap',
-            gap: 1,
-            '& .MuiButton-root': { minHeight: 32 },
-            '& .Mui-focusVisible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
-              outlineOffset: '2px',
+          sx={[
+            {
+              px: 2,
+              pt: 0,
+              pb: 1.25,
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              gap: 1,
+              '& .MuiButton-root': { minHeight: 32 },
+              '& .Mui-focusVisible': {
+                outline: '2px solid',
+                outlineColor: 'primary.dark',
+                outlineOffset: '2px',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                '& .MuiButton-root': { minHeight: 44 },
+                '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
+              },
+            }),
+          ]}
           disableSpacing
         >
           {actions}
@@ -598,6 +620,9 @@ function DashboardSnoozedToggle({
       aria-expanded={expanded}
       aria-controls={controls}
       onClick={onToggle}
+      sx={(theme) => ({
+        [theme.breakpoints.down('sm')]: { minHeight: 44 },
+      })}
     >
       <span className="ph-unmask">
         {expanded ? 'Hide snoozed' : 'Show snoozed'} ({count})
@@ -646,6 +671,9 @@ function DashboardSnoozedRows({
                   size="small"
                   aria-label={restoreLabel}
                   onClick={onRestore}
+                  sx={(theme) => ({
+                    [theme.breakpoints.down('sm')]: { minHeight: 44 },
+                  })}
                 >
                   <span className="ph-unmask">Unsnooze</span>
                 </Button>
