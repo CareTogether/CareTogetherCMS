@@ -551,6 +551,7 @@ export function VolunteersDataGridV2({
           }
           filterModel={filterModel}
           filterModelRestored={filterModelRestored}
+          scrollMemoryKey={pivotActive ? undefined : 'volunteers'}
           onFilterModelChange={onFilterModelChange}
           slots={slots}
           loading={loading}

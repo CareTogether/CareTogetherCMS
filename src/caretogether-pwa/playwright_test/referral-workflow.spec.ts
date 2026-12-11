@@ -66,7 +66,7 @@ test.describe('referral workflow @workflow @pr', () => {
 
     await sideNavigation(page).getByRole('button', { name: /inbox/i }).click();
     const warning = page.getByRole('button').filter({
-      hasText: `Missing child date of birth: Child ${adultLastName}`,
+      hasText: `Missing child date of birth (client family): Child ${adultLastName}`,
     });
     await expect(warning).toHaveCount(1);
     await warning.click();

@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Chip,
   FormControl,
@@ -11,33 +12,52 @@ import { useInlineEditor } from '../Hooks/useInlineEditor';
 import { CombinedFamilyInfo, Permission } from '../GeneratedClient';
 import { PersonName } from './PersonName';
 import { useFamilyPermissions } from '../Model/SessionModel';
+import type { usePrimaryContactDraft } from './usePrimaryContactDraft';
 import ContactEmergencyIcon from '@mui/icons-material/ContactEmergency';
 
 type PrimaryContactEditorProps = {
   family: CombinedFamilyInfo;
+  draft?: ReturnType<typeof usePrimaryContactDraft>;
 };
 
-export function PrimaryContactEditor({ family }: PrimaryContactEditorProps) {
+export function PrimaryContactEditor({
+  family,
+  draft,
+}: PrimaryContactEditorProps) {
   const directoryModel = useDirectoryModel();
 
   const primaryFamilyContactPersonId =
     family.family!.primaryFamilyContactPersonId!;
 
-  const primaryContactPerson = family.family!.adults!.find(
+  const adults = family.family!.adults!;
+  const primaryContactPerson = adults.find(
     (adult) => adult.item1!.id === primaryFamilyContactPersonId
   )?.item1;
   const primaryContactPersonDeleted = !primaryContactPerson;
 
+  const isAvailableAdult = (adultId?: string) =>
+    adultId !== undefined &&
+    adults.some((adult) => adult.item1?.id === adultId);
   const editor = useInlineEditor(
-    async (adultId) =>
-      await directoryModel.updatePrimaryFamilyContact(
-        family.family!.id!,
-        adultId
-      ),
-    primaryFamilyContactPersonId
+    draft?.save ??
+      (async (adultId) =>
+        await directoryModel.updatePrimaryFamilyContact(
+          family.family!.id!,
+          adultId
+        )),
+    primaryFamilyContactPersonId,
+    draft
+      ? (adultId) => !draft.conflict && isAvailableAdult(adultId)
+      : undefined,
+    draft?.control
   );
 
   const permissions = useFamilyPermissions(family);
+
+  const draftContactUnavailable =
+    draft &&
+    editor.value !== primaryFamilyContactPersonId &&
+    !isAvailableAdult(editor.value);
 
   return editor.editing ? (
     <Box>
@@ -47,13 +67,14 @@ export function PrimaryContactEditor({ family }: PrimaryContactEditorProps) {
           labelId="primarycontact-label"
           label="Primary Contact"
           id="primarycontact"
-          value={editor.value}
+          value={draftContactUnavailable ? '' : editor.value}
+          disabled={draft?.control.pending}
           onChange={(e) => editor.setValue(e.target.value as string)}
         >
           <MenuItem key="placeholder" value="" disabled>
             Select the primary contact for the family
           </MenuItem>
-          {family.family!.adults!.map((adult) => (
+          {adults.map((adult) => (
             <MenuItem key={adult.item1!.id!} value={adult.item1!.id!}>
               <PersonName person={adult.item1!} />
             </MenuItem>
@@ -69,6 +90,12 @@ export function PrimaryContactEditor({ family }: PrimaryContactEditorProps) {
           )}
         </Select>
       </FormControl>
+      {draft?.conflict && (
+        <Alert severity="warning" className="ph-unmask">
+          The primary contact changed while you were editing. Cancel and edit
+          again to use the latest contact.
+        </Alert>
+      )}
       {editor.cancelButton}
       {editor.saveButton}
     </Box>

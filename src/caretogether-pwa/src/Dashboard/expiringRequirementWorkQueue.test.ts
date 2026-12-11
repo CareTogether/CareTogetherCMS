@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import test from 'node:test';
-import type { CombinedFamilyInfo } from '../GeneratedClient';
-
-register(
-  new URL(
-    `data:text/javascript,${encodeURIComponent(`
-  import { readFile } from 'node:fs/promises';
-  import { stripTypeScriptTypes } from 'node:module';
-  export async function load(url, context, nextLoad) {
-    if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
-    return { format: 'module', shortCircuit: true,
-      source: stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' }) };
-  }
-`)}`
-  )
-);
-
-const { Permission } = await import('../GeneratedClient.ts');
-const { buildExpiringRequirementWorkQueue, familyHasExpiryNear } = await import(
-  './expiringRequirementWorkQueue.ts'
-);
+import { test } from 'vitest';
+import { Permission } from '../GeneratedClient.ts';
+import type { CombinedFamilyInfo } from '../GeneratedClient.ts';
+import {
+  buildExpiringRequirementWorkQueue,
+  familyHasExpiryNear,
+} from './expiringRequirementWorkQueue.ts';
 
 const scope = { organizationId: 'org', locationId: 'loc' };
 const now = new Date('2026-12-01T15:00:00Z');

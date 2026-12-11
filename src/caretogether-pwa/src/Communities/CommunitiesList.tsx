@@ -316,6 +316,7 @@ function OrganizationsDataGridSession({
           columns={columns}
           filterModel={filterModel}
           filterModelRestored={filterModelRestored}
+          scrollMemoryKey={pivotActive ? undefined : 'organizations'}
           onFilterModelChange={onFilterModelChange}
           rowHeight={listView ? 80 : 56}
           columnHeaderHeight={42}

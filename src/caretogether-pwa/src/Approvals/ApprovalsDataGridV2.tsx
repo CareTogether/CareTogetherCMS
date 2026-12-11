@@ -849,6 +849,7 @@ export function ApprovalsDataGridV2({
         columns={columns}
         filterModel={filterModel}
         filterModelRestored={filterModelRestored}
+        scrollMemoryKey="approvalsLedger"
         onFilterModelChange={onFilterModelChange}
         rowGroupingModel={grouped ? memberGroupingModel : ungroupedModel}
         groupingColDef={grouped ? groupingColDef : undefined}

@@ -1,6 +1,7 @@
 import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { ACTIONABLE_DASHBOARD_FEATURE_FLAG } from '../featureFlags';
 import { useState } from 'react';
+import { MOBILE_BOTTOM_NAV_HEIGHT } from './shellLayoutConstants';
 import {
   CalendarMonth as CalendarMonthIcon,
   Dashboard as DashboardIcon,
@@ -79,12 +80,15 @@ export function ShellBottomNavigation() {
         left: 0,
         right: 0,
         zIndex: theme.zIndex.appBar,
+        pb: 'env(safe-area-inset-bottom)',
+        bgcolor: 'primary.dark',
       }}
     >
       <BottomNavigation
         showLabels
         value={selectedLink}
         sx={{
+          height: MOBILE_BOTTOM_NAV_HEIGHT,
           // width: '100%',
           // position: 'fixed',
           // bottom: 0,

@@ -876,6 +876,29 @@ public class DateOnlyTimelineTest
         Assert.AreEqual(expected, dut.ValueAt(D(day)));
     }
 
+    [DataRow(1, null)]
+    [DataRow(2, 'A')]
+    [DataRow(4, 'A')]
+    [DataRow(5, null)]
+    [DataRow(6, 'B')]
+    [DataRow(7, null)]
+    [DataTestMethod]
+    public void TaggedTimelineValueOrNullAtReturnsNullOutsideRanges(int day, char? expected)
+    {
+        var dut = new DateOnlyTimeline<char>([DR(2, 4, 'A'), DR(6, 6, 'B')]);
+
+        Assert.AreEqual(expected, dut.ValueOrNullAt(D(day)));
+    }
+
+    [TestMethod]
+    public void TaggedTimelineValueOrNullAtKeepsDefaultValuedTags()
+    {
+        var dut = new DateOnlyTimeline<int>([DR(2, 4, 0)]);
+
+        Assert.AreEqual(0, dut.ValueOrNullAt(D(3)));
+        Assert.IsNull(dut.ValueOrNullAt(D(5)));
+    }
+
     [TestMethod]
     public void TaggedEqualsWithNullIsFalse()
     {

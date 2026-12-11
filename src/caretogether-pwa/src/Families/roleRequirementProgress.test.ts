@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { roleRequirementProgress } from './roleRequirementProgress.ts';
 
 test('counts completed, exempted and expiring as done', () => {

@@ -220,6 +220,7 @@ export function VolunteerAssignmentsDataGridV2({
         columns={columns}
         filterModel={filterModel}
         filterModelRestored={filterModelRestored}
+        scrollMemoryKey="volunteerAssignments"
         onFilterModelChange={onFilterModelChange}
         rowHeight={listView ? 76 : 56}
         columnHeaderHeight={42}
