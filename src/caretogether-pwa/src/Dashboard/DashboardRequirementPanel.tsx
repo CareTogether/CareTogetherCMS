@@ -28,6 +28,8 @@ import {
   type RequirementDeadlineUrgency,
   type RequirementGroup,
 } from './dashboardRequirements';
+import { ShowMoreButton, ShowMoreList } from './ShowMoreList';
+import { useShowMore } from './useShowMore';
 
 type DashboardRequirementPanelProps = {
   title: string;
@@ -46,8 +48,10 @@ type DashboardRequirementPanelProps = {
   loadingMessage?: string;
   errorMessage?: string;
   headerAction?: ReactNode;
+  snoozed?: DashboardSnoozed;
   footer?: ReactNode;
-  compact?: boolean;
+  limitItems?: boolean;
+  initialVisibleCount?: number;
   children?: ReactNode;
 };
 
@@ -62,12 +66,19 @@ export function DashboardRequirementPanel({
   emphasis,
   loadingMessage = `Loading ${itemType}s…`,
   headerAction,
+  snoozed,
   footer,
   errorMessage,
-  compact = false,
+  limitItems = true,
+  initialVisibleCount,
   children,
 }: DashboardRequirementPanelProps) {
   const headingId = useId();
+  const snoozedListId = useId();
+  const [showSnoozed, setShowSnoozed] = useState(false);
+  const showMore = useShowMore(children, initialVisibleCount);
+  const canShowMore = limitItems && showMore.hiddenCount > 0;
+  const snoozedItems = snoozed?.items ?? [];
   const urgent = emphasis === 'error' && Boolean(count);
 
   return (
@@ -90,14 +101,21 @@ export function DashboardRequirementPanel({
         direction="row"
         spacing={1}
         useFlexGap
-        sx={{
-          p: 2,
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.035),
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
+        sx={[
+          {
+            p: 2,
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.035),
+            borderBottom: 1,
+            borderColor: 'divider',
+          },
+          (theme) => ({
+            [theme.breakpoints.down('sm')]: {
+              '& > :not(:first-child)': { width: '100%' },
+            },
+          }),
+        ]}
       >
         <Stack
           direction="row"
@@ -219,34 +237,44 @@ export function DashboardRequirementPanel({
           </Box>
         </Stack>
       ) : (
-        <Box
-          role="group"
-          aria-labelledby={headingId}
-          tabIndex={0}
-          sx={{
-            maxHeight: compact
-              ? { xs: 'min(50dvh, 20rem)', lg: '15rem' }
-              : { xs: 'min(65dvh, 36rem)', lg: 'min(42dvh, 18rem)' },
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            '&:focus-visible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
-              outlineOffset: '-2px',
-            },
-          }}
-        >
-          <List disablePadding>{children}</List>
+        <Box role="group" aria-labelledby={headingId}>
+          <List id={showMore.listId} disablePadding>
+            {limitItems ? showMore.visibleItems : children}
+          </List>
         </Box>
+      )}
+      {(canShowMore || snoozedItems.length > 0) && (
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{ px: 2, py: 1, alignItems: 'center', flexWrap: 'wrap' }}
+        >
+          {canShowMore && <ShowMoreButton {...showMore} />}
+          {snoozedItems.length > 0 && (
+            <DashboardSnoozedToggle
+              count={snoozedItems.length}
+              expanded={showSnoozed}
+              controls={snoozedListId}
+              onToggle={() => setShowSnoozed((show) => !show)}
+              focus={snoozed?.focusToggle}
+              onFocused={snoozed?.onToggleFocused}
+            />
+          )}
+        </Stack>
+      )}
+      {snoozedItems.length > 0 && (
+        <DashboardSnoozedRows
+          id={snoozedListId}
+          open={showSnoozed}
+          items={snoozedItems}
+        />
       )}
       {footer}
     </Paper>
   );
 }
 
-// Each urgency level gets a distinct icon so it never relies on color alone
-// (WCAG 1.4.1). Text colors are the dark palette variants, which keep 4.5:1
-// contrast on the paper background.
 const deadlinePresentation: Record<
   RequirementDeadlineUrgency,
   {
@@ -458,7 +486,6 @@ export function DashboardQueueRow({
                 gridTemplateAreas: '"main deadline"',
               },
             }),
-            // The ListItem owns the highlight; avoid stacking a second one.
             '&:hover, &.Mui-focusVisible': { bgcolor: 'transparent' },
             '&.Mui-focusVisible': {
               outline: '2px solid',
@@ -489,40 +516,55 @@ export function DashboardQueueRow({
         content
       )}
       {trailingAction && (
-        // A sibling of the row button (never nested in it), so clicks don't
-        // open the row and Tab order is row → action.
         <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            alignSelf: 'center',
-            flexShrink: 0,
-            pr: 2,
-            '& .Mui-focusVisible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
+          sx={[
+            {
+              display: 'flex',
+              alignItems: 'center',
+              alignSelf: 'center',
+              flexShrink: 0,
+              pr: 2,
+              '& .Mui-focusVisible': {
+                outline: '2px solid',
+                outlineColor: 'primary.dark',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                alignSelf: 'flex-start',
+                pr: 1,
+                '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
+              },
+            }),
+          ]}
         >
           {trailingAction}
         </Box>
       )}
       {actions && (
         <CardActions
-          sx={{
-            px: 2,
-            pt: 0,
-            pb: 1.25,
-            justifyContent: 'flex-end',
-            flexWrap: 'wrap',
-            gap: 1,
-            '& .MuiButton-root': { minHeight: 32 },
-            '& .Mui-focusVisible': {
-              outline: '2px solid',
-              outlineColor: 'primary.dark',
-              outlineOffset: '2px',
+          sx={[
+            {
+              px: 2,
+              pt: 0,
+              pb: 1.25,
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              gap: 1,
+              '& .MuiButton-root': { minHeight: 32 },
+              '& .Mui-focusVisible': {
+                outline: '2px solid',
+                outlineColor: 'primary.dark',
+                outlineOffset: '2px',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                '& .MuiButton-root': { minHeight: 44 },
+                '& .MuiIconButton-root': { minWidth: 44, minHeight: 44 },
+              },
+            }),
+          ]}
           disableSpacing
         >
           {actions}
@@ -541,46 +583,66 @@ export type DashboardSnoozedItem = {
   onRestore: () => void;
 };
 
-export function DashboardSnoozedList({
-  items,
-  focusToggle,
-  onToggleFocused,
-}: {
+export type DashboardSnoozed = {
   items: DashboardSnoozedItem[];
   focusToggle?: boolean;
   onToggleFocused?: () => void;
+};
+
+function DashboardSnoozedToggle({
+  count,
+  expanded,
+  controls,
+  onToggle,
+  focus,
+  onFocused,
+}: {
+  count: number;
+  expanded: boolean;
+  controls: string;
+  onToggle: () => void;
+  focus?: boolean;
+  onFocused?: () => void;
 }) {
-  const [showSnoozed, setShowSnoozed] = useState(false);
-  const snoozedListId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!focusToggle || !toggleRef.current) return;
-    toggleRef.current.focus();
-    onToggleFocused?.();
-  }, [focusToggle, onToggleFocused, items.length]);
-
-  if (!items.length) return null;
+    if (!focus || !ref.current) return;
+    ref.current.focus();
+    onFocused?.();
+  }, [focus, onFocused, count]);
 
   return (
-    <Box sx={{ px: 2, py: 1 }}>
-      <Button
-        ref={toggleRef}
-        size="small"
-        aria-expanded={showSnoozed}
-        aria-controls={snoozedListId}
-        onClick={() => setShowSnoozed((show) => !show)}
-      >
-        <span className="ph-unmask">
-          {showSnoozed ? 'Hide snoozed' : 'Show snoozed'} ({items.length})
-        </span>
-      </Button>
-      <Collapse id={snoozedListId} in={showSnoozed} unmountOnExit>
-        <List
-          dense
-          disablePadding
-          sx={{ maxHeight: 'min(36dvh, 18rem)', overflowY: 'auto' }}
-        >
+    <Button
+      ref={ref}
+      size="small"
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onClick={onToggle}
+      sx={(theme) => ({
+        [theme.breakpoints.down('sm')]: { minHeight: 44 },
+      })}
+    >
+      <span className="ph-unmask">
+        {expanded ? 'Hide snoozed' : 'Show snoozed'} ({count})
+      </span>
+    </Button>
+  );
+}
+
+function DashboardSnoozedRows({
+  id,
+  open,
+  items,
+}: {
+  id: string;
+  open: boolean;
+  items: DashboardSnoozedItem[];
+}) {
+  return (
+    <Collapse id={id} in={open} unmountOnExit>
+      <Box sx={{ px: 2, pb: 1 }}>
+        <ShowMoreList dense disableGutters>
           {items.map(
             ({ key, title, details, wakeAt, restoreLabel, onRestore }) => (
               <ListItem
@@ -608,14 +670,17 @@ export function DashboardSnoozedList({
                   size="small"
                   aria-label={restoreLabel}
                   onClick={onRestore}
+                  sx={(theme) => ({
+                    [theme.breakpoints.down('sm')]: { minHeight: 44 },
+                  })}
                 >
                   <span className="ph-unmask">Unsnooze</span>
                 </Button>
               </ListItem>
             )
           )}
-        </List>
-      </Collapse>
-    </Box>
+        </ShowMoreList>
+      </Box>
+    </Collapse>
   );
 }
