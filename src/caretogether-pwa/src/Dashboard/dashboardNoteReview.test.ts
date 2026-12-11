@@ -1,24 +1,7 @@
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import test from 'node:test';
+import { test } from 'vitest';
 import { atom, createStore } from 'jotai';
-import type { Permission as PermissionValue } from '../GeneratedClient';
-
-register(
-  new URL(
-    `data:text/javascript,${encodeURIComponent(`
-    import { readFile } from 'node:fs/promises';
-    import { stripTypeScriptTypes } from 'node:module';
-    export async function load(url, context, nextLoad) {
-      if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
-      const source = stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' });
-      return { format: 'module', shortCircuit: true, source };
-    }
-  `)}`
-  )
-);
-
-const {
+import {
   AccessLevel,
   CombinedFamilyInfo,
   FamilyRecordsAggregate,
@@ -27,13 +10,13 @@ const {
   Permission,
   V1ReferralInfo,
   V1ReferralNoteStatus,
-} = await import('../GeneratedClient.ts');
-const { buildDashboardNoteReview, filterDashboardNoteReview } = await import(
-  './dashboardNoteReview.ts'
-);
-const { runAtomicRecordsCommand } = await import(
-  '../Model/recordsCommandUpdates.ts'
-);
+} from '../GeneratedClient.ts';
+import type { Permission as PermissionValue } from '../GeneratedClient.ts';
+import {
+  buildDashboardNoteReview,
+  filterDashboardNoteReview,
+} from './dashboardNoteReview.ts';
+import { runAtomicRecordsCommand } from '../Model/recordsCommandUpdates.ts';
 
 const names = (id: string) => (id === 'family-1' ? 'Doe Family' : undefined);
 const familyDraft = {

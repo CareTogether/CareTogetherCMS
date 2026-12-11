@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import type { VolunteerInfo } from '../GeneratedClient.ts';
 import type { ApprovalLedgerOccurrence } from '../Approvals/approvalLedgerViewModel.ts';
 import { volunteerRequirementCompletionPersonIds } from './volunteerRequirementCompletionTargets.ts';

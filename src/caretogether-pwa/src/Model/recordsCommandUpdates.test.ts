@@ -1,35 +1,20 @@
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
-import test from 'node:test';
+import { test } from 'vitest';
 import { atom, createStore } from 'jotai';
-import type { RecordsAggregate } from '../GeneratedClient';
-import { createRecordsScopeCache } from './recordsScopeCache.ts';
-
-register(
-  new URL(
-    `data:text/javascript,${encodeURIComponent(`
-  import { readFile } from 'node:fs/promises';
-  import { stripTypeScriptTypes } from 'node:module';
-  export async function load(url, context, nextLoad) {
-    if (!url.endsWith('/GeneratedClient.ts')) return nextLoad(url, context);
-    return { format: 'module', shortCircuit: true,
-      source: stripTypeScriptTypes(await readFile(new URL(url), 'utf8'), { mode: 'transform' }) };
-  }
-`)}`
-  )
-);
-
-const {
+import {
   AddAdultToFamilyCommand,
   CommunityRecordsAggregate,
   FamilyRecordsAggregate,
   FamilyRecordsCommand,
   RecordsClient,
   UndoCreateFamily,
-} = await import('../GeneratedClient.ts');
-const { mergeRecordsCommandResult, runAtomicRecordsCommand } = await import(
-  './recordsCommandUpdates.ts'
-);
+} from '../GeneratedClient.ts';
+import type { RecordsAggregate } from '../GeneratedClient.ts';
+import { createRecordsScopeCache } from './recordsScopeCache.ts';
+import {
+  mergeRecordsCommandResult,
+  runAtomicRecordsCommand,
+} from './recordsCommandUpdates.ts';
 
 const origin = { organizationId: 'tenant', locationId: 'origin' };
 const destination = { ...origin, locationId: 'destination' };

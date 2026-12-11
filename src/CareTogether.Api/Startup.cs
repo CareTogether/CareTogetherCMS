@@ -272,6 +272,7 @@ namespace CareTogether.Api
             );
             var accountsResource = new AccountsResource(accountsEventLog, personAccessEventLog);
             var v1CasesResource = new V1CasesResource(v1CasesEventLog);
+            services.AddSingleton<IV1CasesResource>(v1CasesResource);
             var v1ReferralsResource = new V1ReferralsResource(v1ReferralsEventLog, uploadsStore);
 
             var notesResource = new NotesResource(notesEventLog, draftNotesStore);

@@ -1,5 +1,5 @@
 import { TestFamilyBadge } from './TestFamilyBadge';
-import { Box, Chip, Typography } from '@mui/material';
+import { Box, Chip, Typography, useMediaQuery, useTheme } from '@mui/material';
 import {
   Email as EmailIcon,
   Handshake as HandshakeIcon,
@@ -11,10 +11,12 @@ import { CombinedFamilyInfo } from '../GeneratedClient';
 import { ContactInfoCopyButton } from './ContactInfoCopyButton';
 import { familyLastName } from './FamilyUtils';
 import { PrimaryContactEditor } from './PrimaryContactEditor';
+import type { usePrimaryContactDraft } from './usePrimaryContactDraft';
 import { v2Typography } from './v2Typography';
 
 type FamilyPrimaryHeaderInfoV2Props = {
   family: CombinedFamilyInfo;
+  primaryContactDraft: ReturnType<typeof usePrimaryContactDraft>;
   primaryAddressText?: string;
   primaryEmailAddress?: string;
   primaryPhoneNumber?: string;
@@ -23,11 +25,14 @@ type FamilyPrimaryHeaderInfoV2Props = {
 
 export function FamilyPrimaryHeaderInfoV2({
   family,
+  primaryContactDraft,
   primaryAddressText,
   primaryEmailAddress,
   primaryPhoneNumber,
   onCopied,
 }: FamilyPrimaryHeaderInfoV2Props) {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const familyTypeChip = family.partneringFamilyInfo ? (
     <Chip icon={<HandshakeIcon />} label="Client" />
   ) : family.volunteerFamilyInfo ? (
@@ -46,12 +51,14 @@ export function FamilyPrimaryHeaderInfoV2({
           mb: 0.5,
         }}
       >
-        <Typography variant="h4">
-          {familyLastName(family)}{' '}
-          <Box component="span" className="ph-unmask">
-            Family
-          </Box>
-        </Typography>
+        {isDesktop && (
+          <Typography variant="h4">
+            {familyLastName(family)}{' '}
+            <Box component="span" className="ph-unmask">
+              Family
+            </Box>
+          </Typography>
+        )}
         <TestFamilyBadge family={family} />
         {familyTypeChip}
       </Box>
@@ -65,7 +72,7 @@ export function FamilyPrimaryHeaderInfoV2({
         }}
       >
         <Box>
-          <PrimaryContactEditor family={family} />
+          <PrimaryContactEditor family={family} draft={primaryContactDraft} />
         </Box>
         {primaryEmailAddress && (
           <Box

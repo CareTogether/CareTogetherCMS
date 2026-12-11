@@ -26,6 +26,7 @@ import {
   isOptionalReferralsColumn,
   REFERRALS_SEARCH_FIELD,
 } from './referralsGridColumns';
+import { referralsGridSessionKey } from './referralsGridSessionKey';
 import { referralsInitialSortModel } from './referralsGridSorting';
 import { ReferralsChartsPanel } from './ReferralsChartsPanel';
 import { usePersistedGridFilterModel } from '../Hooks/usePersistedGridFilterModel';
@@ -115,20 +116,7 @@ export function ReferralsDataGridV2({
       ),
     [assignmentRoles, counties, customFields, expanded, rows]
   );
-  const sessionKey = JSON.stringify([
-    rows.length === 0,
-    customFields.map(({ name, type, validValues }) => [
-      name,
-      type,
-      validValues,
-    ]),
-    columns.map(({ field, type, pivotable, chartable }) => [
-      field,
-      type,
-      pivotable,
-      chartable,
-    ]),
-  ]);
+  const sessionKey = referralsGridSessionKey({ rows, customFields, columns });
 
   return (
     <ReferralsGridSession
@@ -228,6 +216,7 @@ function ReferralsGridSession({
             onSortModelChange={pivotActive ? undefined : setSortModel}
             filterModel={filterModel}
             filterModelRestored={filterModelRestored}
+            scrollMemoryKey={pivotActive ? undefined : 'referrals'}
             onFilterModelChange={onFilterModelChange}
             filterDebounceMs={200}
             columnVisibilityModel={visibleColumns}

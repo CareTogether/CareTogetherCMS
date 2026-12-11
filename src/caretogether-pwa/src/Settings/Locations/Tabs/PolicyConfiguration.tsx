@@ -1,4 +1,8 @@
 import { Stack } from '@mui/material';
+import {
+  fillPageHeightSx,
+  settingsSectionFillsPage,
+} from '../../settingsSections';
 import { EffectiveLocationPolicy } from '../../../GeneratedClient';
 import { ActionDefinitionsTab } from './PolicyConfiguration/ActionDefinitionsTab';
 import { CasePolicyTab } from './PolicyConfiguration/CasePolicyTab';
@@ -43,8 +47,8 @@ export function PolicyConfiguration({
       sx={{
         maxWidth: isTableBasedSection ? undefined : 1200,
         minWidth: 0,
-        pb: 4,
         width: '100%',
+        ...(settingsSectionFillsPage(section) ? fillPageHeightSx : { pb: 4 }),
       }}
     >
       {section === 'actionDefinitions' && (

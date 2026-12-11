@@ -17,25 +17,35 @@ export interface IInlineEditor<T> {
   saveButton: false | ReactElement;
 }
 
+type InlineEditorControl<T> = Pick<
+  IInlineEditor<T>,
+  'value' | 'editing' | 'setValue' | 'setEditing'
+> & { pending: boolean };
+
 export function useInlineEditor<T, U>(
   onSave: (value: T) => Promise<U>,
   savedValue?: T,
-  validate?: (value?: T) => boolean
+  validate?: (value?: T) => boolean,
+  control?: InlineEditorControl<T>
 ): IInlineEditor<T> {
   const withBackdrop = useBackdrop();
 
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(savedValue);
+  const [localEditing, setLocalEditing] = useState(false);
+  const [localValue, setLocalValue] = useState(savedValue);
+  const editing = control ? control.editing : localEditing;
+  const value = control ? control.value : localValue;
+  const setValue = control?.setValue ?? setLocalValue;
+  const setEditing = control?.setEditing ?? setLocalEditing;
 
   async function saveChanges() {
     await withBackdrop(async () => {
       await onSave(value as T);
-      setEditing(false);
+      if (!control) setEditing(false);
     });
   }
   function cancelEditing() {
     setEditing(false);
-    setValue(savedValue);
+    if (!control) setValue(savedValue);
   }
 
   return {
@@ -57,6 +67,7 @@ export function useInlineEditor<T, U>(
     ),
     cancelButton: editing && (
       <Button
+        disabled={control?.pending}
         onClick={() => cancelEditing()}
         variant="contained"
         size="small"
@@ -70,6 +81,7 @@ export function useInlineEditor<T, U>(
     saveButton: editing && (
       <Button
         disabled={
+          control?.pending ||
           value === savedValue ||
           typeof value === 'undefined' ||
           (typeof validate !== 'undefined' && !validate(value))

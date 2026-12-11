@@ -1,10 +1,18 @@
 import { DrawerFooter } from '../Generic/DrawerFooter';
 import { Fragment, useState } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
 import {
+  Alert,
   Autocomplete,
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Drawer,
+  IconButton,
   Stack,
   TextField,
   Typography,
@@ -25,13 +33,26 @@ type FunctionAssignmentsSectionProps = {
   assignments: AssignedIndividualVolunteer[];
   policies: FunctionAssignmentPolicy[];
   canEdit: boolean;
+  stackHeader?: boolean;
   onAssign: (personId: string, assignmentRole: string) => Promise<void>;
   onUnassign: (personId: string, assignmentRole: string) => Promise<void>;
+};
+
+type AssignmentDrawerControl = {
+  draftAssignments: Record<string, string | null>;
+  onChange: (role: string, personId: string | null) => void;
+  dirty: boolean;
+  saving: boolean;
+  canSave: boolean;
+  blocked: boolean;
+  error?: string;
+  onSave: () => Promise<void>;
 };
 
 type FunctionAssignmentsEditorDrawerProps = {
   title?: string;
   open: boolean;
+  control?: AssignmentDrawerControl;
   assignments: AssignedIndividualVolunteer[];
   policies: FunctionAssignmentPolicy[];
   onClose: () => void;
@@ -42,6 +63,7 @@ type FunctionAssignmentsEditorDrawerProps = {
 export function FunctionAssignmentsEditorDrawer({
   title = 'Edit Function Assignments',
   open,
+  control,
   assignments,
   policies,
   onClose,
@@ -49,7 +71,9 @@ export function FunctionAssignmentsEditorDrawer({
   onUnassign,
 }: FunctionAssignmentsEditorDrawerProps) {
   const withBackdrop = useBackdrop();
-  const [isSaving, setIsSaving] = useState(false);
+  const [localSaving, setIsSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const isSaving = control?.saving ?? localSaving;
   const { applyFunctionAssignmentChanges } = useFunctionAssignmentCommands({
     onAssign,
     onUnassign,
@@ -59,15 +83,24 @@ export function FunctionAssignmentsEditorDrawer({
       open,
       assignments,
       policies,
+      controlledDraft: control?.draftAssignments,
     });
 
   function closeDrawer() {
     if (isSaving) return;
+    if (control?.dirty) {
+      setConfirmDiscard(true);
+      return;
+    }
 
     onClose();
   }
 
   async function saveAssignments() {
+    if (control) {
+      if (!isSaving && canSave && control.canSave) await control.onSave();
+      return;
+    }
     setIsSaving(true);
     try {
       await withBackdrop(async () => {
@@ -99,7 +132,24 @@ export function FunctionAssignmentsEditorDrawer({
         spacing={2}
         sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}
       >
-        <Typography variant="h6">{title}</Typography>
+        {control ? (
+          <Stack
+            direction="row"
+            sx={{ justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <Typography variant="h6">{title}</Typography>
+            <IconButton
+              aria-label="Close assignment editor"
+              disabled={isSaving}
+              onClick={closeDrawer}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+        ) : (
+          <Typography variant="h6">{title}</Typography>
+        )}
+        {control?.error && <Alert severity="warning">{control.error}</Alert>}
 
         {editorRows.map(({ assignmentRole, options, selectedCandidate }) => {
           return (
@@ -117,10 +167,15 @@ export function FunctionAssignmentsEditorDrawer({
                   option.personId === value.personId
                 }
                 groupBy={(option) => option.candidateType}
-                disabled={isSaving}
+                disabled={isSaving || control?.blocked}
                 noOptionsText="No eligible people available"
                 onChange={(_, candidate) => {
-                  updateAssignment(assignmentRole, candidate);
+                  if (control)
+                    control.onChange(
+                      assignmentRole,
+                      candidate?.personId ?? null
+                    );
+                  else updateAssignment(assignmentRole, candidate);
                 }}
                 renderInput={(params) => (
                   <TextField
@@ -149,7 +204,7 @@ export function FunctionAssignmentsEditorDrawer({
         </Button>
         <Button
           variant="contained"
-          disabled={isSaving || !canSave}
+          disabled={isSaving || !canSave || control?.canSave === false}
           onClick={() => {
             void saveAssignments();
           }}
@@ -157,6 +212,37 @@ export function FunctionAssignmentsEditorDrawer({
           Save
         </Button>
       </DrawerFooter>
+      {control && (
+        <Dialog
+          open={open && confirmDiscard}
+          onClose={() => setConfirmDiscard(false)}
+          aria-labelledby="family-assignment-discard-title"
+        >
+          <DialogTitle id="family-assignment-discard-title">
+            Discard assignment changes?
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Your unsaved assignment changes will be lost.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button autoFocus onClick={() => setConfirmDiscard(false)}>
+              Keep editing
+            </Button>
+            <Button
+              color="error"
+              disabled={isSaving}
+              onClick={() => {
+                setConfirmDiscard(false);
+                onClose();
+              }}
+            >
+              Discard changes
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
     </Drawer>
   );
 }
@@ -166,6 +252,7 @@ export function FunctionAssignmentsSection({
   assignments,
   policies,
   canEdit,
+  stackHeader = false,
   onAssign,
   onUnassign,
 }: FunctionAssignmentsSectionProps) {
@@ -188,9 +275,14 @@ export function FunctionAssignmentsSection({
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
+        direction={stackHeader ? 'column' : { xs: 'column', sm: 'row' }}
         spacing={2}
-        sx={{ alignItems: { xs: 'stretch', sm: 'center' }, mb: 1 }}
+        sx={{
+          alignItems: stackHeader
+            ? 'flex-start'
+            : { xs: 'stretch', sm: 'center' },
+          mb: 1,
+        }}
       >
         <Typography variant="h3">{title}</Typography>
         {canEdit && (

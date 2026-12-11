@@ -14,30 +14,35 @@ type UseFunctionAssignmentsEditorViewModelParameters = {
   open: boolean;
   assignments: AssignedIndividualVolunteer[];
   policies: FunctionAssignmentPolicy[];
+  controlledDraft?: Record<string, string | null>;
 };
 
 export function useFunctionAssignmentsEditorViewModel({
   open,
   assignments,
   policies,
+  controlledDraft,
 }: UseFunctionAssignmentsEditorViewModelParameters) {
-  const [draftAssignments, setDraftAssignments] = useState<
+  const [localDraft, setDraftAssignments] = useState<
     Record<string, string | null>
   >({});
-  const { getOptionsForRole, peopleById, roles } =
+  const draftAssignments = controlledDraft ?? localDraft;
+  const isControlled = controlledDraft !== undefined;
+  const { candidatesByRole, getOptionsForRole, peopleById, roles } =
     useFunctionAssignmentsViewModel({
       assignments,
       policies,
     });
 
   useEffect(() => {
+    if (isControlled) return;
     if (!open) {
       setDraftAssignments({});
       return;
     }
 
     setDraftAssignments(buildDraftAssignments(assignments, roles, peopleById));
-  }, [assignments, open, peopleById, roles]);
+  }, [assignments, isControlled, open, peopleById, roles]);
 
   const editorRows = useMemo(
     () =>
@@ -74,7 +79,15 @@ export function useFunctionAssignmentsEditorViewModel({
 
   return {
     assignmentChanges,
-    canSave: true,
+    canSave:
+      !isControlled ||
+      assignmentChanges.every(
+        (change) =>
+          change.kind === 'unassign' ||
+          candidatesByRole
+            .get(change.assignmentRole)
+            ?.some(({ personId }) => personId === change.personId)
+      ),
     editorRows,
     updateAssignment,
   };

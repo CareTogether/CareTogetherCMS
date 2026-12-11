@@ -17,7 +17,7 @@ import { Note } from '../GeneratedClient';
 import { ValidateDatePicker } from '../Generic/Forms/ValidateDatePicker';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
-import { useLocationConfiguration } from '../Model/ConfigurationModel';
+import { useLocationConfigurationLoadable } from '../Model/ConfigurationModel';
 
 interface AddEditNoteDrawerProps {
   familyId: string;
@@ -37,7 +37,7 @@ export function AddEditNoteDrawer({
   });
   const { contents, backdatedTimestampLocal, accessLevel } = fields;
   const directoryModel = useDirectoryModel();
-  const locationConfiguration = useLocationConfiguration();
+  const locationConfiguration = useLocationConfigurationLoadable();
   const accessLevels = locationConfiguration?.accessLevels || [];
   const withBackdrop = useBackdrop();
 

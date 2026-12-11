@@ -1,11 +1,29 @@
 import { Drawer } from '@mui/material';
-import { ReactNode, useState, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+
+export const SidePanelSavingContext = createContext<
+  ((saving: boolean) => void) | undefined
+>(undefined);
 
 // The panel component is created once per hook instance so its identity stays stable
 // across renders. A component defined inline would be a new type on every render and
 // React would remount the panel content, discarding any state it holds (drafts, saving).
-function createSidePanel(className?: string, padded = true) {
+function createSidePanel(
+  className?: string,
+  beforeClose?: () => Promise<boolean>,
+  padded = true
+) {
   let open = false;
+  let saving = false;
+  const setSaving = (value: boolean) => {
+    saving = value;
+  };
   const listeners = new Set<() => void>();
 
   const setOpen = (next: boolean) => {
@@ -23,6 +41,10 @@ function createSidePanel(className?: string, padded = true) {
 
   const openSidePanel = () => setOpen(true);
   const closeSidePanel = () => setOpen(false);
+  const requestCloseSidePanel = async () => {
+    if (saving) return;
+    if (!beforeClose || (await beforeClose())) closeSidePanel();
+  };
 
   function SidePanel({ children }: { children: ReactNode }) {
     const isOpen = useSyncExternalStore(subscribe, getOpen);
@@ -35,7 +57,7 @@ function createSidePanel(className?: string, padded = true) {
         disableRestoreFocus
         anchor="right"
         open={isOpen}
-        onClose={closeSidePanel}
+        onClose={requestCloseSidePanel}
         slotProps={{
           paper: {
             sx: padded
@@ -47,18 +69,33 @@ function createSidePanel(className?: string, padded = true) {
           },
         }}
       >
-        {children}
+        <SidePanelSavingContext.Provider value={setSaving}>
+          {children}
+        </SidePanelSavingContext.Provider>
       </Drawer>
     );
   }
 
-  return { SidePanel, openSidePanel, closeSidePanel };
+  return { SidePanel, openSidePanel, closeSidePanel, requestCloseSidePanel };
 }
 
 export function useSidePanel({
   className,
+  onBeforeClose,
   padded,
-}: { className?: string; padded?: boolean } = {}) {
-  const [sidePanel] = useState(() => createSidePanel(className, padded));
+}: {
+  className?: string;
+  onBeforeClose?: () => Promise<boolean>;
+  padded?: boolean;
+} = {}) {
+  const beforeClose = useRef(onBeforeClose);
+  beforeClose.current = onBeforeClose;
+  const [sidePanel] = useState(() =>
+    createSidePanel(
+      className,
+      () => beforeClose.current?.() ?? Promise.resolve(true),
+      padded
+    )
+  );
   return sidePanel;
 }
