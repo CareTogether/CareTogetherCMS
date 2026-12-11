@@ -435,9 +435,9 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
           sx={{ px: 2, pb: 1, alignItems: 'center', flexWrap: 'wrap' }}
         >
           <Typography variant="body2" color="text.secondary">
-            {olderPastDueCount} older unresolved{' '}
-            {olderPastDueCount === 1 ? 'requirement' : 'requirements'}{' '}
-            outside this window.
+            {olderPastDueCount === 1
+              ? "1 older requirement isn't shown."
+              : `${olderPastDueCount} older requirements aren't shown.`}
           </Typography>
           <Button
             size="small"

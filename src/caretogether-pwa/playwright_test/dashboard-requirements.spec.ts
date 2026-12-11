@@ -527,7 +527,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   await page.getByRole('option', { name: 'Last 7 days', exact: true }).click();
   await expect(upcomingTimeFrame).toHaveText('Next 7 days');
   await expect(
-    pastDue.getByText('1 older unresolved requirement outside this window.')
+    pastDue.getByText("1 older requirement isn't shown.")
   ).toBeVisible();
   await expect(pastDue.getByLabel('0 requirements')).toBeVisible();
 
