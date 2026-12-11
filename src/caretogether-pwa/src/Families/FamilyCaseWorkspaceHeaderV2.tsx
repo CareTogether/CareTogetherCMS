@@ -45,16 +45,11 @@ type FamilyCaseWorkspaceHeaderV2Props = {
   canViewFunctionAssignments: boolean;
   canEditFunctionAssignments: boolean;
   functionAssignmentPolicies: FunctionAssignmentPolicy[];
-  onAssign: (
-    v1CaseId: string,
-    personId: string,
-    assignmentRole: string
-  ) => Promise<void>;
-  onUnassign: (
-    v1CaseId: string,
-    personId: string,
-    assignmentRole: string
-  ) => Promise<void>;
+  onEditFunctionAssignment: (
+    caseId: string,
+    role: string,
+    initialChoice: string | null
+  ) => void;
   canCloseV1Case: boolean;
   canReopenSelectedV1Case: boolean;
   currentReferral?: V1Referral;
@@ -92,8 +87,7 @@ export function FamilyCaseWorkspaceHeaderV2({
   canViewFunctionAssignments,
   canEditFunctionAssignments,
   functionAssignmentPolicies,
-  onAssign,
-  onUnassign,
+  onEditFunctionAssignment,
   canCloseV1Case,
   canReopenSelectedV1Case,
   currentReferral,
@@ -213,12 +207,7 @@ export function FamilyCaseWorkspaceHeaderV2({
                       (policy) => policy.assignmentRole === assignmentRole
                     )}
                     canEdit={canEditFunctionAssignments}
-                    onAssign={(personId, assignmentRole) =>
-                      onAssign(selectedV1Case.id, personId, assignmentRole)
-                    }
-                    onUnassign={(personId, assignmentRole) =>
-                      onUnassign(selectedV1Case.id, personId, assignmentRole)
-                    }
+                    onEdit={onEditFunctionAssignment}
                   />
                 ))}
               {currentReferral && (

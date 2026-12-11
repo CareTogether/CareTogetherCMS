@@ -1,18 +1,16 @@
 import Grid from '../Generic/GridLegacyCompat';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Box,
   Button,
   CircularProgress,
+  Chip,
   Divider,
   Stack,
   Typography,
   Snackbar,
   Alert,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
   Menu,
   MenuItem,
   useMediaQuery,
@@ -21,7 +19,6 @@ import {
 import {
   AddCircle as AddCircleIcon,
   CloudUpload as CloudUploadIcon,
-  MoreVert as MoreVertIcon,
 } from '@mui/icons-material';
 
 import { familyNameString } from '../Families/FamilyName';
@@ -49,12 +46,17 @@ import { FunctionAssignmentsSection } from '../FunctionAssignments/FunctionAssig
 import { useReferralDetailsCommands } from './useReferralDetailsCommands';
 import { useReferralFamilyCaseWorkflow } from './useReferralFamilyCaseWorkflow';
 import { useReferralDetailsViewModel } from './useReferralDetailsViewModel';
+import { RecordHeader } from '../Generic/RecordHeader';
 
 export function ReferralDetailsPage() {
   useScreenTitle('Referrals');
   const theme = useTheme();
-  const isDesktop = useMediaQuery(theme.breakpoints.up('sm'));
+  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isDesktop) setMenuAnchor(null);
+  }, [isDesktop]);
 
   const { referralId } = useParams<{ referralId: string }>();
   const appNavigate = useAppNavigate();
@@ -144,7 +146,7 @@ export function ReferralDetailsPage() {
 
   const currentReferral = referral;
   const hasMobileActions =
-    canEditReferral ||
+    (!isClosed && canEditReferral) ||
     (isOpen && canCloseReferral) ||
     canCreateClientFamily ||
     canSelectFamily;
@@ -164,63 +166,112 @@ export function ReferralDetailsPage() {
     verticalAlign: 'baseline',
   };
 
+  const canUploadDocuments = !isClosed && canEditReferral;
+  const statusWithDate = formatStatusWithDate(
+    currentReferral.status,
+    currentReferral.createdAtUtc,
+    currentReferral.acceptedAtUtc,
+    currentReferral.closedAtUtc
+  );
+
+  const activity = (
+    <ReferralTimeline
+      referral={currentReferral}
+      canManageNotes={canEditReferral}
+    />
+  );
+  const functionAssignments = functionAssignmentsEnabled &&
+    canViewFunctionAssignments && (
+      <Grid item xs={12} sx={{ mt: isDesktop ? 2 : undefined }}>
+        <FunctionAssignmentsSection
+          assignments={currentReferral.assignedIndividualVolunteers ?? []}
+          policies={functionAssignmentPolicies}
+          canEdit={canEditFunctionAssignments}
+          stackHeader={!isDesktop}
+          onAssign={(personId, assignmentRole) =>
+            assignIndividualVolunteerToReferral(
+              currentReferral.referralId,
+              personId,
+              assignmentRole
+            )
+          }
+          onUnassign={(personId, assignmentRole) =>
+            unassignIndividualVolunteerFromReferral(
+              currentReferral.referralId,
+              personId,
+              assignmentRole
+            )
+          }
+        />
+      </Grid>
+    );
+
   return (
     <Grid
       container
       sx={{
         p: { xs: 0, sm: 3 },
-        pt: { xs: 1, sm: 3 },
+        pt: { xs: 0, sm: 1, lg: 3 },
         width: '100%',
         minWidth: 0,
-        overflowWrap: { xs: 'anywhere', md: 'normal' },
+        overflowWrap: { xs: 'anywhere', lg: 'normal' },
       }}
       spacing={0}
     >
+      {!isDesktop && (
+        <RecordHeader
+          title={currentReferral.title}
+          titleVariant="h5"
+          subtitle={<Chip label={statusWithDate} size="small" />}
+          actions={{
+            canAddNotes: canEditReferral,
+            canUploadDocuments,
+            onAddNote: () => setOpenAddNoteDrawer(true),
+            onUploadDocuments: () => setOpenUploadDocumentDrawer(true),
+          }}
+          menu={
+            hasMobileActions
+              ? {
+                  'aria-label': 'referral actions',
+                  'aria-controls': menuAnchor
+                    ? 'referral-actions-menu'
+                    : undefined,
+                  'aria-expanded': Boolean(menuAnchor),
+                  onClick: (event) => setMenuAnchor(event.currentTarget),
+                }
+              : undefined
+          }
+        />
+      )}
       <Grid
         item
         xs={12}
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: { xs: 'stretch', md: 'center' },
-          flexDirection: { xs: 'column', md: 'row' },
-          gap: { xs: 2, md: 0 },
+          alignItems: { xs: 'stretch', lg: 'center' },
+          flexDirection: { xs: 'column', lg: 'row' },
+          flexWrap: 'wrap',
+          gap: 2,
           mb: { xs: 2, sm: 3 },
         }}
       >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 1,
-            minWidth: 0,
-          }}
-        >
-          <Typography variant="h5" sx={{ fontWeight: 600, minWidth: 0 }}>
-            {currentReferral.title}
-          </Typography>
-          {!isDesktop && hasMobileActions && (
-            <IconButton
-              aria-label="referral actions"
-              aria-controls={menuAnchor ? 'referral-actions-menu' : undefined}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(menuAnchor)}
-              onClick={(event) => setMenuAnchor(event.currentTarget)}
-              sx={{
-                border: 1,
-                borderColor: 'primary.main',
-                borderRadius: 1,
-                color: 'primary.main',
-                flexShrink: 0,
-                width: 44,
-                height: 44,
-              }}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
+        {isDesktop && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1,
+              minWidth: 0,
+              flex: { lg: '1 1 auto' },
+            }}
+          >
+            <Typography variant="h5" sx={{ fontWeight: 600, minWidth: 0 }}>
+              {currentReferral.title}
+            </Typography>
+          </Box>
+        )}
 
         <Box
           sx={{
@@ -232,17 +283,20 @@ export function ReferralDetailsPage() {
                   ? 'grid'
                   : 'none',
               sm: 'grid',
-              md: 'flex',
+              lg: 'flex',
             },
             gridTemplateColumns: {
               xs: 'minmax(0, 1fr)',
               sm: 'repeat(2, minmax(0, 1fr))',
             },
             alignItems: 'center',
-            gap: { xs: 1, md: 3 },
+            gap: { xs: 1, lg: 3 },
+            flexShrink: 0,
+            maxWidth: '100%',
             '& > .MuiButton-root': {
-              minHeight: { xs: 44, md: 'auto' },
-              height: { xs: '100%', md: 'auto' },
+              minHeight: { xs: 44, lg: 'auto' },
+              height: { xs: '100%', lg: 'auto' },
+              whiteSpace: 'nowrap',
             },
           }}
         >
@@ -312,11 +366,20 @@ export function ReferralDetailsPage() {
           onClose={() => setMenuAnchor(null)}
           onClick={() => setMenuAnchor(null)}
           slotProps={{
+            backdrop: {
+              invisible: false,
+              sx: {
+                backgroundColor: {
+                  xs: 'rgba(0, 0, 0, 0.5)',
+                  lg: 'transparent',
+                },
+              },
+            },
             list: { 'aria-label': 'Referral actions' },
             paper: {
               sx: {
                 '& .MuiMenuItem-root': {
-                  minHeight: 44,
+                  minHeight: { xs: 48, lg: 'auto' },
                   whiteSpace: 'normal',
                   overflowWrap: 'anywhere',
                 },
@@ -344,72 +407,55 @@ export function ReferralDetailsPage() {
               Select Family
             </MenuItem>
           )}
-          {canEditReferral && (
-            <MenuItem onClick={() => setOpenAddNoteDrawer(true)}>
-              <ListItemIcon>
-                <AddCircleIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText primary="Add Note" />
-            </MenuItem>
-          )}
-          {!isClosed && canEditReferral && (
-            <MenuItem onClick={() => setOpenUploadDocumentDrawer(true)}>
-              <ListItemIcon>
-                <CloudUploadIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText primary="Upload" />
-            </MenuItem>
-          )}
         </Menu>
       )}
 
       <Grid item xs={12} container spacing={0}>
-        <Grid
-          item
-          xs={12}
-          md={4}
-          sx={{ pr: { md: 2 }, mb: { xs: 2, sm: 3, md: 0 } }}
-        >
-          <Box
-            sx={{
-              display: { xs: 'none', sm: 'flex' },
-              gap: 1,
-              mb: 1,
-              flexWrap: 'wrap',
-            }}
+        {isDesktop && (
+          <Grid
+            item
+            xs={12}
+            md={4}
+            sx={{ pr: { md: 2 }, mb: { xs: 2, sm: 3, md: 0 } }}
           >
-            {canEditReferral && (
-              <Button
-                variant="contained"
-                size="small"
-                sx={{ margin: 1 }}
-                startIcon={<AddCircleIcon />}
-                onClick={() => setOpenAddNoteDrawer(true)}
-              >
-                Note
-              </Button>
-            )}
+            <Box
+              sx={{
+                display: { xs: 'none', lg: 'flex' },
+                gap: 1,
+                mb: 1,
+                flexWrap: 'wrap',
+              }}
+            >
+              {canEditReferral && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  sx={{ margin: 1 }}
+                  startIcon={<AddCircleIcon />}
+                  onClick={() => setOpenAddNoteDrawer(true)}
+                >
+                  Note
+                </Button>
+              )}
 
-            {!isClosed && canEditReferral && (
-              <Button
-                variant="contained"
-                size="small"
-                sx={{ margin: 1 }}
-                startIcon={<CloudUploadIcon />}
-                onClick={() => setOpenUploadDocumentDrawer(true)}
-              >
-                Upload
-              </Button>
-            )}
-          </Box>
+              {!isClosed && canEditReferral && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  sx={{ margin: 1 }}
+                  startIcon={<CloudUploadIcon />}
+                  onClick={() => setOpenUploadDocumentDrawer(true)}
+                >
+                  Upload
+                </Button>
+              )}
+            </Box>
 
-          <ReferralTimeline
-            referral={currentReferral}
-            canManageNotes={canEditReferral}
-          />
-        </Grid>
+            {activity}
+          </Grid>
+        )}
 
-        <Grid item xs={12} md={8}>
+        <Grid item xs={12} sm={6} md={7} lg={8} sx={{ pr: { sm: 2, lg: 0 } }}>
           <Grid
             item
             xs={12}
@@ -423,14 +469,8 @@ export function ReferralDetailsPage() {
             }}
           >
             <Stack spacing={{ xs: 1, sm: 0.5 }}>
-              <Typography>
-                <strong>Status:</strong>{' '}
-                {formatStatusWithDate(
-                  currentReferral.status,
-                  currentReferral.createdAtUtc,
-                  currentReferral.acceptedAtUtc,
-                  currentReferral.closedAtUtc
-                )}
+              <Typography sx={{ display: { xs: 'none', sm: 'block' } }}>
+                <strong>Status:</strong> {statusWithDate}
               </Typography>
 
               {family ? (
@@ -523,34 +563,12 @@ export function ReferralDetailsPage() {
             </Grid>
           )}
 
-          {functionAssignmentsEnabled && canViewFunctionAssignments && (
-            <Grid item xs={12} sx={{ mt: { xs: 1.5, sm: 2 } }}>
-              <FunctionAssignmentsSection
-                assignments={currentReferral.assignedIndividualVolunteers ?? []}
-                policies={functionAssignmentPolicies}
-                canEdit={canEditFunctionAssignments}
-                onAssign={(personId, assignmentRole) =>
-                  assignIndividualVolunteerToReferral(
-                    currentReferral.referralId,
-                    personId,
-                    assignmentRole
-                  )
-                }
-                onUnassign={(personId, assignmentRole) =>
-                  unassignIndividualVolunteerFromReferral(
-                    currentReferral.referralId,
-                    personId,
-                    assignmentRole
-                  )
-                }
-              />
-            </Grid>
-          )}
+          {isDesktop && functionAssignments}
 
           <Divider sx={{ width: '100%', my: { xs: 2, sm: 3 } }} />
 
           <Grid container spacing={2}>
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} lg={6}>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Incomplete Requirements
               </Typography>
@@ -564,7 +582,7 @@ export function ReferralDetailsPage() {
               ))}
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} lg={6}>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Completed Requirements
               </Typography>
@@ -618,6 +636,25 @@ export function ReferralDetailsPage() {
             )}
           </Grid>
         </Grid>
+        {!isDesktop && (
+          <Grid
+            item
+            xs={12}
+            sm={6}
+            md={5}
+            sx={{ minWidth: 0, mt: { xs: 2, sm: 0 } }}
+          >
+            <Stack spacing={2}>
+              {functionAssignments}
+              <Box>
+                <Typography className="ph-unmask" variant="h6">
+                  Activity
+                </Typography>
+                {activity}
+              </Box>
+            </Stack>
+          </Grid>
+        )}
       </Grid>
 
       {openCreateFamily && canCreateClientFamily && (

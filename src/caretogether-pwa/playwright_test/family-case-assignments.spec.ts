@@ -633,7 +633,7 @@ test.describe('UIV2 case function assignments @pr', () => {
     }
   });
 
-  test('switching selected cases discards an open assignment draft', async ({
+  test('switching selected cases retains each case assignment draft', async ({
     page,
   }) => {
     await openFamily(page);
@@ -660,6 +660,107 @@ test.describe('UIV2 case function assignments @pr', () => {
       page.getByRole('combobox', { name: 'Assigned person' })
     ).toHaveValue('Han Solo');
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Discard assignment changes?' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: /Closed Case/ }).click();
+    await page
+      .getByRole('button', { name: 'Edit Case Manager', exact: true })
+      .click();
+    await expect(
+      page.getByRole('combobox', { name: 'Assigned person' })
+    ).toHaveValue('');
+  });
+
+  test('preserves a dirty assignment through workspace remount and resize', async ({
+    page,
+  }) => {
+    const commands = await prepareAssignments(page, {
+      commandRole: assignmentRole,
+    });
+    await page.setViewportSize({ width: 600, height: 900 });
+    await openFamily(page);
+    await page.setViewportSize({ width: 599, height: 900 });
+    const edit = page.getByRole('button', {
+      name: 'Edit Case Manager',
+      exact: true,
+    });
+    const field = page.getByRole('combobox', { name: 'Assigned person' });
+    const confirmation = page.getByRole('dialog', {
+      name: 'Discard assignment changes?',
+    });
+    await edit.click();
+    await clearAssignedPerson(page, 'Han Solo');
+    const workspace = page.locator('[data-tour="family-type-tools"]');
+    const section = page.locator('#family-screen-section-select');
+    const selectSectionBehindDrawer = async (
+      value: 'documents' | 'overview'
+    ) => {
+      await expect(section).toHaveAttribute('aria-expanded', 'false');
+      await section.dispatchEvent(
+        'keydown',
+        { key: 'ArrowDown' },
+        { timeout: 5_000 }
+      );
+      await expect(section).toHaveAttribute('aria-expanded', 'true');
+      const listbox = page
+        .getByRole('listbox', { includeHidden: true })
+        .filter({
+          has: page.locator(`[role="option"][data-value="${value}"]`),
+        });
+      await listbox
+        .locator(`[role="option"][data-value="${value}"]`)
+        .dispatchEvent('click', undefined, { timeout: 5_000 });
+      await expect(section).toHaveAttribute('aria-expanded', 'false');
+    };
+    await selectSectionBehindDrawer('documents');
+    await expect(workspace).toHaveCount(0);
+    await expect(field).toHaveValue('');
+    await selectSectionBehindDrawer('overview');
+    await expect(workspace).toHaveCount(1);
+    await expect(field).toHaveValue('');
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect(field).toHaveValue('');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    await expect(field).toHaveValue('');
+
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    const drawer = page.locator('.MuiDrawer-root').filter({
+      has: page.getByRole('heading', {
+        name: 'Edit Case Manager',
+        exact: true,
+      }),
+    });
+    const backdrop = drawer.locator('.MuiBackdrop-root');
+    const paperBox = await drawer.locator('.MuiDrawer-paper').boundingBox();
+    const backdropBox = await backdrop.boundingBox();
+    if (!paperBox || !backdropBox)
+      throw new Error('The assignment drawer or backdrop is not visible');
+    const exposedWidth = paperBox.x - backdropBox.x;
+    expect(exposedWidth).toBeGreaterThan(0);
+    await backdrop.click({
+      position: {
+        x: exposedWidth / 2,
+        y: paperBox.y + paperBox.height / 2 - backdropBox.y,
+      },
+      timeout: 5_000,
+    });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirmation).toBeHidden();
+    await page.getByRole('button', { name: 'Close assignment editor' }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(field).toHaveCount(0);
+    await edit.click();
+    await expect(field).toHaveValue('Han Solo');
+    expect(commands).toEqual([]);
   });
 });
 
