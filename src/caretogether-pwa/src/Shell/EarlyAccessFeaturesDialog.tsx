@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
-  Button,
   Dialog,
   DialogActions,
   DialogContent,
@@ -15,6 +14,7 @@ import {
 } from '@mui/material';
 import type { EarlyAccessFeature } from 'posthog-js';
 import { useActiveFeatureFlags, usePostHog } from 'posthog-js/react';
+import { CancelButton } from '../Generic/CancelButton';
 
 type EarlyAccessFeaturesDialogProps = {
   open: boolean;
@@ -156,7 +156,7 @@ export function EarlyAccessFeaturesDialog({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Close</Button>
+        <CancelButton onClick={onClose}>Close</CancelButton>
       </DialogActions>
     </Dialog>
   );

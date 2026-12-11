@@ -17,6 +17,7 @@ import { useBackdrop } from '../../Hooks/useBackdrop';
 import { organizationConfigurationEdited } from '../../Model/ConfigurationModel';
 import { useRequiredSelectedLocationContext } from '../../Model/Data';
 import { useSetAtom } from 'jotai';
+import { CancelButton } from '../../Generic/CancelButton';
 
 type OrganizationCategoryEditorDrawerProps = {
   categories: OrganizationCategory[];
@@ -134,9 +135,9 @@ export function OrganizationCategoryEditorDrawer({
               gap: 1,
             }}
           >
-            <Button className="ph-unmask" color="secondary" onClick={onClose}>
+            <CancelButton className="ph-unmask" onClick={onClose}>
               Cancel
-            </Button>
+            </CancelButton>
             <Button
               className="ph-unmask"
               type="submit"

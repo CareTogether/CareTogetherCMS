@@ -26,6 +26,7 @@ import {
   matrixOwner,
   matrixRequirements,
 } from './casePolicyMatrix';
+import { CancelButton } from '../../../../Generic/CancelButton';
 
 export function MatrixAddActionDialog({
   open,
@@ -285,7 +286,7 @@ export function MatrixAddActionDialog({
           borderColor: 'divider',
         }}
       >
-        <Button onClick={onClose}>Cancel</Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         {existing && (
           <Button
             variant="contained"

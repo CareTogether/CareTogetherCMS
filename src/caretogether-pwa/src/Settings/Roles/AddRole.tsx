@@ -14,6 +14,7 @@ import { api } from '../../Api/Api';
 import { useSetAtom } from 'jotai';
 import { useRequiredSelectedLocationContext } from '../../Model/Data';
 import { organizationConfigurationEdited } from '../../Model/ConfigurationModel';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface DrawerProps {
   onClose: () => void;
@@ -107,14 +108,12 @@ export function AddRole({ onClose }: AddEditRoleDrawerProps) {
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
 
         <Button
           type="submit"

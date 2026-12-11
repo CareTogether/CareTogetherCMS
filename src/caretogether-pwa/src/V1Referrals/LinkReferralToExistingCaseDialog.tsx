@@ -10,6 +10,7 @@ import {
   RadioGroup,
   Typography,
 } from '@mui/material';
+import { CancelButton } from '../Generic/CancelButton';
 
 export interface LinkReferralToExistingCaseOption {
   id: string;
@@ -69,14 +70,9 @@ export function LinkReferralToExistingCaseDialog({
       </DialogContent>
 
       <DialogActions>
-        <Button
-          color="secondary"
-          variant="contained"
-          onClick={onClose}
-          disabled={working}
-        >
+        <CancelButton onClick={onClose} disabled={working}>
           Not now
-        </Button>
+        </CancelButton>
 
         <Button
           variant="contained"

@@ -16,6 +16,7 @@ import { useRequiredSelectedLocationContext } from '../../../../Model/Data';
 import { CTAutocomplete } from '../../../../Generic/Forms/CTAutocomplete';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import { camelCaseToSpaces } from '../../../../Utilities/stringUtils';
+import { CancelButton } from '../../../../Generic/CancelButton';
 
 export type AccessLevelData = {
   id?: string;
@@ -141,14 +142,12 @@ export function AddAccessLevel({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
 
         <Button
           type="submit"

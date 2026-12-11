@@ -20,6 +20,7 @@ import { useFamilyLookup, usePersonLookup } from '../../Model/DirectoryModel';
 import { PersonName } from '../../Families/PersonName';
 import { FamilyName } from '../../Families/FamilyName';
 import { isBackdropClick } from '../../Utilities/handleBackdropClick';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface UnassignArrangementFunctionDialogProps {
   handle: DialogHandle;
@@ -101,9 +102,7 @@ export function UnassignArrangementFunctionDialog({
         </p>
       </DialogContent>
       <DialogActions>
-        <Button onClick={handle.closeDialog} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={handle.closeDialog}>Cancel</CancelButton>
         <Button onClick={save} variant="contained" color="primary">
           Unassign
         </Button>

@@ -432,24 +432,25 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
       if (!upperLeft || !lowerLeft || !upperRight || !lowerRight) return null;
       return [
         Math.round(upperLeft.y - upperRight.y),
-        Math.round(lowerLeft.y - lowerRight.y),
-        Math.round(
-          upperLeft.y + upperLeft.height - (upperRight.y + upperRight.height)
-        ),
-        Math.round(
-          lowerLeft.y + lowerLeft.height - (lowerRight.y + lowerRight.height)
-        ),
-        Math.round(
-          lowerLeft.y -
-            Math.max(
-              upperLeft.y + upperLeft.height,
-              upperRight.y + upperRight.height
-            )
-        ),
+        Math.round(lowerLeft.y - (upperLeft.y + upperLeft.height)),
+        Math.round(lowerRight.y - (upperRight.y + upperRight.height)),
+        Math.round(lowerLeft.x - upperLeft.x),
+        Math.round(lowerRight.x - upperRight.x),
+        upperRight.x > upperLeft.x + upperLeft.width,
       ];
     })
-    .toEqual([0, 0, 0, 0, 20]);
+    .toEqual([0, 20, 20, 0, 0, true]);
   await page.setViewportSize({ width: 375, height: 700 });
+  await expect
+    .poll(async () => {
+      const tops = await Promise.all(
+        [pastDue, notesPanel, upcoming, expiringPanel].map(
+          async (panel) => (await panel.boundingBox())?.y ?? Number.NaN
+        )
+      );
+      return tops.slice(1).map((top, index) => top > tops[index]);
+    })
+    .toEqual([true, true, true]);
   const action = upcoming.getByRole('button', {
     name: /^(?!Snooze).*Upcoming safety visit/,
   });
@@ -526,7 +527,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   await page.getByRole('option', { name: 'Last 7 days', exact: true }).click();
   await expect(upcomingTimeFrame).toHaveText('Next 7 days');
   await expect(
-    pastDue.getByText('1 older unresolved requirement outside this window.')
+    pastDue.getByText("1 older requirement isn't shown.")
   ).toBeVisible();
   await expect(pastDue.getByLabel('0 requirements')).toBeVisible();
 
@@ -748,22 +749,6 @@ test('shows expiring approvals and requirements and restores the independent UTC
   await expect(approvals.getByRole('button', { name: /^Snooze/ })).toHaveCount(
     7
   );
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const approvalList = approvals.getByRole('group', {
-    name: 'Expiring approvals and requirements',
-    exact: true,
-  });
-  await approvalList.focus();
-  const headerPosition = await window.evaluate(
-    (element) => element.getBoundingClientRect().top
-  );
-  await approvalList.press('End');
-  await expect
-    .poll(() => approvalList.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0);
-  expect(
-    await window.evaluate((element) => element.getBoundingClientRect().top)
-  ).toBe(headerPosition);
   await page.setViewportSize({ width: 375, height: 700 });
   await expect(effective.getByLabel('3 approvals')).toBeVisible();
   await expect(upcoming.getByLabel('1 requirement')).toBeVisible();

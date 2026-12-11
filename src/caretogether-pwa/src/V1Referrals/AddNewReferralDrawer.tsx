@@ -13,6 +13,7 @@ import {
 } from '../V1Referrals/ReferralSchema';
 import { useAppNavigate } from '../Hooks/useAppNavigate';
 import { ReferralCustomFieldsSection } from '../V1Referrals/ReferralCustomFieldsSection';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface AddNewReferralDrawerProps {
   onClose: () => void;
@@ -164,15 +165,13 @@ export function AddNewReferralDrawer({ onClose }: AddNewReferralDrawerProps) {
               },
             }}
           >
-            <Button
-              color="secondary"
-              variant="contained"
+            <CancelButton
               sx={{ mr: { xs: 0, sm: 2 } }}
               onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
-            </Button>
+            </CancelButton>
 
             <Button
               color="primary"

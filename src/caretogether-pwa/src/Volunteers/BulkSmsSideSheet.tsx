@@ -23,6 +23,7 @@ import { useBackdrop } from '../Hooks/useBackdrop';
 import { FamilyName } from '../Families/FamilyName';
 import { api } from '../Api/Api';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
+import { CancelButton } from '../Generic/CancelButton';
 
 type BulkSmsSideSheetProps = {
   selectedFamilies: CombinedFamilyInfo[];
@@ -155,16 +156,15 @@ export function BulkSmsSideSheet({
         value={smsMessage}
         onChange={(event) => setSmsMessage(event.target.value)}
       />
-      <Button
+      <CancelButton
         onClick={() => {
           setSmsMessage('');
           setSmsResults(null);
           onClose();
         }}
-        color="secondary"
       >
         Cancel
-      </Button>
+      </CancelButton>
       <Button
         onClick={sendSmsToVisibleFamilies}
         variant="contained"

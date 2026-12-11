@@ -7,6 +7,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { CancelButton } from '../Generic/CancelButton';
 
 export interface FamilyOption {
   id: string;
@@ -105,15 +106,13 @@ export function SelectReferralFamilyDrawer({
               },
             }}
           >
-            <Button
-              color="secondary"
-              variant="contained"
+            <CancelButton
               sx={{ mr: { xs: 0, sm: 2 } }}
               onClick={onCancel}
               disabled={working}
             >
               Cancel
-            </Button>
+            </CancelButton>
 
             <Button
               color="primary"

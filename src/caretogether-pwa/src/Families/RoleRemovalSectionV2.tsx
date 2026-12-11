@@ -18,6 +18,7 @@ import { Person, RoleRemovalReason } from '../GeneratedClient';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { usePolicy } from '../Model/PolicyModel';
 import { useVolunteersModel } from '../Model/VolunteersModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 type RoleRemovalSectionV2Props = {
   volunteerFamilyId: string;
@@ -134,9 +135,9 @@ export function RoleRemovalSectionV2({
         spacing={1}
         sx={{ justifyContent: 'flex-end' }}
       >
-        <Button disabled={saving} onClick={onCancel}>
+        <CancelButton disabled={saving} onClick={onCancel}>
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           aria-busy={saving}
           color="error"
@@ -156,9 +157,9 @@ export function RoleRemovalSectionV2({
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button disabled={saving} onClick={() => setConfirmOpen(false)}>
+          <CancelButton disabled={saving} onClick={() => setConfirmOpen(false)}>
             Cancel
-          </Button>
+          </CancelButton>
           <Button
             aria-busy={saving}
             color="error"

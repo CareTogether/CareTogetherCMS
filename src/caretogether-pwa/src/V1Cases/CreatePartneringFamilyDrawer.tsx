@@ -36,6 +36,7 @@ import {
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { subYears } from 'date-fns';
 import { AddressFormFields } from '../Families/AddressEditor';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface CreatePartneringFamilyDrawerProps {
   onClose: (partneringFamilyId?: string) => void;
@@ -358,14 +359,9 @@ export function CreatePartneringFamilyDrawer({
             },
           }}
         >
-          <Button
-            variant="contained"
-            color="secondary"
-            sx={{ mr: { xs: 0, sm: 2 } }}
-            onClick={() => onClose()}
-          >
+          <CancelButton sx={{ mr: { xs: 0, sm: 2 } }} onClick={() => onClose()}>
             Cancel
-          </Button>
+          </CancelButton>
 
           <Button
             variant="contained"

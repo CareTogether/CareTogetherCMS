@@ -33,6 +33,7 @@ import {
   hasPolicyVersions,
   withPolicyVersion,
 } from './arrangementPolicyVersions';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface CreateArrangementDialogProps {
   v1CaseId: string;
@@ -244,9 +245,7 @@ export function CreateArrangementDialog({
         </form>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button
           onClick={save}
           variant="contained"

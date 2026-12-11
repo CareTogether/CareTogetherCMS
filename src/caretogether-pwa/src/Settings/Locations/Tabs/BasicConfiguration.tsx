@@ -11,6 +11,7 @@ import {
 } from '../../../GeneratedClient';
 import { organizationConfigurationEdited } from '../../../Model/ConfigurationModel';
 import { useBackdrop } from '../../../Hooks/useBackdrop';
+import { CancelButton } from '../../../Generic/CancelButton';
 
 export type ConfigurationData = {
   name: string;
@@ -249,14 +250,9 @@ export default function BasicConfiguration({
         />
 
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-start' }}>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => reset()}
-            disabled={!isDirty}
-          >
+          <CancelButton onClick={() => reset()} disabled={!isDirty}>
             Cancel
-          </Button>
+          </CancelButton>
           <Button
             variant="contained"
             color="primary"

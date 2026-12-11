@@ -17,6 +17,7 @@ import { ValidateDatePicker } from '../Generic/Forms/ValidateDatePicker';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
 import { useLocationConfiguration } from '../Model/ConfigurationModel';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface AddEditNoteDrawerProps {
   familyId: string;
@@ -163,9 +164,7 @@ export function AddEditNoteDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button
           onClick={save}
           variant="contained"

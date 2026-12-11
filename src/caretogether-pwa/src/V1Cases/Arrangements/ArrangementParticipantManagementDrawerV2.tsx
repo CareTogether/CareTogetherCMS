@@ -42,6 +42,7 @@ import {
   useArrangementFunctionCandidateAssignees,
   type ArrangementFunctionCandidateAssignee,
 } from './useArrangementFunctionCandidateAssignees';
+import { CancelButton } from '../../Generic/CancelButton';
 
 type ArrangementParticipantManagementDrawerV2Props = {
   functionSummary: ArrangementFunctionSummaryV2 | null;
@@ -513,12 +514,9 @@ function ArrangementAssignmentDetailDrawerV2({
               spacing={1}
               sx={{ justifyContent: 'flex-end' }}
             >
-              <Button
-                color="secondary"
-                onClick={() => setUnassignmentParameter(null)}
-              >
+              <CancelButton onClick={() => setUnassignmentParameter(null)}>
                 Cancel
-              </Button>
+              </CancelButton>
               <Button onClick={unassign} variant="contained">
                 Unassign
               </Button>

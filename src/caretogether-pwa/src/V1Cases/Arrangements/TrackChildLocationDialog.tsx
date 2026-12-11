@@ -54,6 +54,7 @@ import { ValidateDatePicker } from '../../Generic/Forms/ValidateDatePicker';
 import { useChildLocationTimelineViewModel } from './useChildLocationTimelineViewModel';
 import { useTrackChildLocationCommands } from './useTrackChildLocationCommands';
 import { useTrackChildLocationViewModel } from './useTrackChildLocationViewModel';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface ChildLocationTimelineProps {
   partneringFamily: CombinedFamilyInfo;
@@ -594,9 +595,7 @@ export function TrackChildLocationDialog({
         </Grid>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button
           onClick={onSave}
           disabled={!canSave}

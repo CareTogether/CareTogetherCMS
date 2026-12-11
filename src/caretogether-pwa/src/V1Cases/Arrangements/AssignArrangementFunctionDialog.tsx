@@ -25,6 +25,7 @@ import { DialogHandle } from '../../Hooks/useDialogHandle';
 import { useV1CasesModel } from '../../Model/V1CasesModel';
 import { isBackdropClick } from '../../Utilities/handleBackdropClick';
 import { useArrangementFunctionCandidateAssignees } from './useArrangementFunctionCandidateAssignees';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface AssignArrangementFunctionDialogProps {
   handle: DialogHandle;
@@ -191,9 +192,7 @@ export function AssignArrangementFunctionDialog({
         </form>
       </DialogContent>
       <DialogActions sx={{ paddingRight: '20px', paddingBottom: '20px' }}>
-        <Button onClick={handle.closeDialog} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={handle.closeDialog}>Cancel</CancelButton>
         <Button
           onClick={save}
           variant="contained"

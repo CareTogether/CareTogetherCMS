@@ -35,6 +35,7 @@ import { defaultMatrixSchedule, scheduleValidation } from './matrixSchedule';
 import { MatrixScheduleFields } from './MatrixScheduleFields';
 import { variantScheduleSummary } from './arrangementVariantRequirements';
 import type { ActionPhaseResolution } from './casePolicyActionPhases';
+import { CancelButton } from '../../../../Generic/CancelButton';
 
 export function MatrixRequirementFields({
   value,
@@ -432,7 +433,7 @@ export function CasePolicyMatrixCellEditor({
           Clear cell
         </Button>
         <Box sx={{ flex: 1 }} />
-        <Button onClick={cancel}>Cancel</Button>
+        <CancelButton onClick={cancel}>Cancel</CancelButton>
         <Button
           variant="contained"
           disabled={

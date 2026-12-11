@@ -25,6 +25,7 @@ import {
   hasPolicyVersions,
   isArrangementPolicyAvailableForParticipant,
 } from './arrangementPolicyVersions';
+import { CancelButton } from '../../Generic/CancelButton';
 
 export type ArrangementManagementMode =
   | 'start'
@@ -450,9 +451,7 @@ export function ArrangementManagementDrawerV2({
           spacing={1}
           sx={{ justifyContent: 'flex-end' }}
         >
-          <Button onClick={onClose} color="secondary">
-            Cancel
-          </Button>
+          <CancelButton onClick={onClose}>Cancel</CancelButton>
           <Button
             onClick={save}
             variant="contained"

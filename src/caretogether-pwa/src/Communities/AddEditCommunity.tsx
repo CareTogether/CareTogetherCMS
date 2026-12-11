@@ -24,6 +24,7 @@ import { Link as RouterLink, useBeforeUnload } from 'react-router-dom';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useAppNavigate } from '../Hooks/useAppNavigate';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
+import { CancelButton } from '../Generic/CancelButton';
 
 const UNSAVED_CHANGES_MESSAGE =
   'You have unsaved changes that will be lost. Are you sure?';
@@ -275,14 +276,12 @@ export function AddEditCommunity({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          color="secondary"
-          variant="contained"
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           color="primary"
           variant="contained"

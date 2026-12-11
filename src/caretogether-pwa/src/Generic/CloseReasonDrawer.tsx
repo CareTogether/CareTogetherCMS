@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import Grid from './GridLegacyCompat';
 import { ValidateDatePicker } from './Forms/ValidateDatePicker';
+import { CancelButton } from './CancelButton';
 
 type CloseReasonDrawerProps = {
   title: string;
@@ -110,14 +111,9 @@ export function CloseReasonDrawer({
               },
             }}
           >
-            <Button
-              color="secondary"
-              variant="contained"
-              sx={{ mr: { xs: 0, sm: 2 } }}
-              onClick={onClose}
-            >
+            <CancelButton sx={{ mr: { xs: 0, sm: 2 } }} onClick={onClose}>
               Cancel
-            </Button>
+            </CancelButton>
 
             <Button
               color="primary"

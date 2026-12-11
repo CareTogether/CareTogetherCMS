@@ -10,6 +10,7 @@ import { uploadFamilyFileToTenant } from '../Model/FilesModel';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface UploadFamilyDocumentsDrawerProps {
   family: CombinedFamilyInfo;
@@ -100,9 +101,7 @@ export function UploadFamilyDocumentsDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button onClick={uploadDocument} variant="contained" color="primary">
           Upload
         </Button>

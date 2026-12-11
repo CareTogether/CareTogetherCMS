@@ -49,6 +49,13 @@ export function DashboardColumns({
   pastDue: ReactNode;
   approvals: ReactNode;
 }) {
+  const column = {
+    display: { xs: 'contents', lg: 'flex' },
+    flexDirection: 'column',
+    gap: 2.5,
+    minWidth: 0,
+  } as const;
+
   return (
     <Box
       sx={{
@@ -57,14 +64,18 @@ export function DashboardColumns({
           xs: 'minmax(0, 1fr)',
           lg: 'minmax(0, 3fr) minmax(0, 2fr)',
         },
-        alignItems: { xs: 'start', lg: 'stretch' },
+        alignItems: 'start',
         gap: { xs: 2, lg: 2.5 },
       }}
     >
-      {pastDue}
-      {upcoming}
-      {notes}
-      {approvals}
+      <Box sx={column}>
+        {pastDue}
+        {notes}
+      </Box>
+      <Box sx={column}>
+        {upcoming}
+        {approvals}
+      </Box>
     </Box>
   );
 }

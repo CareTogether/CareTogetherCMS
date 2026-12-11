@@ -13,6 +13,7 @@ import {
   addReferralSchema,
   AddReferralFormValues,
 } from '../V1Referrals/ReferralSchema';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface EditReferralDrawerProps {
   referral: V1Referral;
@@ -192,15 +193,13 @@ export function EditReferralDrawer({
               },
             }}
           >
-            <Button
-              color="secondary"
-              variant="contained"
+            <CancelButton
               sx={{ mr: { xs: 0, sm: 2 } }}
               onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
-            </Button>
+            </CancelButton>
 
             <Button
               color="primary"

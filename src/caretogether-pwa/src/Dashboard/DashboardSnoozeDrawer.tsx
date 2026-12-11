@@ -12,6 +12,7 @@ import {
 import { SnoozeOutlined } from '@mui/icons-material';
 import { DateTimePicker } from '@mui/x-date-pickers';
 import { snoozeWakeAt, type SnoozePreset } from './dashboardSnoozes';
+import { CancelButton } from '../Generic/CancelButton';
 
 const titleId = 'dashboard-snooze-title';
 
@@ -125,9 +126,7 @@ export function DashboardSnoozeDrawer({
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <Button variant="contained" color="primary" onClick={confirm}>
           Snooze
         </Button>

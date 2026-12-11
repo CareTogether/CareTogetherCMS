@@ -20,6 +20,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useAppNavigate } from '../../Hooks/useAppNavigate';
 import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
+import { CancelButton } from '../../Generic/CancelButton';
 
 interface DrawerProps {
   onClose: () => void;
@@ -215,14 +216,12 @@ export function AddLocation({ onClose }: DrawerProps) {
           </>
         )}
 
-        <Button
-          color="secondary"
-          variant="contained"
+        <CancelButton
           sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           type="submit"
           color="primary"

@@ -41,6 +41,7 @@ import { subYears } from 'date-fns';
 import { useVisibleFamilies } from '../Model/Data';
 import { AddressFormFields } from './AddressEditor';
 import { familyLastName } from './FamilyUtils';
+import { CancelButton } from '../Generic/CancelButton';
 
 interface AddAdultDrawerProps {
   onClose: (event: object | undefined, reason: string) => void;
@@ -463,9 +464,9 @@ export function AddAdultDrawer({ onClose }: AddAdultDrawerProps) {
           backgroundColor: 'background.paper',
         }}
       >
-        <Button onClick={() => onClose(undefined, 'cancel')} color="secondary">
+        <CancelButton onClick={() => onClose(undefined, 'cancel')}>
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           onClick={addAdult}
           disabled={dobError}

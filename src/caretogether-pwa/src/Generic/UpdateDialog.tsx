@@ -8,6 +8,7 @@ import {
 import { useRef, useState } from 'react';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { handleBackdropClick } from '../Utilities/handleBackdropClick';
+import { CancelButton } from './CancelButton';
 
 type UpdateDialogProps = {
   title: string;
@@ -67,9 +68,9 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
       <DialogTitle id="update-dialog-title">{title}</DialogTitle>
       <DialogContent>{children}</DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="secondary" disabled={saving}>
+        <CancelButton onClick={onClose} disabled={saving}>
           Cancel
-        </Button>
+        </CancelButton>
         <Button
           onClick={saveHandler}
           variant="contained"

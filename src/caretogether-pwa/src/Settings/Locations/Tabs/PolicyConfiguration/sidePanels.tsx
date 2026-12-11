@@ -76,6 +76,7 @@ import {
 } from './policyUtils';
 import { supportsCustomFieldSuggestions } from '../../../../Generic/customFieldValue';
 import { useAdministrationFormState } from './usePolicyAdministrationPanels';
+import { CancelButton } from '../../../../Generic/CancelButton';
 
 // Tracks a side panel save so the panel stays open with the user's input when the
 // policy is not persisted, and so a save cannot be submitted twice.
@@ -138,15 +139,13 @@ function SidePanelSaveActions({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          variant="contained"
-          color="secondary"
+        <CancelButton
           sx={{ mr: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           disabled={saving}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button type="submit" variant="contained" disabled={!canSave || saving}>
           {saveLabel}
         </Button>
@@ -422,14 +421,12 @@ export function ActionDefinitionSidePanel({
           '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
         }}
       >
-        <Button
-          variant="contained"
-          color="secondary"
+        <CancelButton
           sx={{ mr: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
           onClick={onClose}
         >
           Cancel
-        </Button>
+        </CancelButton>
         <Button type="submit" variant="contained" disabled={!canSave}>
           {saveLabel}
         </Button>
