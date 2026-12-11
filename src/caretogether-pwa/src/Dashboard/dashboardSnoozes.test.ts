@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import {
+  formatSnoozeReturn,
   noteSnoozeToken,
   readSnooze,
   removeSnooze,
@@ -36,6 +37,22 @@ test('tomorrow stays at 8 AM across the spring daylight saving transition', () =
   if (process.env.TZ === 'America/New_York') {
     assert.equal(sunday.getTime() - saturday.getTime(), 23 * hour);
   }
+});
+
+test('return labels use local today, tomorrow or a short date, without seconds', () => {
+  const now = new Date(2026, 11, 31, 9, 30).getTime();
+  assert.equal(
+    formatSnoozeReturn(new Date(2026, 11, 31, 12, 1, 58).getTime(), now),
+    'today at 12:01 PM'
+  );
+  assert.equal(
+    formatSnoozeReturn(new Date(2027, 0, 1, 8).getTime(), now),
+    'tomorrow at 8:00 AM'
+  );
+  assert.equal(
+    formatSnoozeReturn(new Date(2027, 0, 4, 8).getTime(), now),
+    '1/4/27 at 8:00 AM'
+  );
 });
 
 test('custom instants must be valid and strictly in the future', () => {

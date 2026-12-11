@@ -30,6 +30,7 @@ import {
 } from './dashboardRequirements';
 import { ShowMoreButton, ShowMoreList } from './ShowMoreList';
 import { useShowMore } from './useShowMore';
+import { formatSnoozeReturn } from './dashboardSnoozes';
 
 type DashboardRequirementPanelProps = {
   title: string;
@@ -640,48 +641,48 @@ function DashboardSnoozedRows({
   open: boolean;
   items: DashboardSnoozedItem[];
 }) {
+  const now = Date.now();
   return (
     <Collapse id={id} in={open} unmountOnExit>
-      <Box sx={{ px: 2, pb: 1 }}>
-        <ShowMoreList dense disableGutters>
-          {items.map(
-            ({ key, title, details, wakeAt, restoreLabel, onRestore }) => (
-              <ListItem
-                key={key}
-                divider
-                sx={{ px: 0, flexWrap: 'wrap', gap: 1 }}
+      <ShowMoreList>
+        {items.map(
+          ({ key, title, details, wakeAt, restoreLabel, onRestore }) => (
+            <ListItem
+              key={key}
+              divider
+              sx={{
+                px: 2,
+                py: 1.5,
+                gap: 1,
+                alignItems: 'flex-start',
+                '&:last-of-type': { borderBottom: 0 },
+              }}
+            >
+              <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography variant="body2">{title}</Typography>
+                {details}
+                <Typography variant="caption" color="text.secondary">
+                  <span className="ph-unmask">Returns</span>{' '}
+                  <time dateTime={new Date(wakeAt).toISOString()}>
+                    {formatSnoozeReturn(wakeAt, now)}
+                  </time>
+                </Typography>
+              </Box>
+              <Button
+                size="small"
+                aria-label={restoreLabel}
+                onClick={onRestore}
+                sx={(theme) => ({
+                  flexShrink: 0,
+                  [theme.breakpoints.down('sm')]: { minHeight: 44 },
+                })}
               >
-                <Box
-                  sx={{
-                    flex: '1 1 12rem',
-                    minWidth: 0,
-                    overflowWrap: 'anywhere',
-                  }}
-                >
-                  <Typography variant="body2">{title}</Typography>
-                  {details}
-                  <Typography variant="caption" color="text.secondary">
-                    <span className="ph-unmask">Returns</span>{' '}
-                    <time dateTime={new Date(wakeAt).toISOString()}>
-                      {new Date(wakeAt).toLocaleString()}
-                    </time>
-                  </Typography>
-                </Box>
-                <Button
-                  size="small"
-                  aria-label={restoreLabel}
-                  onClick={onRestore}
-                  sx={(theme) => ({
-                    [theme.breakpoints.down('sm')]: { minHeight: 44 },
-                  })}
-                >
-                  <span className="ph-unmask">Unsnooze</span>
-                </Button>
-              </ListItem>
-            )
-          )}
-        </ShowMoreList>
-      </Box>
+                <span className="ph-unmask">Unsnooze</span>
+              </Button>
+            </ListItem>
+          )
+        )}
+      </ShowMoreList>
     </Collapse>
   );
 }

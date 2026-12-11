@@ -1,3 +1,4 @@
+import { addDays, format, isSameDay } from 'date-fns';
 import type { LocationScope } from '../Model/LocationScope';
 
 export type SnoozeScope = LocationScope & { userId: string };
@@ -67,6 +68,13 @@ export function snoozeWakeAt(
             8
           ).getTime();
   return validInstant(wakeAt) && wakeAt > now ? wakeAt : null;
+}
+
+export function formatSnoozeReturn(wakeAt: number, now: number) {
+  const time = format(wakeAt, 'h:mm a');
+  if (isSameDay(wakeAt, now)) return `today at ${time}`;
+  if (isSameDay(wakeAt, addDays(now, 1))) return `tomorrow at ${time}`;
+  return `${format(wakeAt, 'M/d/yy')} at ${time}`;
 }
 
 function storageKey(scope: SnoozeScope | null, token: string | null) {

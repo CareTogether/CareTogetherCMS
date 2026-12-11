@@ -27,24 +27,20 @@ export function ShowMoreButton({
 
 export function ShowMoreList({
   initialVisibleCount,
-  dense = false,
-  disableGutters = false,
   children,
 }: {
   initialVisibleCount?: number;
-  dense?: boolean;
-  disableGutters?: boolean;
   children?: ReactNode;
 }) {
   const showMore = useShowMore(children, initialVisibleCount);
 
   return (
     <>
-      <List id={showMore.listId} dense={dense} disablePadding>
+      <List id={showMore.listId} disablePadding>
         {showMore.visibleItems}
       </List>
       {showMore.hiddenCount > 0 && (
-        <Box sx={{ px: disableGutters ? 0 : 2, py: 1 }}>
+        <Box sx={{ px: 2, py: 1 }}>
           <ShowMoreButton {...showMore} />
         </Box>
       )}
