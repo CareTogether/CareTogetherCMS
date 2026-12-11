@@ -1,11 +1,9 @@
 import {
-  Alert,
-  Box,
-  Button,
-  Drawer,
-  Stack,
-  Typography,
-} from '@mui/material';
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
+import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
@@ -121,7 +119,7 @@ export function UploadFamilyDocumentsDrawerV2({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Stack spacing={2}>
           <Box>
             <Typography
@@ -180,28 +178,13 @@ export function UploadFamilyDocumentsDrawerV2({
             </Stack>
           )}
         </Stack>
-      </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'calc(16px + env(safe-area-inset-bottom))',
-          backgroundColor: 'background.paper',
-        }}
-      >
-        <Button
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton
           className="ph-unmask"
-          color="secondary"
           disabled={uploading}
           onClick={closeDrawer}
-        >
-          Cancel
-        </Button>
+        />
         <Button
           className="ph-unmask"
           aria-busy={uploading}
@@ -211,7 +194,7 @@ export function UploadFamilyDocumentsDrawerV2({
         >
           {uploading ? 'Uploading...' : 'Upload'}
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

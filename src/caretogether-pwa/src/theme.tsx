@@ -34,6 +34,11 @@ export const theme = createTheme({
           [`&.${drawerClasses.anchorRight} .${drawerClasses.paper}, &.${drawerClasses.anchorBottom} .${drawerClasses.paper}`]:
             {
               paddingBottom: `${MOBILE_BOTTOM_SAFE_AREA}px`,
+              [theme.breakpoints.down('sm')]: {
+                '&:has([data-drawer-footer])': {
+                  paddingBottom: 0,
+                },
+              },
               [theme.breakpoints.up('md')]: {
                 paddingBottom: `${DESKTOP_BOTTOM_SAFE_AREA}px`,
               },

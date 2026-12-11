@@ -16,7 +16,8 @@ export const SidePanelSavingContext = createContext<
 // React would remount the panel content, discarding any state it holds (drafts, saving).
 function createSidePanel(
   className?: string,
-  beforeClose?: () => Promise<boolean>
+  beforeClose?: () => Promise<boolean>,
+  padded = true
 ) {
   let open = false;
   let saving = false;
@@ -59,10 +60,12 @@ function createSidePanel(
         onClose={requestCloseSidePanel}
         slotProps={{
           paper: {
-            sx: {
-              padding: 2,
-              paddingTop: { xs: 7, sm: 8, md: 6 },
-            },
+            sx: padded
+              ? {
+                  padding: 2,
+                  paddingTop: { xs: 7, sm: 8, md: 6 },
+                }
+              : undefined,
           },
         }}
       >
@@ -79,16 +82,19 @@ function createSidePanel(
 export function useSidePanel({
   className,
   onBeforeClose,
+  padded,
 }: {
   className?: string;
   onBeforeClose?: () => Promise<boolean>;
+  padded?: boolean;
 } = {}) {
   const beforeClose = useRef(onBeforeClose);
   beforeClose.current = onBeforeClose;
   const [sidePanel] = useState(() =>
     createSidePanel(
       className,
-      () => beforeClose.current?.() ?? Promise.resolve(true)
+      () => beforeClose.current?.() ?? Promise.resolve(true),
+      padded
     )
   );
   return sidePanel;

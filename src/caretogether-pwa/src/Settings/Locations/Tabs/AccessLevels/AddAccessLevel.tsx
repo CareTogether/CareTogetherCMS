@@ -1,3 +1,9 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../../../../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { Button, TextField } from '@mui/material';
 import { useSetAtom } from 'jotai';
@@ -90,65 +96,52 @@ export function AddAccessLevel({
   };
 
   return (
-    <Grid
-      container
-      spacing={2}
-      sx={{ maxWidth: 500 }}
-      component="form" // This allows easier editing & submitting via the keyboard
+    <DrawerForm
+      // This allows easier editing & submitting via the keyboard
       onSubmit={handleSubmit(save)}
     >
-      <Grid size={12}>
-        <h3>Add New Access Level</h3>
-      </Grid>
+      <DrawerBody belowAppBar>
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Add New Access Level</h3>
+          </Grid>
 
-      <Grid size={12}>
-        <Controller
-          name="name"
-          control={control}
-          render={({ field }) => (
-            <TextField
-              type="text"
+          <Grid size={12}>
+            <Controller
+              name="name"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  type="text"
+                  fullWidth
+                  required
+                  label="Name"
+                  placeholder="Enter a name for the access level"
+                  autoFocus
+                  {...field}
+                />
+              )}
+            ></Controller>
+          </Grid>
+
+          <Grid size={12}>
+            <CTAutocomplete
+              name="organizationRoles"
+              label="Organization Roles"
               fullWidth
-              required
-              label="Name"
-              placeholder="Enter a name for the access level"
-              autoFocus
-              {...field}
+              control={control}
+              options={
+                organization?.roles?.map(({ roleName }) => ({
+                  title: camelCaseToSpaces(roleName!),
+                  value: roleName!,
+                })) || []
+              }
             />
-          )}
-        ></Controller>
-      </Grid>
-
-      <Grid size={12}>
-        <CTAutocomplete
-          name="organizationRoles"
-          label="Organization Roles"
-          fullWidth
-          control={control}
-          options={
-            organization?.roles?.map(({ roleName }) => ({
-              title: camelCaseToSpaces(roleName!),
-              value: roleName!,
-            })) || []
-          }
-        />
-      </Grid>
-
-      <Grid
-        size={12}
-        sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
-        }}
-      >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
+          </Grid>
+        </Grid>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
 
         <Button
           type="submit"
@@ -158,7 +151,7 @@ export function AddAccessLevel({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </DrawerForm>
   );
 }

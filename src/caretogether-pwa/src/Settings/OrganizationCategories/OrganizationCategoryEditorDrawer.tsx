@@ -1,12 +1,11 @@
-import { useMemo, useState } from 'react';
 import {
-  Alert,
-  Box,
-  Button,
-  Drawer,
-  TextField,
-  Typography,
-} from '@mui/material';
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../../Generic/DrawerLayout';
+import { useMemo, useState } from 'react';
+import { Alert, Button, Drawer, TextField, Typography } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {
   OrganizationCategory,
@@ -84,70 +83,58 @@ export function OrganizationCategoryEditorDrawer({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
-        <Grid
-          container
-          spacing={2}
-          component="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canSave) void save();
-          }}
-        >
-          <Grid size={12}>
-            <Typography className="ph-unmask" variant="h6">
-              {category ? 'Edit Organization Category' : 'Add Category'}
-            </Typography>
-          </Grid>
-
-          <Grid size={12}>
-            <TextField
-              autoFocus
-              fullWidth
-              required
-              label="Name"
-              value={name}
-              error={duplicateName}
-              helperText={
-                duplicateName
-                  ? 'Category names must be unique within the Tenant.'
-                  : 'This name will be available in every Tenant location.'
-              }
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Grid>
-
-          {saveFailed && (
+      <DrawerForm
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSave) void save();
+        }}
+      >
+        <DrawerBody>
+          <Grid container spacing={2}>
             <Grid size={12}>
-              <Alert severity="error">
-                The category could not be saved. Check the name and try again.
-              </Alert>
+              <Typography className="ph-unmask" variant="h6">
+                {category ? 'Edit Organization Category' : 'Add Category'}
+              </Typography>
             </Grid>
-          )}
 
-          <Grid
-            size={12}
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              justifyContent: 'flex-end',
-              gap: 1,
-            }}
-          >
-            <Button className="ph-unmask" color="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              className="ph-unmask"
-              type="submit"
-              variant="contained"
-              disabled={!canSave}
-            >
-              Save
-            </Button>
+            <Grid size={12}>
+              <TextField
+                autoFocus
+                fullWidth
+                required
+                label="Name"
+                value={name}
+                error={duplicateName}
+                helperText={
+                  duplicateName
+                    ? 'Category names must be unique within the Tenant.'
+                    : 'This name will be available in every Tenant location.'
+                }
+                onChange={(event) => setName(event.target.value)}
+              />
+            </Grid>
+
+            {saveFailed && (
+              <Grid size={12}>
+                <Alert severity="error">
+                  The category could not be saved. Check the name and try again.
+                </Alert>
+              </Grid>
+            )}
           </Grid>
-        </Grid>
-      </Box>
+        </DrawerBody>
+        <DrawerFooter>
+          <DrawerCancelButton className="ph-unmask" onClick={onClose} />
+          <Button
+            className="ph-unmask"
+            type="submit"
+            variant="contained"
+            disabled={!canSave}
+          >
+            Save
+          </Button>
+        </DrawerFooter>
+      </DrawerForm>
     </Drawer>
   );
 }

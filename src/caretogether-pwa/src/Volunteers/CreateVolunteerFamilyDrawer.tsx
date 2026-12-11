@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { useState } from 'react';
 import Grid from '../Generic/GridLegacyCompat';
 import {
@@ -5,7 +10,6 @@ import {
   Checkbox,
   Divider,
   Drawer,
-  Box,
   FormControl,
   FormControlLabel,
   FormGroup,
@@ -142,14 +146,7 @@ export function CreateVolunteerFamilyDrawer({
         },
       }}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 3,
-        }}
-      >
+      <DrawerBody>
         <Grid container spacing={2}>
           <Grid item xs={12}>
             <Typography variant="h6">
@@ -467,23 +464,9 @@ export function CreateVolunteerFamilyDrawer({
             </form>
           </Grid>
         </Grid>
-      </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'background.paper',
-        }}
-      >
-        <Button onClick={() => onClose()} color="secondary">
-          Cancel
-        </Button>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={() => onClose()} />
         <Button
           onClick={save}
           variant="contained"
@@ -492,7 +475,7 @@ export function CreateVolunteerFamilyDrawer({
         >
           Create Family
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

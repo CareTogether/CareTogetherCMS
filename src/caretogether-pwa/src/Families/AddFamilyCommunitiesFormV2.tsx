@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { useMemo, useState } from 'react';
 import {
   Autocomplete,
@@ -64,52 +69,48 @@ export function AddFamilyCommunitiesFormV2({
   }
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <Typography className="ph-unmask" variant="h6">
-          Add Organizations
-        </Typography>
-      </Grid>
-      <Grid size={12}>
-        {communityOptions.length === 0 ? (
-          <Typography color="text.secondary" variant="body2">
-            There are no organizations available to add.
-          </Typography>
-        ) : (
-          <FormControl required fullWidth size="small" sx={{ mt: 1 }}>
-            <Autocomplete
-              multiple
-              clearOnEscape
-              disableCloseOnSelect
-              value={selectedCommunities}
-              options={communityOptions}
-              isOptionEqualToValue={(option, value) => option.id === value.id}
-              onChange={(_event, newValue: CandidateCommunity[]) => {
-                setSelectedCommunities(newValue);
-              }}
-              renderInput={(params) => (
-                <TextField
-                  required
-                  {...params}
-                  label="Select organizations to add"
+    <>
+      <DrawerBody>
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <Typography className="ph-unmask" variant="h6">
+              Add Organizations
+            </Typography>
+          </Grid>
+          <Grid size={12}>
+            {communityOptions.length === 0 ? (
+              <Typography color="text.secondary" variant="body2">
+                There are no organizations available to add.
+              </Typography>
+            ) : (
+              <FormControl required fullWidth size="small" sx={{ mt: 1 }}>
+                <Autocomplete
+                  multiple
+                  clearOnEscape
+                  disableCloseOnSelect
+                  value={selectedCommunities}
+                  options={communityOptions}
+                  isOptionEqualToValue={(option, value) =>
+                    option.id === value.id
+                  }
+                  onChange={(_event, newValue: CandidateCommunity[]) => {
+                    setSelectedCommunities(newValue);
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      required
+                      {...params}
+                      label="Select organizations to add"
+                    />
+                  )}
                 />
-              )}
-            />
-          </FormControl>
-        )}
-      </Grid>
-      <Grid
-        size={12}
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          justifyContent: 'flex-end',
-          gap: 1,
-        }}
-      >
-        <Button color="secondary" onClick={onClose}>
-          Cancel
-        </Button>
+              </FormControl>
+            )}
+          </Grid>
+        </Grid>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           disabled={selectedCommunities.length === 0}
@@ -118,7 +119,7 @@ export function AddFamilyCommunitiesFormV2({
         >
           Add
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

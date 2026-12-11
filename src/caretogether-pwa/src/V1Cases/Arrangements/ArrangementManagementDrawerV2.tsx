@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../../Generic/DrawerLayout';
 import CloseIcon from '@mui/icons-material/Close';
 import {
   Box,
@@ -292,177 +297,174 @@ export function ArrangementManagementDrawerV2({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500, md: 560 },
-            p: 2,
-            pt: { xs: 7, sm: 8, md: 6 },
           },
         },
       }}
     >
-      <Stack spacing={2}>
-        <Box
-          sx={{
-            alignItems: 'flex-start',
-            display: 'flex',
-            gap: 1,
-            justifyContent: 'space-between',
-          }}
-        >
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography
-              color="text.secondary"
-              sx={{ textTransform: 'uppercase' }}
-              variant="caption"
-            >
-              Arrangement Management
-            </Typography>
-            <Typography id="arrangement-management-title" variant="h5">
-              {title}
-            </Typography>
-            <Typography color="text.secondary" variant="body2">
-              {arrangement.arrangementType} for {personName}
-            </Typography>
-          </Box>
-          <IconButton
-            aria-label="close arrangement management"
-            onClick={onClose}
+      <DrawerBody belowAppBar>
+        <Stack spacing={2}>
+          <Box
+            sx={{
+              alignItems: 'flex-start',
+              display: 'flex',
+              gap: 1,
+              justifyContent: 'space-between',
+            }}
           >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-
-        <Typography variant="body2">{prompt}</Typography>
-
-        {mode === 'change-type' && (
-          <Stack spacing={2}>
-            <FormControl fullWidth required size="small">
-              <InputLabel id="arrangement-type-label">
-                Arrangement Type
-              </InputLabel>
-              <Select
-                labelId="arrangement-type-label"
-                label="Arrangement Type"
-                value={arrangementType}
-                onChange={(event) => selectArrangementType(event.target.value)}
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography
+                color="text.secondary"
+                sx={{ textTransform: 'uppercase' }}
+                variant="caption"
               >
-                {arrangementPolicies.map((arrangementPolicy) => (
-                  <MenuItem
-                    key={arrangementPolicy.arrangementType}
-                    value={arrangementPolicy.arrangementType}
-                  >
-                    <span className="ph-unmask">
-                      {arrangementPolicy.arrangementType}
-                    </span>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+                Arrangement Management
+              </Typography>
+              <Typography id="arrangement-management-title" variant="h5">
+                {title}
+              </Typography>
+              <Typography color="text.secondary" variant="body2">
+                {arrangement.arrangementType} for {personName}
+              </Typography>
+            </Box>
+            <IconButton
+              aria-label="close arrangement management"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Box>
 
-            {selectedArrangementPolicy && policyVersionIsRequired && (
+          <Typography variant="body2">{prompt}</Typography>
+
+          {mode === 'change-type' && (
+            <Stack spacing={2}>
               <FormControl fullWidth required size="small">
-                <InputLabel id="arrangement-policy-version-label">
-                  Policy Version
+                <InputLabel id="arrangement-type-label">
+                  Arrangement Type
                 </InputLabel>
                 <Select
-                  labelId="arrangement-policy-version-label"
-                  label="Policy Version"
-                  value={arrangementPolicyVersion ?? ''}
+                  labelId="arrangement-type-label"
+                  label="Arrangement Type"
+                  value={arrangementType}
                   onChange={(event) =>
-                    setArrangementPolicyVersion(event.target.value)
+                    selectArrangementType(event.target.value)
                   }
                 >
-                  <MenuItem value="" disabled>
-                    Select a version
-                  </MenuItem>
-                  {availablePolicyVersions.map((policyVersion) => (
+                  {arrangementPolicies.map((arrangementPolicy) => (
                     <MenuItem
-                      key={policyVersion.version}
-                      value={policyVersion.version}
+                      key={arrangementPolicy.arrangementType}
+                      value={arrangementPolicy.arrangementType}
                     >
-                      <span className="ph-unmask">{policyVersion.version}</span>
+                      <span className="ph-unmask">
+                        {arrangementPolicy.arrangementType}
+                      </span>
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
-            )}
-          </Stack>
-        )}
 
-        {mode === 'start' && (
-          <ValidateDatePicker
-            label="When was this arrangement started?"
-            value={dateValue}
-            onChange={setDateValue}
-            onErrorChange={setDateHasError}
-            disableFuture
-            textFieldProps={{
-              fullWidth: true,
-              required: true,
-            }}
-          />
-        )}
+              {selectedArrangementPolicy && policyVersionIsRequired && (
+                <FormControl fullWidth required size="small">
+                  <InputLabel id="arrangement-policy-version-label">
+                    Policy Version
+                  </InputLabel>
+                  <Select
+                    labelId="arrangement-policy-version-label"
+                    label="Policy Version"
+                    value={arrangementPolicyVersion ?? ''}
+                    onChange={(event) =>
+                      setArrangementPolicyVersion(event.target.value)
+                    }
+                  >
+                    <MenuItem value="" disabled>
+                      Select a version
+                    </MenuItem>
+                    {availablePolicyVersions.map((policyVersion) => (
+                      <MenuItem
+                        key={policyVersion.version}
+                        value={policyVersion.version}
+                      >
+                        <span className="ph-unmask">
+                          {policyVersion.version}
+                        </span>
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              )}
+            </Stack>
+          )}
 
-        {mode === 'end' && (
-          <ValidateDatePicker
-            label="When was this arrangement ended?"
-            value={dateValue}
-            onChange={setDateValue}
-            onErrorChange={setDateHasError}
-            disableFuture
-            minDate={earliestAllowedEndDate}
-            textFieldProps={{
-              fullWidth: true,
-              required: true,
-            }}
-          />
-        )}
+          {mode === 'start' && (
+            <ValidateDatePicker
+              label="When was this arrangement started?"
+              value={dateValue}
+              onChange={setDateValue}
+              onErrorChange={setDateHasError}
+              disableFuture
+              textFieldProps={{
+                fullWidth: true,
+                required: true,
+              }}
+            />
+          )}
 
-        {mode === 'cancel' && (
-          <ValidateDatePicker
-            label="When was this arrangement cancelled?"
-            value={dateValue}
-            onChange={setDateValue}
-            disableFuture
-            onErrorChange={setDateHasError}
-            textFieldProps={{
-              fullWidth: true,
-              required: true,
-            }}
-          />
-        )}
+          {mode === 'end' && (
+            <ValidateDatePicker
+              label="When was this arrangement ended?"
+              value={dateValue}
+              onChange={setDateValue}
+              onErrorChange={setDateHasError}
+              disableFuture
+              minDate={earliestAllowedEndDate}
+              textFieldProps={{
+                fullWidth: true,
+                required: true,
+              }}
+            />
+          )}
 
-        {mode === 'reopen' && (
-          <TextField
-            id="arrangement-reopen-notes"
-            label="Notes"
-            placeholder="Space for any general notes"
-            multiline
-            fullWidth
-            variant="outlined"
-            minRows={6}
-            size="medium"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        )}
+          {mode === 'cancel' && (
+            <ValidateDatePicker
+              label="When was this arrangement cancelled?"
+              value={dateValue}
+              onChange={setDateValue}
+              disableFuture
+              onErrorChange={setDateHasError}
+              textFieldProps={{
+                fullWidth: true,
+                required: true,
+              }}
+            />
+          )}
 
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ justifyContent: 'flex-end' }}
-        >
-          <Button onClick={onClose} color="secondary">
-            Cancel
-          </Button>
-          <Button
-            onClick={save}
-            variant="contained"
-            color={mode === 'delete' ? 'warning' : 'primary'}
-            disabled={!canSave || (mode === 'change-type' && !canChangeType)}
-          >
-            {saveLabel}
-          </Button>
+          {mode === 'reopen' && (
+            <TextField
+              id="arrangement-reopen-notes"
+              label="Notes"
+              placeholder="Space for any general notes"
+              multiline
+              fullWidth
+              variant="outlined"
+              minRows={6}
+              size="medium"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+            />
+          )}
         </Stack>
-      </Stack>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
+        <Button
+          onClick={save}
+          variant="contained"
+          color={mode === 'delete' ? 'warning' : 'primary'}
+          disabled={!canSave || (mode === 'change-type' && !canChangeType)}
+        >
+          {saveLabel}
+        </Button>
+      </DrawerFooter>
     </Drawer>
   );
 }

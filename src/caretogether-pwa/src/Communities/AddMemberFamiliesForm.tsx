@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { Autocomplete, Button, FormControl, TextField } from '@mui/material';
 import { AddCommunityMemberFamily, Community } from '../GeneratedClient';
@@ -82,46 +87,37 @@ export function AddMemberFamiliesForm({
     );
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <h3>Add Member Families</h3>
-      </Grid>
-      <Grid size={12}>
-        <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
-          <Autocomplete
-            multiple
-            clearOnEscape
-            disableCloseOnSelect
-            onChange={(_event, newValue: CandidateFamily[]) => {
-              setFamilies(newValue);
-            }}
-            options={candidateFamilies}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            renderInput={(params) => (
-              <TextField
-                required
-                {...params}
-                label="Select families to add to this organization"
+    <>
+      <DrawerBody belowAppBar>
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Add Member Families</h3>
+          </Grid>
+          <Grid size={12}>
+            <FormControl required fullWidth size="small" sx={{ marginTop: 1 }}>
+              <Autocomplete
+                multiple
+                clearOnEscape
+                disableCloseOnSelect
+                onChange={(_event, newValue: CandidateFamily[]) => {
+                  setFamilies(newValue);
+                }}
+                options={candidateFamilies}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                renderInput={(params) => (
+                  <TextField
+                    required
+                    {...params}
+                    label="Select families to add to this organization"
+                  />
+                )}
               />
-            )}
-          />
-        </FormControl>
-      </Grid>
-      <Grid
-        size={12}
-        sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
-        }}
-      >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
+            </FormControl>
+          </Grid>
+        </Grid>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           variant="contained"
@@ -130,7 +126,7 @@ export function AddMemberFamiliesForm({
         >
           Save
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

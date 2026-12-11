@@ -1,6 +1,10 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Drawer,
   FormControlLabel,
@@ -64,7 +68,7 @@ export function DashboardSnoozeDrawer({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
           <SnoozeOutlined aria-hidden color="action" />
           <Typography id={titleId} className="ph-unmask" variant="h6">
@@ -111,27 +115,13 @@ export function DashboardSnoozeDrawer({
             }}
           />
         )}
-      </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'calc(16px + env(safe-area-inset-bottom))',
-          backgroundColor: 'background.paper',
-        }}
-      >
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
         <Button variant="contained" color="primary" onClick={confirm}>
           Snooze
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }

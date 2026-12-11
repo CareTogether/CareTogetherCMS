@@ -1,6 +1,7 @@
 import CloseIcon from '@mui/icons-material/Close';
 import { Box, Drawer, IconButton, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
+import { DrawerBody, DrawerFooter } from '../Generic/DrawerLayout';
 import {
   approvalRequirementManagementTitles,
   approvalRequirementName,
@@ -10,6 +11,7 @@ import type { ApprovalLedgerOccurrence } from './approvalLedgerViewModel';
 
 export function ApprovalManagementDrawer({
   children,
+  actions,
   mode,
   occurrence,
   open,
@@ -17,12 +19,51 @@ export function ApprovalManagementDrawer({
   onClose,
 }: {
   children: ReactNode;
+  actions?: ReactNode;
   mode: ApprovalRequirementManagementMode | null;
   occurrence: ApprovalLedgerOccurrence | undefined;
   open: boolean;
   titleId: string;
   onClose: () => void;
 }) {
+  const content = occurrence && mode && (
+    <Stack spacing={2}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 1,
+        }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            className="ph-unmask"
+            color="text.secondary"
+            sx={{ textTransform: 'uppercase' }}
+            variant="caption"
+          >
+            Requirement Management
+          </Typography>
+          <Typography className="ph-unmask" id={titleId} variant="h5">
+            {approvalRequirementManagementTitles[mode]}
+          </Typography>
+          <Typography
+            className="ph-unmask"
+            color="text.secondary"
+            variant="body2"
+          >
+            {approvalRequirementName(occurrence)}
+          </Typography>
+        </Box>
+        <IconButton aria-label="close requirement management" onClick={onClose}>
+          <CloseIcon />
+        </IconButton>
+      </Box>
+      {children}
+    </Stack>
+  );
+
   return (
     <Drawer
       anchor="right"
@@ -33,52 +74,20 @@ export function ApprovalManagementDrawer({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500, md: 560 },
-            p: 2,
-            pt: { xs: 7, sm: 8, md: 6 },
+            ...(actions ? {} : { p: 2, pt: { xs: 7, sm: 8, md: 6 } }),
           },
         },
       }}
     >
-      {occurrence && mode && (
-        <Stack spacing={2}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: 1,
-            }}
-          >
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                className="ph-unmask"
-                color="text.secondary"
-                sx={{ textTransform: 'uppercase' }}
-                variant="caption"
-              >
-                Requirement Management
-              </Typography>
-              <Typography className="ph-unmask" id={titleId} variant="h5">
-                {approvalRequirementManagementTitles[mode]}
-              </Typography>
-              <Typography
-                className="ph-unmask"
-                color="text.secondary"
-                variant="body2"
-              >
-                {approvalRequirementName(occurrence)}
-              </Typography>
-            </Box>
-            <IconButton
-              aria-label="close requirement management"
-              onClick={onClose}
-            >
-              <CloseIcon />
-            </IconButton>
-          </Box>
-          {children}
-        </Stack>
-      )}
+      {content &&
+        (actions ? (
+          <>
+            <DrawerBody belowAppBar>{content}</DrawerBody>
+            <DrawerFooter>{actions}</DrawerFooter>
+          </>
+        ) : (
+          content
+        ))}
     </Drawer>
   );
 }

@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { Fragment, useState } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
 import {
@@ -121,105 +126,88 @@ export function FunctionAssignmentsEditorDrawer({
           sx: {
             width: { xs: '100%', sm: 500 },
             boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
           },
         },
       }}
     >
-      <Stack spacing={2}>
-        {control ? (
-          <Stack
-            direction="row"
-            sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-          >
-            <Typography variant="h6">{title}</Typography>
-            <IconButton
-              aria-label="Close assignment editor"
-              disabled={isSaving}
-              onClick={closeDrawer}
+      <DrawerBody>
+        <Stack spacing={2}>
+          {control ? (
+            <Stack
+              direction="row"
+              sx={{ justifyContent: 'space-between', alignItems: 'center' }}
             >
-              <CloseIcon />
-            </IconButton>
-          </Stack>
-        ) : (
-          <Typography variant="h6">{title}</Typography>
-        )}
-        {control?.error && <Alert severity="warning">{control.error}</Alert>}
+              <Typography variant="h6">{title}</Typography>
+              <IconButton
+                aria-label="Close assignment editor"
+                disabled={isSaving}
+                onClick={closeDrawer}
+              >
+                <CloseIcon />
+              </IconButton>
+            </Stack>
+          ) : (
+            <Typography variant="h6">{title}</Typography>
+          )}
+          {control?.error && <Alert severity="warning">{control.error}</Alert>}
 
-        {editorRows.map(({ assignmentRole, options, selectedCandidate }) => {
-          return (
-            <Box key={assignmentRole}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                {assignmentRole}
-              </Typography>
+          {editorRows.map(({ assignmentRole, options, selectedCandidate }) => {
+            return (
+              <Box key={assignmentRole}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                  {assignmentRole}
+                </Typography>
 
-              <Autocomplete
-                disablePortal
-                value={selectedCandidate}
-                options={options}
-                getOptionLabel={(option) => option.label}
-                isOptionEqualToValue={(option, value) =>
-                  option.personId === value.personId
-                }
-                groupBy={(option) => option.candidateType}
-                disabled={isSaving || control?.blocked}
-                noOptionsText="No eligible people available"
-                onChange={(_, candidate) => {
-                  if (control)
-                    control.onChange(
-                      assignmentRole,
-                      candidate?.personId ?? null
-                    );
-                  else updateAssignment(assignmentRole, candidate);
-                }}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    fullWidth
-                    label={
-                      options.length === 0
-                        ? 'No eligible people available'
-                        : 'Assigned person'
-                    }
-                  />
-                )}
-              />
-            </Box>
-          );
-        })}
-
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={2}
-          sx={{
-            justifyContent: 'flex-end',
-            '& > .MuiButton-root': {
-              width: { xs: '100%', sm: 'auto' },
-              minHeight: { xs: 44, sm: 'auto' },
-            },
+                <Autocomplete
+                  disablePortal
+                  value={selectedCandidate}
+                  options={options}
+                  getOptionLabel={(option) => option.label}
+                  isOptionEqualToValue={(option, value) =>
+                    option.personId === value.personId
+                  }
+                  groupBy={(option) => option.candidateType}
+                  disabled={isSaving || control?.blocked}
+                  noOptionsText="No eligible people available"
+                  onChange={(_, candidate) => {
+                    if (control)
+                      control.onChange(
+                        assignmentRole,
+                        candidate?.personId ?? null
+                      );
+                    else updateAssignment(assignmentRole, candidate);
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      fullWidth
+                      label={
+                        options.length === 0
+                          ? 'No eligible people available'
+                          : 'Assigned person'
+                      }
+                    />
+                  )}
+                />
+              </Box>
+            );
+          })}
+        </Stack>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton disabled={isSaving} onClick={closeDrawer} />
+        <Button
+          variant="contained"
+          disabled={isSaving || !canSave || control?.canSave === false}
+          onClick={() => {
+            void saveAssignments();
           }}
         >
-          <Button
-            color="secondary"
-            variant="contained"
-            disabled={isSaving}
-            onClick={closeDrawer}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            disabled={isSaving || !canSave || control?.canSave === false}
-            onClick={() => {
-              void saveAssignments();
-            }}
-          >
-            Save
-          </Button>
-        </Stack>
-      </Stack>
+          Save
+        </Button>
+      </DrawerFooter>
       {control && (
         <Dialog
           open={open && confirmDiscard}

@@ -7,6 +7,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../Generic/DrawerLayout';
 
 export interface FamilyOption {
   id: string;
@@ -50,82 +56,61 @@ export function SelectReferralFamilyDrawer({
         paper: {
           sx: {
             width: { xs: '100%', sm: 500 },
-            boxSizing: 'border-box',
-            p: 3,
             top: 45,
             height: 'calc(100% - 45px)',
+            display: 'flex',
           },
         },
       }}
     >
-      <form
+      <DrawerForm
         onSubmit={(e) => {
           e.preventDefault();
           if (selected?.id) onSave(selected.id);
         }}
       >
-        <Grid container spacing={2}>
-          <Grid size={12}>
-            <Typography variant="h6">Select Family</Typography>
-          </Grid>
+        <DrawerBody>
+          <Grid container spacing={2}>
+            <Grid size={12}>
+              <Typography variant="h6">Select Family</Typography>
+            </Grid>
 
-          <Grid size={12}>
-            <Autocomplete
-              disablePortal
-              options={familyOptions}
-              getOptionLabel={(opt) => opt.label}
-              isOptionEqualToValue={(option, value) => option.id === value.id}
-              value={selected}
-              onChange={(_, option) => setSelected(option)}
-              disabled={working}
-              noOptionsText="No partnering families found"
-              renderInput={(params) => (
-                <TextField {...params} label="Family" fullWidth />
-              )}
-            />
-          </Grid>
+            <Grid size={12}>
+              <Autocomplete
+                disablePortal
+                options={familyOptions}
+                getOptionLabel={(opt) => opt.label}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                value={selected}
+                onChange={(_, option) => setSelected(option)}
+                disabled={working}
+                noOptionsText="No partnering families found"
+                renderInput={(params) => (
+                  <TextField {...params} label="Family" fullWidth />
+                )}
+              />
+            </Grid>
 
-          <Grid size={12}>
-            <Typography variant="body2" color="text.secondary">
-              After selecting and saving a family, it cannot be edited or
-              removed from this referral.
-            </Typography>
+            <Grid size={12}>
+              <Typography variant="body2" color="text.secondary">
+                After selecting and saving a family, it cannot be edited or
+                removed from this referral.
+              </Typography>
+            </Grid>
           </Grid>
-
-          <Grid
-            size={12}
-            sx={{
-              textAlign: 'right',
-              display: { xs: 'flex', sm: 'block' },
-              flexDirection: 'column',
-              gap: { xs: 2, sm: 0 },
-              '& > .MuiButton-root': {
-                width: { xs: '100%', sm: 'auto' },
-                minHeight: { xs: 44, sm: 'auto' },
-              },
-            }}
+        </DrawerBody>
+        <DrawerFooter>
+          <DrawerCancelButton onClick={onCancel} disabled={working} />
+          <Button
+            color="primary"
+            variant="contained"
+            type="submit"
+            disabled={!canSave}
           >
-            <Button
-              color="secondary"
-              variant="contained"
-              sx={{ mr: { xs: 0, sm: 2 } }}
-              onClick={onCancel}
-              disabled={working}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              color="primary"
-              variant="contained"
-              type="submit"
-              disabled={!canSave}
-            >
-              Save
-            </Button>
-          </Grid>
-        </Grid>
-      </form>
+            Save
+          </Button>
+        </DrawerFooter>
+      </DrawerForm>
     </Drawer>
   );
 }

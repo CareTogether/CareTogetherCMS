@@ -1,7 +1,7 @@
 import { Drawer } from '@mui/material';
 import { useState } from 'react';
 
-export function useDrawer() {
+export function useDrawer({ padded = true } = {}) {
   const [open, setOpen] = useState(false);
 
   return {
@@ -17,10 +17,9 @@ export function useDrawer() {
         onClose={requestClose}
         slotProps={{
           paper: {
-            sx: {
-              padding: 2,
-              paddingTop: { xs: 7, sm: 8, md: 6 },
-            },
+            sx: padded
+              ? { padding: 2, paddingTop: { xs: 7, sm: 8, md: 6 } }
+              : undefined,
           },
         }}
       >

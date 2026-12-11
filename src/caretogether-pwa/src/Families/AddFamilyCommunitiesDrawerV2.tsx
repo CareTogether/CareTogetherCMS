@@ -1,4 +1,4 @@
-import { Box, Drawer } from '@mui/material';
+import { Drawer } from '@mui/material';
 import { CommunityInfo } from '../GeneratedClient';
 import { AddFamilyCommunitiesFormV2 } from './AddFamilyCommunitiesFormV2';
 
@@ -29,13 +29,11 @@ export function AddFamilyCommunitiesDrawerV2({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
-        <AddFamilyCommunitiesFormV2
-          candidateCommunities={candidateCommunities}
-          familyId={familyId}
-          onClose={onClose}
-        />
-      </Box>
+      <AddFamilyCommunitiesFormV2
+        candidateCommunities={candidateCommunities}
+        familyId={familyId}
+        onClose={onClose}
+      />
     </Drawer>
   );
 }

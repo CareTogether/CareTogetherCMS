@@ -1,3 +1,8 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { Button, List, ListItem, ListItemText } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import { Community, UploadCommunityDocument } from '../GeneratedClient';
@@ -65,52 +70,43 @@ export function CommunityDocumentUpload({
   }
 
   return (
-    <Grid container spacing={2} sx={{ maxWidth: 500 }}>
-      <Grid size={12}>
-        <h3>Upload Organization Documents</h3>
-      </Grid>
-      <Grid size={12}>
-        <p>Select one or more documents to upload for this organization.</p>
-      </Grid>
-      <Grid size={12}>
-        <input
-          accept="*/*"
-          multiple={true}
-          id="community-document-file"
-          type="file"
-          onChange={async (e) => {
-            setDocumentFiles(e.target.files);
-          }}
-        />
-      </Grid>
-      <Grid size={12}>
-        <List dense disablePadding>
-          {documentFiles &&
-            Array.from(documentFiles).map((documentFile, i) => (
-              <ListItem key={i}>
-                <ListItemText
-                  primary={documentFile.name}
-                  secondary={formatSize(documentFile.size)}
-                />
-              </ListItem>
-            ))}
-        </List>
-      </Grid>
-      <Grid
-        size={12}
-        sx={{
-          textAlign: 'right',
-          '& > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
-        }}
-      >
-        <Button
-          color="secondary"
-          variant="contained"
-          sx={{ marginRight: { xs: 0, sm: 2 }, mb: { xs: 1, sm: 0 } }}
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
+    <>
+      <DrawerBody belowAppBar>
+        <Grid container spacing={2} sx={{ maxWidth: 500 }}>
+          <Grid size={12}>
+            <h3>Upload Organization Documents</h3>
+          </Grid>
+          <Grid size={12}>
+            <p>Select one or more documents to upload for this organization.</p>
+          </Grid>
+          <Grid size={12}>
+            <input
+              accept="*/*"
+              multiple={true}
+              id="community-document-file"
+              type="file"
+              onChange={async (e) => {
+                setDocumentFiles(e.target.files);
+              }}
+            />
+          </Grid>
+          <Grid size={12}>
+            <List dense disablePadding>
+              {documentFiles &&
+                Array.from(documentFiles).map((documentFile, i) => (
+                  <ListItem key={i}>
+                    <ListItemText
+                      primary={documentFile.name}
+                      secondary={formatSize(documentFile.size)}
+                    />
+                  </ListItem>
+                ))}
+            </List>
+          </Grid>
+        </Grid>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           variant="contained"
@@ -119,7 +115,7 @@ export function CommunityDocumentUpload({
         >
           Upload
         </Button>
-      </Grid>
-    </Grid>
+      </DrawerFooter>
+    </>
   );
 }

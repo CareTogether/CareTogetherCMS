@@ -1,7 +1,11 @@
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Checkbox,
   Divider,
@@ -148,7 +152,7 @@ export function AddAdultDrawer({ onClose }: AddAdultDrawerProps) {
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Typography id="add-adult-title" variant="h6" sx={{ mb: 2 }}>
           Add Adult to {familyLastName(family)}
         </Typography>
@@ -449,23 +453,9 @@ export function AddAdultDrawer({ onClose }: AddAdultDrawerProps) {
             </Grid>
           </Grid>
         </form>
-      </Box>
-      <Box
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 1,
-          justifyContent: 'flex-end',
-          p: 2,
-          pb: 'env(safe-area-inset-bottom)',
-          backgroundColor: 'background.paper',
-        }}
-      >
-        <Button onClick={() => onClose(undefined, 'cancel')} color="secondary">
-          Cancel
-        </Button>
+      </DrawerBody>
+      <DrawerFooter>
+        <DrawerCancelButton onClick={() => onClose(undefined, 'cancel')} />
         <Button
           onClick={addAdult}
           disabled={dobError}
@@ -474,7 +464,7 @@ export function AddAdultDrawer({ onClose }: AddAdultDrawerProps) {
         >
           Add to Family
         </Button>
-      </Box>
+      </DrawerFooter>
     </Drawer>
   );
 }
