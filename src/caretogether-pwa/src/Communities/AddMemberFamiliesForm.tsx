@@ -1,12 +1,10 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
-import Grid from '@mui/material/Grid';
 import {
-  Autocomplete,
-  Box,
-  Button,
-  FormControl,
-  TextField,
-} from '@mui/material';
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
+import Grid from '@mui/material/Grid';
+import { Autocomplete, Button, FormControl, TextField } from '@mui/material';
 import { AddCommunityMemberFamily, Community } from '../GeneratedClient';
 import { useCommunityCommand } from '../Model/DirectoryModel';
 import { useState } from 'react';
@@ -90,15 +88,7 @@ export function AddMemberFamiliesForm({
 
   return (
     <>
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          pt: { xs: 7, sm: 8, md: 6 },
-        }}
-      >
+      <DrawerBody belowAppBar>
         <Grid container spacing={2} sx={{ maxWidth: 500 }}>
           <Grid size={12}>
             <h3>Add Member Families</h3>
@@ -125,11 +115,9 @@ export function AddMemberFamiliesForm({
             </FormControl>
           </Grid>
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" variant="text" onClick={onClose}>
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           variant="contained"

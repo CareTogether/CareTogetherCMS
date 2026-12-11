@@ -1,4 +1,8 @@
-import { DrawerFooter } from '../../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../../Generic/DrawerLayout';
 import CloseIcon from '@mui/icons-material/Close';
 import {
   Alert,
@@ -499,311 +503,308 @@ export function ArrangementRequirementManagementDrawerV2({
         },
       }}
     >
-      <Stack
-        spacing={2.25}
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          pt: { xs: 7, sm: 8, md: 6 },
-        }}
-      >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              id="arrangement-requirement-management-title"
-              variant="h6"
-              sx={{ fontWeight: 700 }}
+      <DrawerBody belowAppBar>
+        <Stack spacing={2.25}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}
+          >
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                id="arrangement-requirement-management-title"
+                variant="h6"
+                sx={{ fontWeight: 700 }}
+              >
+                {title}
+              </Typography>
+              <Typography color="text.secondary" variant="body2">
+                {contextLabel(workflow.context)}
+              </Typography>
+            </Box>
+            <IconButton
+              aria-label="Close requirement management"
+              onClick={onClose}
             >
-              {title}
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+
+          <Box>
+            <Typography color="text.secondary" variant="caption">
+              Requirement
             </Typography>
-            <Typography color="text.secondary" variant="body2">
-              {contextLabel(workflow.context)}
+            <Typography className="ph-unmask" variant="subtitle1">
+              {requirementTitle}
             </Typography>
           </Box>
-          <IconButton
-            aria-label="Close requirement management"
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Stack>
 
-        <Box>
-          <Typography color="text.secondary" variant="caption">
-            Requirement
-          </Typography>
-          <Typography className="ph-unmask" variant="subtitle1">
-            {requirementTitle}
-          </Typography>
-        </Box>
+          {workflow.kind === 'missing' && (
+            <>
+              <Tabs
+                value={tabValue}
+                onChange={(_, value) => setTabValue(value)}
+                indicatorColor="secondary"
+                variant="fullWidth"
+              >
+                <Tab value={0} label="Complete" />
+                <Tab value={1} label="Exempt" />
+              </Tabs>
 
-        {workflow.kind === 'missing' && (
-          <>
-            <Tabs
-              value={tabValue}
-              onChange={(_, value) => setTabValue(value)}
-              indicatorColor="secondary"
-              variant="fullWidth"
-            >
-              <Tab value={0} label="Complete" />
-              <Tab value={1} label="Exempt" />
-            </Tabs>
+              {!requirementPolicy && (
+                <Typography color="error" variant="body2">
+                  Requirement policy could not be found.
+                </Typography>
+              )}
 
-            {!requirementPolicy && (
-              <Typography color="error" variant="body2">
-                Requirement policy could not be found.
-              </Typography>
-            )}
-
-            {tabValue === 0 && requirementPolicy && (
-              <Stack spacing={2}>
-                {requirementPolicy.instructions && (
-                  <Typography
-                    color="text.secondary"
-                    variant="body2"
-                    sx={{ whiteSpace: 'pre-wrap' }}
-                  >
-                    {requirementPolicy.instructions}
-                  </Typography>
-                )}
-                {requirementPolicy.infoLink && (
-                  <Link
-                    href={requirementPolicy.infoLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    underline="hover"
-                    variant="body2"
-                  >
-                    {requirementPolicy.infoLink}
-                  </Link>
-                )}
-                {availableArrangements.length > 0 && (
-                  <FormControl component="fieldset" variant="standard">
-                    <FormLabel component="legend">Complete for</FormLabel>
-                    <FormGroup>
-                      {availableArrangements.map((arrangement) => (
-                        <FormControlLabel
-                          key={arrangement.id}
-                          control={
-                            <Checkbox
-                              checked={isArrangementSelected(arrangement)}
-                              onChange={(_, checked) =>
-                                toggleApplyToArrangement(arrangement, checked)
-                              }
-                            />
-                          }
-                          label={
-                            <ArrangementApplyLabel
-                              arrangement={arrangement}
-                              context={workflow.context}
-                            />
-                          }
-                        />
-                      ))}
-                    </FormGroup>
-                  </FormControl>
-                )}
-                <Box>
-                  <ValidateDatePicker
-                    label="When was this requirement completed?"
-                    value={completedAtLocal}
-                    disableFuture
-                    maxDate={new Date()}
-                    onChange={setCompletedAtLocal}
-                    onErrorChange={setCompletedAtError}
-                    textFieldProps={{ fullWidth: true, required: true }}
-                  />
-                  {validityDuration &&
-                    (completedAtLocal && isValid(completedAtLocal) ? (
-                      <Typography color="text.secondary" variant="caption">
-                        This will be valid until{' '}
-                        {format(
-                          add(completedAtLocal, validityDuration),
-                          'M/d/yyyy h:mm a'
-                        )}
-                      </Typography>
-                    ) : (
-                      <Typography color="text.secondary" variant="caption">
-                        Valid for {formatDuration(validityDuration)}
-                      </Typography>
-                    ))}
-                </Box>
-                {(requirementPolicy.documentLink ===
-                  DocumentLinkRequirement.Allowed ||
-                  requirementPolicy.documentLink ===
-                    DocumentLinkRequirement.Required) && (
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                    <FormControl
-                      fullWidth
-                      required={
-                        requirementPolicy.documentLink ===
-                        DocumentLinkRequirement.Required
-                      }
+              {tabValue === 0 && requirementPolicy && (
+                <Stack spacing={2}>
+                  {requirementPolicy.instructions && (
+                    <Typography
+                      color="text.secondary"
+                      variant="body2"
+                      sx={{ whiteSpace: 'pre-wrap' }}
                     >
-                      <InputLabel id="requirement-document-label">
-                        Document
-                      </InputLabel>
-                      <Select
-                        labelId="requirement-document-label"
-                        label="Document"
-                        value={documentId}
-                        onChange={(event) => {
-                          setDocumentId(event.target.value as string);
-                          setUploadError(null);
-                        }}
-                      >
-                        <MenuItem value="">None</MenuItem>
-                        <MenuItem value={UPLOAD_NEW}>Upload new...</MenuItem>
-                        <Divider />
-                        {contextFamily?.uploadedDocuments?.map((document) => (
-                          <MenuItem
-                            key={document.uploadedDocumentId}
-                            value={document.uploadedDocumentId}
-                          >
-                            {document.uploadedFileName}
-                          </MenuItem>
+                      {requirementPolicy.instructions}
+                    </Typography>
+                  )}
+                  {requirementPolicy.infoLink && (
+                    <Link
+                      href={requirementPolicy.infoLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      underline="hover"
+                      variant="body2"
+                    >
+                      {requirementPolicy.infoLink}
+                    </Link>
+                  )}
+                  {availableArrangements.length > 0 && (
+                    <FormControl component="fieldset" variant="standard">
+                      <FormLabel component="legend">Complete for</FormLabel>
+                      <FormGroup>
+                        {availableArrangements.map((arrangement) => (
+                          <FormControlLabel
+                            key={arrangement.id}
+                            control={
+                              <Checkbox
+                                checked={isArrangementSelected(arrangement)}
+                                onChange={(_, checked) =>
+                                  toggleApplyToArrangement(arrangement, checked)
+                                }
+                              />
+                            }
+                            label={
+                              <ArrangementApplyLabel
+                                arrangement={arrangement}
+                                context={workflow.context}
+                              />
+                            }
+                          />
                         ))}
-                      </Select>
+                      </FormGroup>
                     </FormControl>
-                    {documentId === UPLOAD_NEW && (
-                      <Box sx={{ alignSelf: 'center' }}>
-                        <input
-                          accept="*/*"
-                          id="requirement-document-file"
-                          multiple={false}
-                          type="file"
+                  )}
+                  <Box>
+                    <ValidateDatePicker
+                      label="When was this requirement completed?"
+                      value={completedAtLocal}
+                      disableFuture
+                      maxDate={new Date()}
+                      onChange={setCompletedAtLocal}
+                      onErrorChange={setCompletedAtError}
+                      textFieldProps={{ fullWidth: true, required: true }}
+                    />
+                    {validityDuration &&
+                      (completedAtLocal && isValid(completedAtLocal) ? (
+                        <Typography color="text.secondary" variant="caption">
+                          This will be valid until{' '}
+                          {format(
+                            add(completedAtLocal, validityDuration),
+                            'M/d/yyyy h:mm a'
+                          )}
+                        </Typography>
+                      ) : (
+                        <Typography color="text.secondary" variant="caption">
+                          Valid for {formatDuration(validityDuration)}
+                        </Typography>
+                      ))}
+                  </Box>
+                  {(requirementPolicy.documentLink ===
+                    DocumentLinkRequirement.Allowed ||
+                    requirementPolicy.documentLink ===
+                      DocumentLinkRequirement.Required) && (
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      spacing={1.5}
+                    >
+                      <FormControl
+                        fullWidth
+                        required={
+                          requirementPolicy.documentLink ===
+                          DocumentLinkRequirement.Required
+                        }
+                      >
+                        <InputLabel id="requirement-document-label">
+                          Document
+                        </InputLabel>
+                        <Select
+                          labelId="requirement-document-label"
+                          label="Document"
+                          value={documentId}
                           onChange={(event) => {
-                            setDocumentFile(event.target.files?.[0] ?? null);
+                            setDocumentId(event.target.value as string);
                             setUploadError(null);
                           }}
+                        >
+                          <MenuItem value="">None</MenuItem>
+                          <MenuItem value={UPLOAD_NEW}>Upload new...</MenuItem>
+                          <Divider />
+                          {contextFamily?.uploadedDocuments?.map((document) => (
+                            <MenuItem
+                              key={document.uploadedDocumentId}
+                              value={document.uploadedDocumentId}
+                            >
+                              {document.uploadedFileName}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      {documentId === UPLOAD_NEW && (
+                        <Box sx={{ alignSelf: 'center' }}>
+                          <input
+                            accept="*/*"
+                            id="requirement-document-file"
+                            multiple={false}
+                            type="file"
+                            onChange={(event) => {
+                              setDocumentFile(event.target.files?.[0] ?? null);
+                              setUploadError(null);
+                            }}
+                          />
+                        </Box>
+                      )}
+                    </Stack>
+                  )}
+                  {(requirementPolicy.noteEntry ===
+                    NoteEntryRequirement.Allowed ||
+                    requirementPolicy.noteEntry ===
+                      NoteEntryRequirement.Required) && (
+                    <TextField
+                      required={
+                        requirementPolicy.noteEntry ===
+                        NoteEntryRequirement.Required
+                      }
+                      label="Notes"
+                      placeholder="Space for any general notes"
+                      multiline
+                      fullWidth
+                      minRows={5}
+                      value={notes}
+                      onChange={(event) => setNotes(event.target.value)}
+                    />
+                  )}
+                </Stack>
+              )}
+
+              {tabValue === 1 && (
+                <Stack spacing={2}>
+                  {availableArrangements.length > 0 && (
+                    <FormControl component="fieldset" variant="standard">
+                      <FormLabel component="legend">Exempt for</FormLabel>
+                      <FormGroup>
+                        {availableArrangements.map((arrangement) => (
+                          <FormControlLabel
+                            key={arrangement.id}
+                            control={
+                              <Checkbox
+                                checked={isArrangementSelected(arrangement)}
+                                onChange={(_, checked) =>
+                                  toggleApplyToArrangement(arrangement, checked)
+                                }
+                              />
+                            }
+                            label={
+                              <ArrangementApplyLabel
+                                arrangement={arrangement}
+                                context={workflow.context}
+                              />
+                            }
+                          />
+                        ))}
+                      </FormGroup>
+                    </FormControl>
+                  )}
+                  {(workflow.requirement.dueBy ||
+                    workflow.requirement.pastDueSince) && (
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={exemptAll}
+                          onChange={(_, checked) => setExemptAll(checked)}
                         />
-                      </Box>
-                    )}
-                  </Stack>
-                )}
-                {(requirementPolicy.noteEntry ===
-                  NoteEntryRequirement.Allowed ||
-                  requirementPolicy.noteEntry ===
-                    NoteEntryRequirement.Required) && (
+                      }
+                      label="Exempt ALL instances of this requirement for the selected arrangement(s)?"
+                    />
+                  )}
                   <TextField
-                    required={
-                      requirementPolicy.noteEntry ===
-                      NoteEntryRequirement.Required
-                    }
-                    label="Notes"
-                    placeholder="Space for any general notes"
+                    required
+                    label="Additional Comments"
+                    placeholder="Explain why this requirement will be exempted"
                     multiline
                     fullWidth
-                    minRows={5}
-                    value={notes}
-                    onChange={(event) => setNotes(event.target.value)}
-                  />
-                )}
-              </Stack>
-            )}
-
-            {tabValue === 1 && (
-              <Stack spacing={2}>
-                {availableArrangements.length > 0 && (
-                  <FormControl component="fieldset" variant="standard">
-                    <FormLabel component="legend">Exempt for</FormLabel>
-                    <FormGroup>
-                      {availableArrangements.map((arrangement) => (
-                        <FormControlLabel
-                          key={arrangement.id}
-                          control={
-                            <Checkbox
-                              checked={isArrangementSelected(arrangement)}
-                              onChange={(_, checked) =>
-                                toggleApplyToArrangement(arrangement, checked)
-                              }
-                            />
-                          }
-                          label={
-                            <ArrangementApplyLabel
-                              arrangement={arrangement}
-                              context={workflow.context}
-                            />
-                          }
-                        />
-                      ))}
-                    </FormGroup>
-                  </FormControl>
-                )}
-                {(workflow.requirement.dueBy ||
-                  workflow.requirement.pastDueSince) && (
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={exemptAll}
-                        onChange={(_, checked) => setExemptAll(checked)}
-                      />
+                    minRows={2}
+                    maxRows={5}
+                    value={additionalComments}
+                    onChange={(event) =>
+                      setAdditionalComments(event.target.value)
                     }
-                    label="Exempt ALL instances of this requirement for the selected arrangement(s)?"
                   />
-                )}
-                <TextField
-                  required
-                  label="Additional Comments"
-                  placeholder="Explain why this requirement will be exempted"
-                  multiline
-                  fullWidth
-                  minRows={2}
-                  maxRows={5}
-                  value={additionalComments}
-                  onChange={(event) =>
-                    setAdditionalComments(event.target.value)
-                  }
-                />
-                <ValidateDatePicker
-                  label="When does this exemption expire? (Default is never)"
-                  value={exemptionExpiresAtLocal}
-                  onChange={setExemptionExpiresAtLocal}
-                  onErrorChange={setExemptionExpiresAtError}
-                  textFieldProps={{ fullWidth: true }}
-                />
-              </Stack>
-            )}
-          </>
-        )}
+                  <ValidateDatePicker
+                    label="When does this exemption expire? (Default is never)"
+                    value={exemptionExpiresAtLocal}
+                    onChange={setExemptionExpiresAtLocal}
+                    onErrorChange={setExemptionExpiresAtError}
+                    textFieldProps={{ fullWidth: true }}
+                  />
+                </Stack>
+              )}
+            </>
+          )}
 
-        {workflow.kind === 'completed' && (
-          <Typography variant="body2">
-            Mark this {workflow.context.kind} requirement as incomplete?
-          </Typography>
-        )}
-
-        {workflow.kind === 'exempted' && (
-          <Stack spacing={1}>
+          {workflow.kind === 'completed' && (
             <Typography variant="body2">
-              Remove the exemption for this {workflow.context.kind} requirement?
+              Mark this {workflow.context.kind} requirement as incomplete?
             </Typography>
-            {workflow.requirement.additionalComments && (
-              <Typography color="text.secondary" variant="body2">
-                {workflow.requirement.additionalComments}
-              </Typography>
-            )}
-            {workflow.requirement.exemptionExpiresAtUtc && (
-              <Typography color="text.secondary" variant="caption">
-                Expires{' '}
-                {formatUtcDateOnly(workflow.requirement.exemptionExpiresAtUtc)}
-              </Typography>
-            )}
-          </Stack>
-        )}
+          )}
 
-        {uploadError && <Alert severity="error">{uploadError}</Alert>}
-      </Stack>
+          {workflow.kind === 'exempted' && (
+            <Stack spacing={1}>
+              <Typography variant="body2">
+                Remove the exemption for this {workflow.context.kind}{' '}
+                requirement?
+              </Typography>
+              {workflow.requirement.additionalComments && (
+                <Typography color="text.secondary" variant="body2">
+                  {workflow.requirement.additionalComments}
+                </Typography>
+              )}
+              {workflow.requirement.exemptionExpiresAtUtc && (
+                <Typography color="text.secondary" variant="caption">
+                  Expires{' '}
+                  {formatUtcDateOnly(
+                    workflow.requirement.exemptionExpiresAtUtc
+                  )}
+                </Typography>
+              )}
+            </Stack>
+          )}
+
+          {uploadError && <Alert severity="error">{uploadError}</Alert>}
+        </Stack>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" disabled={saving} onClick={closeDrawer}>
-          Cancel
-        </Button>
+        <DrawerCancelButton disabled={saving} onClick={closeDrawer} />
         <Button
           color={workflow.kind === 'exempted' ? 'secondary' : 'primary'}
           disabled={!canSave || saving}

@@ -1,3 +1,4 @@
+import { DrawerCancelButton } from '../Generic/DrawerLayout';
 import {
   Alert,
   Button,
@@ -138,9 +139,7 @@ function OrganizationRequirementManagementDrawerV2({
       actions={
         (mode === 'complete' || mode === 'grantExemption') && (
           <>
-            <Button color="secondary" onClick={onClose}>
-              Cancel
-            </Button>
+            <DrawerCancelButton onClick={onClose} />
             {mode === 'complete' ? (
               <Button
                 variant="contained"

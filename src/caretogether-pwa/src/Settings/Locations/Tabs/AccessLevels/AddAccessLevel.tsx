@@ -1,5 +1,9 @@
-import { Box } from '@mui/material';
-import { DrawerFooter } from '../../../../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../../../../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { Button, TextField } from '@mui/material';
 import { useSetAtom } from 'jotai';
@@ -92,20 +96,11 @@ export function AddAccessLevel({
   };
 
   return (
-    <Box
-      component="form" // This allows easier editing & submitting via the keyboard
+    <DrawerForm
+      // This allows easier editing & submitting via the keyboard
       onSubmit={handleSubmit(save)}
-      sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          pt: { xs: 7, sm: 8, md: 6 },
-        }}
-      >
+      <DrawerBody belowAppBar>
         <Grid container spacing={2} sx={{ maxWidth: 500 }}>
           <Grid size={12}>
             <h3>Add New Access Level</h3>
@@ -144,11 +139,9 @@ export function AddAccessLevel({
             />
           </Grid>
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" variant="text" onClick={onClose}>
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={onClose} />
 
         <Button
           type="submit"
@@ -159,6 +152,6 @@ export function AddAccessLevel({
           Save
         </Button>
       </DrawerFooter>
-    </Box>
+    </DrawerForm>
   );
 }

@@ -1,8 +1,11 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import Grid from '../Generic/GridLegacyCompat';
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Checkbox,
   Drawer,
@@ -147,7 +150,7 @@ export function CreatePartneringFamilyDrawer({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Grid container spacing={2}>
           <Grid item xs={12}>
             <Typography variant="h6">
@@ -350,11 +353,9 @@ export function CreatePartneringFamilyDrawer({
             />
           </Grid>
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button variant="text" color="secondary" onClick={() => onClose()}>
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={() => onClose()} />
 
         <Button
           variant="contained"

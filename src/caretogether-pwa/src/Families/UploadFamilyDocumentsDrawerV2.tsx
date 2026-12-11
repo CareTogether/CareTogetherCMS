@@ -1,4 +1,8 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import { useBackdrop } from '../Hooks/useBackdrop';
@@ -115,7 +119,7 @@ export function UploadFamilyDocumentsDrawerV2({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Stack spacing={2}>
           <Box>
             <Typography
@@ -174,16 +178,13 @@ export function UploadFamilyDocumentsDrawerV2({
             </Stack>
           )}
         </Stack>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button
+        <DrawerCancelButton
           className="ph-unmask"
-          color="secondary"
           disabled={uploading}
           onClick={closeDrawer}
-        >
-          Cancel
-        </Button>
+        />
         <Button
           className="ph-unmask"
           aria-busy={uploading}

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Drawer,
   FormControl,
@@ -12,7 +11,12 @@ import {
 } from '@mui/material';
 import Grid from './GridLegacyCompat';
 import { ValidateDatePicker } from './Forms/ValidateDatePicker';
-import { DrawerFooter } from './DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from './DrawerLayout';
 
 type CloseReasonDrawerProps = {
   title: string;
@@ -59,12 +63,8 @@ export function CloseReasonDrawer({
         },
       }}
     >
-      <Box
-        component="form"
-        noValidate
-        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
-      >
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerForm noValidate>
+        <DrawerBody>
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <Typography variant="h6">{title}</Typography>
@@ -102,11 +102,9 @@ export function CloseReasonDrawer({
               />
             </Grid>
           </Grid>
-        </Box>
+        </DrawerBody>
         <DrawerFooter>
-          <Button variant="text" color="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <DrawerCancelButton onClick={onClose} />
           <Button
             color="primary"
             variant="contained"
@@ -116,7 +114,7 @@ export function CloseReasonDrawer({
             {saveLabel}
           </Button>
         </DrawerFooter>
-      </Box>
+      </DrawerForm>
     </Drawer>
   );
 }

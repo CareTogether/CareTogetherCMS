@@ -1,10 +1,15 @@
 import Grid from '@mui/material/Grid';
-import { Box, Button, Drawer, TextField, Typography } from '@mui/material';
+import { Button, Drawer, TextField, Typography } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { ValidateDatePicker } from '../Generic/Forms/ValidateDatePicker';
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../Generic/DrawerLayout';
 import { useV1ReferralsModel } from '../Model/V1ReferralsModel';
 import { usePolicy } from '../Model/PolicyModel';
 import { CustomField, V1Referral } from '../GeneratedClient';
@@ -89,12 +94,8 @@ export function EditReferralDrawer({
         },
       }}
     >
-      <Box
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
-      >
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerForm onSubmit={handleSubmit(onSubmit)}>
+        <DrawerBody>
           <Grid container spacing={2}>
             <Grid size={12}>
               <Typography variant="h6">Edit Referral</Typography>
@@ -184,16 +185,9 @@ export function EditReferralDrawer({
               />
             </Grid>
           </Grid>
-        </Box>
+        </DrawerBody>
         <DrawerFooter>
-          <Button
-            variant="text"
-            color="secondary"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
+          <DrawerCancelButton onClick={onClose} disabled={isSubmitting} />
           <Button
             color="primary"
             variant="contained"
@@ -203,7 +197,7 @@ export function EditReferralDrawer({
             Save
           </Button>
         </DrawerFooter>
-      </Box>
+      </DrawerForm>
     </Drawer>
   );
 }

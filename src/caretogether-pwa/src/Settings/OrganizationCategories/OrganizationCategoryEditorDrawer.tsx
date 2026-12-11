@@ -1,13 +1,11 @@
-import { DrawerFooter } from '../../Generic/DrawerFooter';
-import { useMemo, useState } from 'react';
 import {
-  Alert,
-  Box,
-  Button,
-  Drawer,
-  TextField,
-  Typography,
-} from '@mui/material';
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../../Generic/DrawerLayout';
+import { useMemo, useState } from 'react';
+import { Alert, Button, Drawer, TextField, Typography } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {
   OrganizationCategory,
@@ -85,15 +83,13 @@ export function OrganizationCategoryEditorDrawer({
         },
       }}
     >
-      <Box
-        component="form"
+      <DrawerForm
         onSubmit={(event) => {
           event.preventDefault();
           if (canSave) void save();
         }}
-        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
       >
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+        <DrawerBody>
           <Grid container spacing={2}>
             <Grid size={12}>
               <Typography className="ph-unmask" variant="h6">
@@ -126,11 +122,9 @@ export function OrganizationCategoryEditorDrawer({
               </Grid>
             )}
           </Grid>
-        </Box>
+        </DrawerBody>
         <DrawerFooter>
-          <Button className="ph-unmask" color="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <DrawerCancelButton className="ph-unmask" onClick={onClose} />
           <Button
             className="ph-unmask"
             type="submit"
@@ -140,7 +134,7 @@ export function OrganizationCategoryEditorDrawer({
             Save
           </Button>
         </DrawerFooter>
-      </Box>
+      </DrawerForm>
     </Drawer>
   );
 }

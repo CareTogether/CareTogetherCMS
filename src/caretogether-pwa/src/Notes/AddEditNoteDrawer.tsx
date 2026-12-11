@@ -1,8 +1,11 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Drawer,
   FormControl,
@@ -87,7 +90,7 @@ export function AddEditNoteDrawer({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Typography id="add-edit-note-title" variant="h6" sx={{ mb: 2 }}>
           {note ? 'Update Draft Note' : 'Add New Note'}
         </Typography>
@@ -150,11 +153,9 @@ export function AddEditNoteDrawer({
             </Grid>
           </Grid>
         </form>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           onClick={save}
           variant="contained"

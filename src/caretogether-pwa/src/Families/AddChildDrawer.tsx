@@ -1,8 +1,11 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import { useState } from 'react';
 import {
-  Box,
   Button,
   Divider,
   Drawer,
@@ -135,7 +138,7 @@ export function AddChildDrawer({ onClose }: AddChildDrawerProps) {
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Typography id="add-child-title" variant="h6" sx={{ mb: 2 }}>
           Add Child to {familyLastName(family)}
         </Typography>
@@ -367,11 +370,9 @@ export function AddChildDrawer({ onClose }: AddChildDrawerProps) {
             </Grid>
           </Grid>
         </form>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button onClick={() => onClose(undefined, 'cancel')} color="secondary">
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={() => onClose(undefined, 'cancel')} />
         <Button
           onClick={addChild}
           variant="contained"

@@ -1,5 +1,9 @@
-import { Box } from '@mui/material';
-import { DrawerFooter } from '../../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../../Generic/DrawerLayout';
 import Grid from '@mui/material/Grid';
 import {
   Button,
@@ -51,24 +55,15 @@ export function AddRole({ onClose }: AddEditRoleDrawerProps) {
   }
 
   return (
-    <Box
-      component="form" // This allows easier editing & submitting via the keyboard
+    <DrawerForm
+      // This allows easier editing & submitting via the keyboard
       onSubmit={(event) => {
         // Avoids a page reload
         event.preventDefault();
         save();
       }}
-      sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          pt: { xs: 7, sm: 8, md: 6 },
-        }}
-      >
+      <DrawerBody belowAppBar>
         <Grid
           className="ph-unmask"
           container
@@ -115,13 +110,12 @@ export function AddRole({ onClose }: AddEditRoleDrawerProps) {
             </FormControl>
           </Grid>
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" variant="text" onClick={onClose}>
-          Cancel
-        </Button>
+        <DrawerCancelButton className="ph-unmask" onClick={onClose} />
 
         <Button
+          className="ph-unmask"
           type="submit"
           color="primary"
           variant="contained"
@@ -130,6 +124,6 @@ export function AddRole({ onClose }: AddEditRoleDrawerProps) {
           Save
         </Button>
       </DrawerFooter>
-    </Box>
+    </DrawerForm>
   );
 }

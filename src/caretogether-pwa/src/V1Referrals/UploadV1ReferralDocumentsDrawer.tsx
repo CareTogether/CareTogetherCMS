@@ -5,7 +5,11 @@ import { CloudUpload as CloudUploadIcon } from '@mui/icons-material';
 import { useRequiredSelectedLocationContext } from '../Model/Data';
 import { uploadV1ReferralFileToTenant } from '../Model/FilesModel';
 import { useV1ReferralsModel } from '../Model/V1ReferralsModel';
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 
 type HttpErrorLike = {
   response?: {
@@ -94,7 +98,7 @@ export function UploadV1ReferralDocumentsDrawer(props: {
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Typography id={titleId} variant="h6" sx={{ mb: 2 }}>
           Upload Referral Document
         </Typography>
@@ -126,17 +130,13 @@ export function UploadV1ReferralDocumentsDrawer(props: {
             </Typography>
           )}
         </Box>
-      </Box>
+      </DrawerBody>
 
       <DrawerFooter>
-        <Button
-          variant="text"
-          color="secondary"
+        <DrawerCancelButton
           onClick={() => !working && onClose(false)}
           disabled={working}
-        >
-          Cancel
-        </Button>
+        />
         <Button
           onClick={upload}
           variant="contained"

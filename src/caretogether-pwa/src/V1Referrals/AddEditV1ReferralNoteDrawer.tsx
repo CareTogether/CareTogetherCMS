@@ -2,7 +2,11 @@ import { Drawer, Button, TextField, Box, Typography } from '@mui/material';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { V1ReferralNoteEntry, V1ReferralNoteStatus } from '../GeneratedClient';
 import { useV1ReferralNotesModel } from '../Model/V1ReferralNotesModel';
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 
 type AddEditV1ReferralNoteDrawerProps = {
   referralId: string;
@@ -92,7 +96,7 @@ export function AddEditV1ReferralNoteDrawer({
         },
       }}
     >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Typography id={titleId} variant="h6" sx={{ mb: 2 }}>
           {drawerTitle}
         </Typography>
@@ -121,17 +125,13 @@ export function AddEditV1ReferralNoteDrawer({
           margin="normal"
           placeholder="Leave blank for default"
         />
-      </Box>
+      </DrawerBody>
 
       <DrawerFooter>
-        <Button
-          variant="text"
-          color="secondary"
+        <DrawerCancelButton
           onClick={() => !saving && onClose()}
           disabled={saving}
-        >
-          Cancel
-        </Button>
+        />
         <Button variant="contained" onClick={onSave} disabled={disabled}>
           {saving ? 'Saving…' : 'Save'}
         </Button>

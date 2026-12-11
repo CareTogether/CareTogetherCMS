@@ -1,6 +1,9 @@
-import { DrawerFooter } from '../Generic/DrawerFooter';
 import {
-  Box,
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
+import {
   Button,
   Checkbox,
   FormControl,
@@ -174,15 +177,7 @@ export function AddEditCommunity({
 
   return (
     <>
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          pt: { xs: 7, sm: 8, md: 6 },
-        }}
-      >
+      <DrawerBody belowAppBar>
         <Grid container spacing={2} sx={{ maxWidth: 500 }}>
           <Grid size={12}>
             <Typography className="ph-unmask" variant="h6">
@@ -281,11 +276,9 @@ export function AddEditCommunity({
             </Grid>
           )}
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" variant="text" onClick={onClose}>
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           variant="contained"

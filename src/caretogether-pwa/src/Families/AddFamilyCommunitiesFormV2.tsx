@@ -1,5 +1,8 @@
-import { Box } from '@mui/material';
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+} from '../Generic/DrawerLayout';
 import { useMemo, useState } from 'react';
 import {
   Autocomplete,
@@ -67,7 +70,7 @@ export function AddFamilyCommunitiesFormV2({
 
   return (
     <>
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+      <DrawerBody>
         <Grid container spacing={2} sx={{ maxWidth: 500 }}>
           <Grid size={12}>
             <Typography className="ph-unmask" variant="h6">
@@ -105,11 +108,9 @@ export function AddFamilyCommunitiesFormV2({
             )}
           </Grid>
         </Grid>
-      </Box>
+      </DrawerBody>
       <DrawerFooter>
-        <Button color="secondary" onClick={onClose}>
-          Cancel
-        </Button>
+        <DrawerCancelButton onClick={onClose} />
         <Button
           color="primary"
           disabled={selectedCommunities.length === 0}

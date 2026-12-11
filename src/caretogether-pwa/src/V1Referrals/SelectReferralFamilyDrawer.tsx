@@ -2,13 +2,17 @@ import Grid from '@mui/material/Grid';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Autocomplete,
-  Box,
   Button,
   Drawer,
   TextField,
   Typography,
 } from '@mui/material';
-import { DrawerFooter } from '../Generic/DrawerFooter';
+import {
+  DrawerBody,
+  DrawerCancelButton,
+  DrawerFooter,
+  DrawerForm,
+} from '../Generic/DrawerLayout';
 
 export interface FamilyOption {
   id: string;
@@ -59,15 +63,13 @@ export function SelectReferralFamilyDrawer({
         },
       }}
     >
-      <Box
-        component="form"
+      <DrawerForm
         onSubmit={(e) => {
           e.preventDefault();
           if (selected?.id) onSave(selected.id);
         }}
-        sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
       >
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
+        <DrawerBody>
           <Grid container spacing={2}>
             <Grid size={12}>
               <Typography variant="h6">Select Family</Typography>
@@ -96,16 +98,9 @@ export function SelectReferralFamilyDrawer({
               </Typography>
             </Grid>
           </Grid>
-        </Box>
+        </DrawerBody>
         <DrawerFooter>
-          <Button
-            variant="text"
-            color="secondary"
-            onClick={onCancel}
-            disabled={working}
-          >
-            Cancel
-          </Button>
+          <DrawerCancelButton onClick={onCancel} disabled={working} />
           <Button
             color="primary"
             variant="contained"
@@ -115,7 +110,7 @@ export function SelectReferralFamilyDrawer({
             Save
           </Button>
         </DrawerFooter>
-      </Box>
+      </DrawerForm>
     </Drawer>
   );
 }
