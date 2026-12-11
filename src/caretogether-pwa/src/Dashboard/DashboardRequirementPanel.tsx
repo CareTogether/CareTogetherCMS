@@ -327,15 +327,10 @@ export function DashboardRequirementRow({
       onOpen={onOpen}
       trailingAction={
         onSnooze && (
-          <Tooltip title="Snooze requirement">
-            <IconButton
-              size="small"
-              aria-label={`Snooze ${item.requirementName}`}
-              onClick={onSnooze}
-            >
-              <SnoozeOutlined fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          <DashboardSnoozeButton
+            label={`Snooze ${item.requirementName}`}
+            onClick={onSnooze}
+          />
         )
       }
       deadline={
@@ -391,6 +386,22 @@ export function DashboardRequirementRow({
         </Typography>
       )}
     </DashboardQueueRow>
+  );
+}
+
+export function DashboardSnoozeButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip title="Snooze" placement="top" enterTouchDelay={500}>
+      <IconButton size="small" aria-label={label} onClick={onClick}>
+        <SnoozeOutlined fontSize="small" />
+      </IconButton>
+    </Tooltip>
   );
 }
 

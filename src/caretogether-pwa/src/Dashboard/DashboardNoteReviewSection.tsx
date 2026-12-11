@@ -6,10 +6,8 @@ import {
 } from '@mui/icons-material';
 import {
   Button,
-  IconButton,
   ToggleButton,
   ToggleButtonGroup,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { format } from 'date-fns';
@@ -210,6 +208,17 @@ export function DashboardNoteReview({
                       Edit
                     </Button>
                   )}
+                  {snoozeToken && (
+                    <Button
+                      size="small"
+                      startIcon={<SnoozeOutlined />}
+                      className="ph-unmask"
+                      aria-label="Snooze note"
+                      onClick={() => onSnooze?.(snoozeToken)}
+                    >
+                      Snooze
+                    </Button>
+                  )}
                   <Button
                     size="small"
                     variant="contained"
@@ -219,17 +228,6 @@ export function DashboardNoteReview({
                   >
                     Approve
                   </Button>
-                  {snoozeToken && (
-                    <Tooltip title="Snooze note">
-                      <IconButton
-                        size="small"
-                        aria-label="Snooze note"
-                        onClick={() => onSnooze?.(snoozeToken)}
-                      >
-                        <SnoozeOutlined fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
                 </>
               )
             }

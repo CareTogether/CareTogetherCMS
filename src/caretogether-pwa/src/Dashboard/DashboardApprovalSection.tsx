@@ -1,13 +1,4 @@
-import { SnoozeOutlined } from '@mui/icons-material';
-import {
-  Box,
-  Chip,
-  IconButton,
-  ListItem,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, Chip, ListItem, Stack, Typography } from '@mui/material';
 import { useFeatureFlagEnabled } from 'posthog-js/react';
 import { useId, type ReactNode } from 'react';
 import { personNameString } from '../Families/PersonName';
@@ -22,6 +13,7 @@ import { ORGANIZATION_APPROVALS_FEATURE_FLAG } from '../featureFlags';
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
+  DashboardSnoozeButton,
   type DashboardSnoozedItem,
 } from './DashboardRequirementPanel';
 import type { ApprovalExpirationWorkItem } from './approvalExpirationWorkQueue';
@@ -150,15 +142,10 @@ export function DashboardApprovalExpirations({
     return (
       onSnooze &&
       token && (
-        <Tooltip title="Snooze approval work">
-          <IconButton
-            size="small"
-            aria-label={`Snooze ${title}`}
-            onClick={() => onSnooze(token)}
-          >
-            <SnoozeOutlined fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <DashboardSnoozeButton
+          label={`Snooze ${title}`}
+          onClick={() => onSnooze(token)}
+        />
       )
     );
   }
