@@ -2,9 +2,9 @@ import {
   Check as CheckIcon,
   DeleteForever as DeleteForeverIcon,
   Edit as EditIcon,
-  SnoozeOutlined,
 } from '@mui/icons-material';
 import {
+  Box,
   Button,
   ToggleButton,
   ToggleButtonGroup,
@@ -29,6 +29,7 @@ import { DiscardV1ReferralNoteDialog } from '../V1Referrals/DiscardV1ReferralNot
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
+  DashboardSnoozeButton,
 } from './DashboardRequirementPanel';
 import { filterDashboardNoteReview } from './dashboardNoteReview';
 import { type DashboardPreferences } from './dashboardPreferences';
@@ -208,17 +209,6 @@ export function DashboardNoteReview({
                       Edit
                     </Button>
                   )}
-                  {snoozeToken && (
-                    <Button
-                      size="small"
-                      startIcon={<SnoozeOutlined />}
-                      className="ph-unmask"
-                      aria-label="Snooze note"
-                      onClick={() => onSnooze?.(snoozeToken)}
-                    >
-                      Snooze
-                    </Button>
-                  )}
                   <Button
                     size="small"
                     variant="contained"
@@ -228,6 +218,15 @@ export function DashboardNoteReview({
                   >
                     Approve
                   </Button>
+                  {snoozeToken && (
+                    // Same right edge as the requirement rows' snooze column.
+                    <Box sx={{ display: 'flex', mr: { xs: -1, sm: 0 } }}>
+                      <DashboardSnoozeButton
+                        label="Snooze note"
+                        onClick={() => onSnooze?.(snoozeToken)}
+                      />
+                    </Box>
+                  )}
                 </>
               )
             }
