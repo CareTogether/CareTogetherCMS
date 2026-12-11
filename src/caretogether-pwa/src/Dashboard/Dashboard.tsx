@@ -49,6 +49,7 @@ import {
   selectDashboardRequirements,
 } from './dashboardRequirements';
 import {
+  formatSnoozeReturn,
   noteSnoozeToken,
   partitionSnoozed,
   removeSnooze,
@@ -88,6 +89,12 @@ const pastDuePanel = {
   emptyTitle: 'No overdue work',
   emptyMessage: 'No past-due requirements.',
 };
+const restoredMessage: Record<SnoozeKind, string> = {
+  note: 'Note returned to the review queue.',
+  approval: 'Approval work returned to the dashboard.',
+  upcoming: 'Requirement returned to the dashboard.',
+  pastDue: 'Requirement returned to the dashboard.',
+};
 
 function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
   const userId = useAccountInfo()?.userId;
@@ -103,7 +110,10 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
   }>();
   const [focusSnoozed, setFocusSnoozed] = useState<SnoozeKind>();
   const clearSnoozedFocus = useCallback(() => setFocusSnoozed(undefined), []);
-  const [snoozeFeedback, setSnoozeFeedback] = useState('');
+  const [snoozeFeedback, setSnoozeFeedback] = useState<{
+    message: string;
+    undo?: () => void;
+  }>();
   const [, setSnoozeRevision] = useState(0);
   const [noteSelection, setNoteSelection] = useState<{
     key: string;
@@ -234,10 +244,12 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
             ({ item }) => item.snoozeToken === snoozeSelection.token
           ));
 
-  function restoreSnooze(token: string, message: string) {
+  function restoreSnooze(token: string, kind: SnoozeKind) {
     const saved = removeSnooze(snoozeScope, token);
     setSnoozeRevision((revision) => revision + 1);
-    setSnoozeFeedback(saved ? message : 'Could not remove the snooze.');
+    setSnoozeFeedback({
+      message: saved ? restoredMessage[kind] : 'Could not remove the snooze.',
+    });
   }
 
   useEffect(() => {
@@ -346,8 +358,7 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
             ),
             wakeAt,
             restoreLabel: `Unsnooze ${item.requirementName}`,
-            onRestore: () =>
-              restoreSnooze(token, 'Requirement returned to the dashboard.'),
+            onRestore: () => restoreSnooze(token, kind),
           },
         ];
       }),
@@ -491,9 +502,7 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
                 ? (token) => setSnoozeSelection({ token, kind: 'approval' })
                 : undefined
             }
-            onUnsnooze={(token) =>
-              restoreSnooze(token, 'Approval work returned to the dashboard.')
-            }
+            onUnsnooze={(token) => restoreSnooze(token, 'approval')}
             focusSnoozed={focusSnoozed === 'approval'}
             onSnoozedFocused={clearSnoozedFocus}
             familyV2={familyV2}
@@ -516,9 +525,7 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
                 ? (token) => setSnoozeSelection({ token, kind: 'note' })
                 : undefined
             }
-            onUnsnooze={(token) =>
-              restoreSnooze(token, 'Note returned to the review queue.')
-            }
+            onUnsnooze={(token) => restoreSnooze(token, 'note')}
             focusSnoozed={focusSnoozed === 'note'}
             onSnoozedFocused={clearSnoozedFocus}
             familyV2={familyV2}
@@ -541,35 +548,45 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
         <DashboardSnoozeDrawer
           onClose={() => setSnoozeSelection(undefined)}
           onSnooze={(wakeAt, now) => {
-            const saved = writeSnooze(
-              snoozeScope,
-              snoozeSelection.token,
-              wakeAt,
-              now
-            );
+            const { token, kind } = snoozeSelection;
+            const saved = writeSnooze(snoozeScope, token, wakeAt, now);
             setSnoozeRevision((revision) => revision + 1);
-            setSnoozeFeedback(
-              saved
-                ? snoozeSelection.kind === 'note'
-                  ? 'Note snoozed.'
-                  : snoozeSelection.kind === 'approval'
-                    ? 'Approval work snoozed.'
-                    : 'Requirement snoozed.'
-                : 'Could not save the snooze on this device.'
-            );
-            if (saved) setFocusSnoozed(snoozeSelection.kind);
+            const feedback = saved
+              ? {
+                  message: `Snoozed until ${formatSnoozeReturn(wakeAt, now)}`,
+                  undo: () => restoreSnooze(token, kind),
+                }
+              : { message: 'Could not save the snooze on this device.' };
+            setSnoozeFeedback(undefined);
+            window.setTimeout(() => setSnoozeFeedback(feedback), 100);
+            if (saved) setFocusSnoozed(kind);
             setSnoozeSelection(undefined);
           }}
         />
       )}
-      {!selectedSnooze && (
-        <Snackbar
-          open={Boolean(snoozeFeedback)}
-          autoHideDuration={5000}
-          onClose={() => setSnoozeFeedback('')}
-          message={snoozeFeedback}
-        />
-      )}
+      <div role="status">
+        {!selectedSnooze && (
+          <Snackbar
+            open={Boolean(snoozeFeedback)}
+            autoHideDuration={snoozeFeedback?.undo ? 8000 : 5000}
+            onClose={() => setSnoozeFeedback(undefined)}
+            message={snoozeFeedback?.message}
+            action={
+              snoozeFeedback?.undo && (
+                <Button
+                  color="secondary"
+                  size="small"
+                  className="ph-unmask"
+                  onClick={snoozeFeedback.undo}
+                >
+                  Undo
+                </Button>
+              )
+            }
+            slotProps={{ content: { role: 'presentation' } }}
+          />
+        )}
+      </div>
     </>
   );
 }
