@@ -112,7 +112,8 @@ export function AddEditNoteDrawer({
             </Grid>
             <Grid size={12}>
               <ValidateDatePicker
-                label="Backdate (optional - leave blank to use the current date & time)"
+                label="Backdate (optional)"
+                helperText="Leave blank to use the current date and time."
                 value={backdatedTimestampLocal || null}
                 onChange={(date) =>
                   setFields({
@@ -160,7 +161,7 @@ export function AddEditNoteDrawer({
           gap: 1,
           justifyContent: 'flex-end',
           p: 2,
-          pb: 'env(safe-area-inset-bottom)',
+          pb: 'calc(16px + env(safe-area-inset-bottom))',
           backgroundColor: 'background.paper',
         }}
       >

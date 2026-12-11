@@ -18,6 +18,7 @@ type BaseProps = {
   validateIncomplete?: boolean;
   clearable?: boolean;
   label?: React.ReactNode;
+  helperText?: React.ReactNode;
 };
 
 type ValidateDatePickerProps = BaseProps &
@@ -33,6 +34,7 @@ export function ValidateDatePicker({
   validateIncomplete = false,
   clearable = false,
   label,
+  helperText: hint = '',
   ...props
 }: ValidateDatePickerProps) {
   const [inputValidation, setInputValidation] = useState({
@@ -49,7 +51,7 @@ export function ValidateDatePicker({
         (inputValidation.value === value && inputValidation.incomplete)));
   const helperText = error
     ? 'Enter a complete, valid date on or after January 1, 1900.'
-    : '';
+    : hint;
 
   useEffect(() => {
     if (!onErrorChange || lastNotifiedError.current === error) return;
