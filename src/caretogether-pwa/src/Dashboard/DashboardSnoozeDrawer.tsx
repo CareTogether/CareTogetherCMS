@@ -13,6 +13,7 @@ import { SnoozeOutlined } from '@mui/icons-material';
 import { DateTimePicker } from '@mui/x-date-pickers';
 import { snoozeWakeAt, type SnoozePreset } from './dashboardSnoozes';
 import { CancelButton } from '../Generic/CancelButton';
+import { drawerTitleSx } from '../Notes/drawerTitleSx';
 
 const titleId = 'dashboard-snooze-title';
 
@@ -68,7 +69,12 @@ export function DashboardSnoozeDrawer({
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
           <SnoozeOutlined aria-hidden color="action" />
-          <Typography id={titleId} className="ph-unmask" variant="h6">
+          <Typography
+            id={titleId}
+            className="ph-unmask"
+            variant="h6"
+            sx={drawerTitleSx}
+          >
             Snooze until
           </Typography>
         </Stack>

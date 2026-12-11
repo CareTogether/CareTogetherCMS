@@ -5,6 +5,7 @@ import { useBackdrop } from '../Hooks/useBackdrop';
 import { ApproveNoteContent } from './ApproveNoteContent';
 import { approveNoteTitle, useApproveNote } from './useApproveNote';
 import { CancelButton } from '../Generic/CancelButton';
+import { drawerTitleSx } from './drawerTitleSx';
 
 interface ApproveNoteDrawerProps {
   familyId: string;
@@ -60,7 +61,7 @@ export function ApproveNoteDrawer({
       }}
     >
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
-        <Typography id={titleId} variant="h6" sx={{ mb: 2 }}>
+        <Typography id={titleId} variant="h6" sx={[{ mb: 2 }, drawerTitleSx]}>
           {approveNoteTitle}
         </Typography>
         <ApproveNoteContent note={note} />

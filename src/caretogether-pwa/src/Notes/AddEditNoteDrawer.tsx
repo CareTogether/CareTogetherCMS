@@ -18,6 +18,7 @@ import { useBackdrop } from '../Hooks/useBackdrop';
 import { useDirectoryModel } from '../Model/DirectoryModel';
 import { useLocationConfiguration } from '../Model/ConfigurationModel';
 import { CancelButton } from '../Generic/CancelButton';
+import { drawerTitleSx } from './drawerTitleSx';
 
 interface AddEditNoteDrawerProps {
   familyId: string;
@@ -88,7 +89,11 @@ export function AddEditNoteDrawer({
       }}
     >
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3 }}>
-        <Typography id="add-edit-note-title" variant="h6" sx={{ mb: 2 }}>
+        <Typography
+          id="add-edit-note-title"
+          variant="h6"
+          sx={[{ mb: 2 }, drawerTitleSx]}
+        >
           {note ? 'Update Draft Note' : 'Add New Note'}
         </Typography>
         <form noValidate autoComplete="off">
