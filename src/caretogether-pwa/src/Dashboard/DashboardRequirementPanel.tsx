@@ -144,49 +144,55 @@ export function DashboardRequirementPanel({
           >
             {icon}
           </Box>
-          <Typography
-            id={headingId}
-            className="ph-unmask"
-            component="h2"
-            variant="subtitle1"
-            sx={{
-              minWidth: 0,
-              overflowWrap: 'anywhere',
-              fontWeight: 600,
-              lineHeight: 1.3,
-            }}
-          >
-            {title}
-          </Typography>
-          {count !== undefined && (
-            <Chip
-              size="small"
-              label={count}
-              aria-label={`${count} ${itemType}${count === 1 ? '' : 's'}`}
+          <Box sx={{ minWidth: 0, lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+            <Typography
+              id={headingId}
+              className="ph-unmask"
+              component="h2"
+              variant="subtitle1"
               sx={{
-                height: 24,
-                minWidth: 28,
-                fontSize: '0.8125rem',
+                display: 'inline',
+                whiteSpace: 'normal',
+                overflowWrap: 'anywhere',
                 fontWeight: 600,
-                fontVariantNumeric: 'tabular-nums',
-                color: urgent
-                  ? 'error.dark'
-                  : count
-                    ? 'primary.dark'
-                    : undefined,
-                bgcolor: (theme) =>
-                  count
-                    ? alpha(
-                        urgent
-                          ? theme.palette.error.main
-                          : theme.palette.primary.main,
-                        0.12
-                      )
-                    : theme.palette.action.hover,
-                flexShrink: 0,
+                lineHeight: 1.3,
               }}
-            />
-          )}
+            >
+              {title}
+            </Typography>
+            {count !== undefined && (
+              <Chip
+                size="small"
+                label={count}
+                aria-label={`${count} ${itemType}${count === 1 ? '' : 's'}`}
+                sx={{
+                  height: 24,
+                  minWidth: 28,
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  fontVariantNumeric: 'tabular-nums',
+                  color: urgent
+                    ? 'error.dark'
+                    : count
+                      ? 'primary.dark'
+                      : undefined,
+                  bgcolor: (theme) =>
+                    count
+                      ? alpha(
+                          urgent
+                            ? theme.palette.error.main
+                            : theme.palette.primary.main,
+                          0.12
+                        )
+                      : theme.palette.action.hover,
+                  ml: 1.25,
+                  // Keeps the chip centered on the line without growing it.
+                  my: 'calc((1.3rem - 24px) / 2)',
+                  verticalAlign: 'top',
+                }}
+              />
+            )}
+          </Box>
         </Stack>
         {headerAction}
       </Stack>
