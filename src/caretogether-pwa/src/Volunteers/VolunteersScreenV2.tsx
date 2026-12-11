@@ -14,6 +14,7 @@ export function VolunteersScreenV2() {
     <Box
       sx={{
         ...wideTablePageSx(hasFeaturebaseChat),
+        overflowY: { xs: 'auto', sm: 'hidden' },
       }}
     >
       <Stack spacing={2} sx={{ flex: 1, minHeight: 0 }}>

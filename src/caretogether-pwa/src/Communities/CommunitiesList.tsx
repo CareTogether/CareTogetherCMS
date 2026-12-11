@@ -1,10 +1,25 @@
-import { Box, Button, Drawer, Stack, useTheme } from '@mui/material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import {
+  Box,
+  Button,
+  Drawer,
+  IconButton,
+  MenuItem,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import {
   GridChartsIntegrationContextProvider,
   GridChartsRendererProxy,
   type GridChartsPanelProps,
   type GridColDef,
   type GridFilterModel,
+  type GridListViewColDef,
   type GridRowParams,
 } from '@mui/x-data-grid-premium';
 import {
@@ -36,9 +51,11 @@ import { PersistedFilterDataGridPremium } from '../Generic/PersistedFilterDataGr
 import {
   buildOrganizationsGridColumns,
   canNavigateOrganizationRow,
+  categoryLabelsForDisplay,
   organizationGridExportFields,
   organizationGridFeatureProps,
   organizationGridInitialState,
+  organizationGridInitialSortModel,
 } from './organizationsGridColumns';
 import {
   buildOrganizationGridRows,
@@ -54,6 +71,8 @@ type OrganizationsDataGridProps = {
   onRowClick: (row: OrganizationGridRow) => void;
   rows: OrganizationGridRow[];
 };
+
+type OrganizationView = 'list' | 'grid';
 
 function isInteractiveElement(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -73,6 +92,9 @@ export function OrganizationsDataGrid({
   onRowClick,
   rows,
 }: OrganizationsDataGridProps) {
+  const [viewOverride, setViewOverride] = useState<OrganizationView | null>(
+    null
+  );
   const reportingSessionKey = JSON.stringify(
     columns.map(({ aggregable, chartable, field, pivotable, type }) => [
       field,
@@ -92,6 +114,8 @@ export function OrganizationsDataGrid({
       onFilterModelChange={onFilterModelChange}
       onRowClick={onRowClick}
       rows={rows}
+      viewOverride={viewOverride}
+      onViewOverrideChange={setViewOverride}
     />
   );
 }
@@ -103,9 +127,75 @@ function OrganizationsDataGridSession({
   onFilterModelChange,
   onRowClick,
   rows,
-}: OrganizationsDataGridProps) {
+  viewOverride,
+  onViewOverrideChange,
+}: OrganizationsDataGridProps & {
+  viewOverride: OrganizationView | null;
+  onViewOverrideChange: (view: OrganizationView) => void;
+}) {
   const theme = useTheme();
   const [pivotActive, setPivotActive] = useState(false);
+  const isDesktop = useMediaQuery(theme.breakpoints.up('sm'));
+  const preferredView = viewOverride ?? (isDesktop ? 'grid' : 'list');
+  const listView = !pivotActive && preferredView === 'list';
+  const [sortModel, setSortModel] = useState(organizationGridInitialSortModel);
+  const openOrganization = useCallback(
+    (row: OrganizationGridRow) => {
+      if (canNavigateOrganizationRow(row, pivotActive)) onRowClick(row);
+    },
+    [onRowClick, pivotActive]
+  );
+  const showCategories = columns.some(
+    ({ field }) => field === 'categoryLabels'
+  );
+  const listViewColumn = useMemo<GridListViewColDef<OrganizationGridRow>>(
+    () => ({
+      field: 'organizationList',
+      renderCell: ({ row, tabIndex }) => {
+        if (!canNavigateOrganizationRow(row, pivotActive)) return null;
+
+        const name = row.name || 'Unnamed organization';
+        const subtitle =
+          (showCategories && categoryLabelsForDisplay(row.categoryLabels)) ||
+          row.description;
+        return (
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', width: '100%', minWidth: 0 }}
+          >
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap sx={{ fontWeight: 600 }}>
+                {name}
+              </Typography>
+              {subtitle && (
+                <Typography noWrap variant="body2" color="text.secondary">
+                  {subtitle}
+                </Typography>
+              )}
+              <Typography noWrap variant="caption" color="text.secondary">
+                Families: {row.memberFamilyCount} · Role assignments:{' '}
+                {row.roleAssignmentCount}
+              </Typography>
+            </Box>
+            <IconButton
+              aria-label={`Open ${name}`}
+              tabIndex={tabIndex}
+              onClick={(event) => {
+                event.stopPropagation();
+                openOrganization(row);
+              }}
+              sx={{ width: 44, height: 44, flexShrink: 0 }}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </Stack>
+        );
+      },
+    }),
+    [openOrganization, pivotActive, showCategories]
+  );
+  const primarySort = sortModel[0];
   const slots = useMemo(
     () => ({
       chartsPanel: (props: GridChartsPanelProps) => (
@@ -127,10 +217,95 @@ function OrganizationsDataGridSession({
   return (
     <GridChartsIntegrationContextProvider>
       <Box sx={v2DataGridStyles(theme)}>
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={1}
+          sx={{ alignItems: 'center', flexWrap: 'wrap', p: 1 }}
+        >
+          <ToggleButtonGroup
+            aria-label="Organization view"
+            value={listView ? 'list' : 'grid'}
+            exclusive
+            size="small"
+            sx={{
+              '& .MuiToggleButtonGroup-grouped': {
+                minWidth: 44,
+                minHeight: 44,
+              },
+            }}
+          >
+            <ToggleButton
+              value="list"
+              disabled={pivotActive}
+              onClick={() => onViewOverrideChange('list')}
+            >
+              <span className="ph-unmask">List</span>
+            </ToggleButton>
+            <ToggleButton
+              value="grid"
+              onClick={() => onViewOverrideChange('grid')}
+            >
+              <span className="ph-unmask">Grid</span>
+            </ToggleButton>
+          </ToggleButtonGroup>
+          {listView && (
+            <TextField
+              select
+              size="small"
+              id="organizations-sort"
+              label="Sort organizations"
+              value={
+                primarySort ? `${primarySort.field}:${primarySort.sort}` : ''
+              }
+              onChange={(event) => {
+                const [field, sort] = event.target.value.split(':');
+                setSortModel(
+                  sort === 'asc' || sort === 'desc' ? [{ field, sort }] : []
+                );
+              }}
+              sx={{ minWidth: 0, width: 175, maxWidth: '100%' }}
+            >
+              <MenuItem value="">Unsorted</MenuItem>
+              {columns
+                .filter(({ sortable }) => sortable !== false)
+                .flatMap(({ field, headerName }) =>
+                  (['asc', 'desc'] as const).map((sort) => (
+                    <MenuItem
+                      key={`${field}:${sort}`}
+                      value={`${field}:${sort}`}
+                    >
+                      {headerName} (
+                      {sort === 'asc' ? 'ascending' : 'descending'})
+                    </MenuItem>
+                  ))
+                )}
+            </TextField>
+          )}
+        </Stack>
         <PersistedFilterDataGridPremium
-          sx={v2DataGridFocusStyles(theme)}
+          sx={{
+            ...v2DataGridFocusStyles(theme),
+            [theme.breakpoints.down('sm')]: {
+              '&.MuiDataGrid-withSidePanel': { flexDirection: 'column' },
+              '& .MuiDataGrid-sidebar': {
+                order: -1,
+                width: '100%',
+                minWidth: 0,
+                maxWidth: '100%',
+                maxHeight: '70vh',
+              },
+              '& .MuiDataGrid-sidebar .MuiDataGrid-resizablePanelHandle': {
+                display: 'none',
+              },
+            },
+          }}
           {...organizationGridFeatureProps}
           showToolbar
+          listView={listView}
+          listViewColumn={listViewColumn}
+          sortModel={sortModel}
+          onSortModelChange={setSortModel}
           chartsIntegration
           autoHeight
           pagination
@@ -143,13 +318,13 @@ function OrganizationsDataGridSession({
           filterModelRestored={filterModelRestored}
           scrollMemoryKey={pivotActive ? undefined : 'organizations'}
           onFilterModelChange={onFilterModelChange}
-          rowHeight={56}
+          rowHeight={listView ? 80 : 56}
           columnHeaderHeight={42}
           pageSizeOptions={[25, 50, 100]}
           hideFooter={rows.length <= 25}
           initialState={organizationGridInitialState}
           onRowClick={({ row }: GridRowParams<OrganizationGridRow>) => {
-            if (canNavigateOrganizationRow(row, pivotActive)) onRowClick(row);
+            openOrganization(row);
           }}
           onCellKeyDown={({ row }, event) => {
             if (
@@ -158,6 +333,7 @@ function OrganizationsDataGridSession({
               event.ctrlKey ||
               event.metaKey ||
               event.altKey ||
+              (listView && event.shiftKey && event.key === ' ') ||
               isInteractiveElement(event.target) ||
               (event.key !== 'Enter' && event.key !== ' ')
             ) {
