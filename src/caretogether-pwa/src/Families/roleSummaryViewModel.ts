@@ -8,6 +8,7 @@ import type {
   RoleRemoval,
   ValueTupleOfStringAndValueTuple_2Of,
 } from '../GeneratedClient';
+import { isDateOnlyRangeCurrent } from '../Utilities/dateOnly';
 import { isRoleApprovalStatusVisibleInSummary } from '../Volunteers/roleApprovalStatusPresentation';
 import type {
   IndividualVolunteerContext,
@@ -180,10 +181,8 @@ function isExpiring(date?: Date, now = new Date()) {
 }
 
 function effectiveDate(status?: DateOnlyTimelineOfRoleApprovalStatus) {
-  const now = new Date();
-  const currentStatusRange = status?.ranges?.find(
-    (range) =>
-      range.start && range.start <= now && (!range.end || range.end >= now)
+  const currentStatusRange = status?.ranges?.find((range) =>
+    isDateOnlyRangeCurrent(range)
   );
 
   return currentStatusRange?.start;
