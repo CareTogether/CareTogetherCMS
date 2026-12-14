@@ -9,6 +9,16 @@ export function formatUtcDateOnly(input: Date) {
   }).format(input);
 }
 
+export function formatUtcDateOnlyLong(input: Date) {
+  // format date only as "Dec 8, 2026", without time zone offsetting
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(input);
+}
+
 export function convertUtcDateToLocalDate(input: Date) {
   return new Date(
     input.getUTCFullYear(),

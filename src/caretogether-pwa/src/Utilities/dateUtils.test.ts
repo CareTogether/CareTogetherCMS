@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { format } from 'date-fns';
 import { test } from 'vitest';
 import {
-  convertUtcDateToLocalDate,
   formatUtcDateOnly,
+  formatUtcDateOnlyLong,
   isDateOnlyRangeCurrent,
   todayAsDateOnly,
 } from './dateUtils.tsx';
@@ -12,10 +11,7 @@ import {
 const dateOnly = (value: string) => new Date(value);
 
 test('date-only values keep the calendar day sent by the API', () => {
-  assert.equal(
-    format(convertUtcDateToLocalDate(dateOnly('2026-12-08')), 'MMM d, yyyy'),
-    'Dec 8, 2026'
-  );
+  assert.equal(formatUtcDateOnlyLong(dateOnly('2026-12-08')), 'Dec 8, 2026');
   assert.equal(formatUtcDateOnly(dateOnly('2026-11-19')), '11/19/26');
 });
 
