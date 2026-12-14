@@ -8,7 +8,8 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha, Theme } from '@mui/material/styles';
-import { formatDateOnly } from '../Utilities/dateOnly';
+import { format } from 'date-fns';
+import { convertUtcDateToLocalDate } from '../Utilities/dateUtils';
 import {
   roleApprovalStatusChipColor,
   roleApprovalStatusLabel,
@@ -51,13 +52,16 @@ function statusLabel(card: RoleSummaryCard) {
   const label = roleApprovalStatusLabel(card.status);
 
   return card.effectiveDate
-    ? `${label} • ${formatDateOnly(card.effectiveDate, 'MMM d, yyyy')}`
+    ? `${label} • ${format(convertUtcDateToLocalDate(card.effectiveDate), 'MMM d, yyyy')}`
     : label;
 }
 
 function removedStatusLabel(card: RemovedRoleSummary) {
   return card.roleRemoval.effectiveSince
-    ? `Removed • ${formatDateOnly(card.roleRemoval.effectiveSince, 'MMM d, yyyy')}`
+    ? `Removed • ${format(
+        convertUtcDateToLocalDate(card.roleRemoval.effectiveSince),
+        'MMM d, yyyy'
+      )}`
     : 'Removed';
 }
 

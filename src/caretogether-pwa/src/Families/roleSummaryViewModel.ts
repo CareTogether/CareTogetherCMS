@@ -8,7 +8,7 @@ import type {
   RoleRemoval,
   ValueTupleOfStringAndValueTuple_2Of,
 } from '../GeneratedClient';
-import { isDateOnlyRangeCurrent } from '../Utilities/dateOnly';
+import { isDateOnlyRangeCurrent } from '../Utilities/dateUtils';
 import { isRoleApprovalStatusVisibleInSummary } from '../Volunteers/roleApprovalStatusPresentation';
 import type {
   IndividualVolunteerContext,

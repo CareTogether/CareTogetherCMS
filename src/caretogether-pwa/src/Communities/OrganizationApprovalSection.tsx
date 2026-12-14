@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha, Theme } from '@mui/material/styles';
+import { format } from 'date-fns';
 import { Fragment, useState } from 'react';
 import {
   CommunityInfo,
@@ -27,7 +28,7 @@ import type { ApprovalLedgerRow } from '../Approvals/approvalLedgerViewModel';
 import { ApprovalLedgerStatusChip } from '../Approvals/ApprovalLedgerStatusChip';
 import { v2Typography } from '../Families/v2Typography';
 import { useBackdrop } from '../Hooks/useBackdrop';
-import { formatDateOnly } from '../Utilities/dateOnly';
+import { convertUtcDateToLocalDate } from '../Utilities/dateUtils';
 import { useOrganizationApprovalsModel } from '../Model/OrganizationApprovalsModel';
 import { useCommunityPermissions } from '../Model/SessionModel';
 import {
@@ -73,12 +74,15 @@ function OrganizationRoleCard({
   const removed = 'roleRemoval' in card;
   const statusLabel = removed
     ? card.roleRemoval.effectiveSince
-      ? `Removed • ${formatDateOnly(card.roleRemoval.effectiveSince, 'MMM d, yyyy')}`
+      ? `Removed • ${format(
+          convertUtcDateToLocalDate(card.roleRemoval.effectiveSince),
+          'MMM d, yyyy'
+        )}`
       : 'Removed'
     : [
         roleApprovalStatusLabel(card.status),
         card.effectiveDate
-          ? formatDateOnly(card.effectiveDate, 'MMM d, yyyy')
+          ? format(convertUtcDateToLocalDate(card.effectiveDate), 'MMM d, yyyy')
           : undefined,
       ]
         .filter(Boolean)

@@ -16,7 +16,7 @@ import {
   sortApprovalLedgerRows,
 } from '../Approvals/approvalLedgerViewModel';
 import { approvalAttentionCounts as countApprovalAttention } from '../Approvals/approvalLedgerStatusPresentation';
-import { isDateOnlyRangeCurrent } from '../Utilities/dateOnly';
+import { isDateOnlyRangeCurrent } from '../Utilities/dateUtils';
 import { isRoleApprovalStatusVisibleInSummary } from '../Volunteers/roleApprovalStatusPresentation';
 
 export type OrganizationRoleSummaryCard = {

@@ -19,3 +19,20 @@ export function convertUtcDateToLocalDate(input: Date) {
     input.getUTCSeconds()
   );
 }
+
+// DateOnly values arrive as midnight UTC, so "today" is compared as the local
+// calendar day at midnight UTC.
+export function todayAsDateOnly(now = new Date()) {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
+export function isDateOnlyRangeCurrent(
+  range: { start?: Date; end?: Date },
+  now = new Date()
+) {
+  const today = todayAsDateOnly(now);
+
+  if (!range.start || range.start > today) return false;
+
+  return !range.end || range.end >= today;
+}
