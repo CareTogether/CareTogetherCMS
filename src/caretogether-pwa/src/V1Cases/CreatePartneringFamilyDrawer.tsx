@@ -312,6 +312,97 @@ export function CreatePartneringFamilyDrawer({
             </FormControl>
           </Grid>
 
+          <Grid item xs={12} sm={6}>
+            <TextField
+              id="phone-number"
+              label="Phone Number"
+              fullWidth
+              size="small"
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) =>
+                setFields({ ...fields, phoneNumber: e.target.value })
+              }
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <RadioGroup
+              aria-label="Phone type"
+              name="phoneType"
+              row
+              value={PhoneNumberType[phoneType]}
+              onChange={(e) =>
+                setFields({
+                  ...fields,
+                  phoneType:
+                    PhoneNumberType[
+                      e.target.value as keyof typeof PhoneNumberType
+                    ],
+                })
+              }
+            >
+              <FormControlLabel
+                value={PhoneNumberType[PhoneNumberType.Mobile]}
+                control={<Radio size="small" />}
+                label="Mobile"
+              />
+              <FormControlLabel
+                value={PhoneNumberType[PhoneNumberType.Home]}
+                control={<Radio size="small" />}
+                label="Home"
+              />
+              <FormControlLabel
+                value={PhoneNumberType[PhoneNumberType.Work]}
+                control={<Radio size="small" />}
+                label="Work"
+              />
+            </RadioGroup>
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <TextField
+              id="email-address"
+              label="Email Address"
+              fullWidth
+              size="small"
+              type="email"
+              value={emailAddress}
+              onChange={(e) =>
+                setFields({ ...fields, emailAddress: e.target.value })
+              }
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <RadioGroup
+              aria-label="Email type"
+              name="emailType"
+              row
+              value={EmailAddressType[emailType]}
+              onChange={(e) =>
+                setFields({
+                  ...fields,
+                  emailType:
+                    EmailAddressType[
+                      e.target.value as keyof typeof EmailAddressType
+                    ],
+                })
+              }
+            >
+              <FormControlLabel
+                value={EmailAddressType[EmailAddressType.Personal]}
+                control={<Radio size="small" />}
+                label="Personal"
+              />
+              <FormControlLabel
+                value={EmailAddressType[EmailAddressType.Work]}
+                control={<Radio size="small" />}
+                label="Work"
+              />
+            </RadioGroup>
+          </Grid>
+
           <AddressFormFields
             address={address}
             onEdit={(value) => setFields({ ...fields, address: value })}
