@@ -16,6 +16,7 @@ import {
   sortApprovalLedgerRows,
 } from '../Approvals/approvalLedgerViewModel';
 import { approvalAttentionCounts as countApprovalAttention } from '../Approvals/approvalLedgerStatusPresentation';
+import { isDateOnlyRangeCurrent } from '../Utilities/dateUtils';
 import { isRoleApprovalStatusVisibleInSummary } from '../Volunteers/roleApprovalStatusPresentation';
 
 export type OrganizationRoleSummaryCard = {
@@ -294,9 +295,8 @@ function activeRoleRemoval(roleRemovals: RoleRemoval[], roleName: string) {
 }
 
 function effectiveDate(role: OrganizationRoleApprovalStatus) {
-  const now = new Date();
-  return role.effectiveRoleApprovalStatus?.ranges.find(
-    (range) => range.start <= now && (!range.end || range.end >= now)
+  return role.effectiveRoleApprovalStatus?.ranges.find((range) =>
+    isDateOnlyRangeCurrent(range)
   )?.start;
 }
 

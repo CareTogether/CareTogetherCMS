@@ -1,5 +1,8 @@
 import { Chip, SxProps, Theme } from '@mui/material';
-import { format } from 'date-fns';
+import {
+  formatUtcDateOnly,
+  isDateOnlyRangeCurrent,
+} from '../Utilities/dateUtils';
 import {
   DateOnlyTimelineOfRoleApprovalStatus,
   RoleApprovalStatus,
@@ -29,9 +32,8 @@ export function VolunteerRoleApprovalStatusChip({
   status,
   sx,
 }: VolunteerRoleApprovalStatusChipProps) {
-  const now = new Date();
-  const currentStatusRange = status?.ranges?.find(
-    (r) => r.start && r.start <= now && (!r.end || r.end >= now)
+  const currentStatusRange = status?.ranges?.find((range) =>
+    isDateOnlyRangeCurrent(range)
   );
   const currentStatusValue = currentStatus ?? currentStatusRange?.tag;
   if (
@@ -44,7 +46,7 @@ export function VolunteerRoleApprovalStatusChip({
   const expiresAt = currentStatusRange?.end;
   const label =
     expiresAt && expiresAt < FUTURE_CUTOFF
-      ? `${statusLabel ?? `${roleApprovalStatusLabel(currentStatusValue)} ${roleName}`} until ${format(expiresAt, 'M/d/yy')}`
+      ? `${statusLabel ?? `${roleApprovalStatusLabel(currentStatusValue)} ${roleName}`} until ${formatUtcDateOnly(expiresAt)}`
       : (statusLabel ?? `${roleApprovalStatusLabel(currentStatusValue)} ${roleName}`);
 
   return (
