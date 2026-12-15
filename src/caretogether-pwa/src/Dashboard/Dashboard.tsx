@@ -30,7 +30,7 @@ import {
 import {
   DashboardRequirementPanel,
   DashboardRequirementRow,
-  DashboardSnoozedList,
+  type DashboardSnoozed,
 } from './DashboardRequirementPanel';
 import { DashboardSnoozeDrawer } from './DashboardSnoozeDrawer';
 import type { ArrangementWorkQueueItem } from './arrangementWorkQueue';
@@ -318,40 +318,40 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
     };
   }
 
-  function snoozedRequirementList(kind: 'upcoming' | 'pastDue') {
-    return (
-      <DashboardSnoozedList
-        focusToggle={focusSnoozed === kind}
-        onToggleFocused={clearSnoozedFocus}
-        items={snoozedRequirements[kind].flatMap(({ item }) => {
-          const wakeAt =
-            item.snoozeToken && requirementWakeAt.get(item.snoozeToken);
-          if (!item.snoozeToken || !wakeAt) return [];
-          const token = item.snoozeToken;
-          return [
-            {
-              key: token,
-              title: item.requirementName,
-              details: (
-                <Typography variant="body2" color="text.secondary">
-                  {rowContext(item).context} ·{' '}
-                  <span className="ph-unmask">
-                    {item.status === 'past-due' ? 'Past due since' : 'Due'}
-                  </span>{' '}
-                  <time dateTime={item.occurrenceDate}>
-                    {formatUtcDateOnly(new Date(item.occurrenceDate))}
-                  </time>
-                </Typography>
-              ),
-              wakeAt,
-              restoreLabel: `Unsnooze ${item.requirementName}`,
-              onRestore: () =>
-                restoreSnooze(token, 'Requirement returned to the dashboard.'),
-            },
-          ];
-        })}
-      />
-    );
+  function snoozedRequirementList(
+    kind: 'upcoming' | 'pastDue'
+  ): DashboardSnoozed {
+    return {
+      focusToggle: focusSnoozed === kind,
+      onToggleFocused: clearSnoozedFocus,
+      items: snoozedRequirements[kind].flatMap(({ item }) => {
+        const wakeAt =
+          item.snoozeToken && requirementWakeAt.get(item.snoozeToken);
+        if (!item.snoozeToken || !wakeAt) return [];
+        const token = item.snoozeToken;
+        return [
+          {
+            key: token,
+            title: item.requirementName,
+            details: (
+              <Typography variant="body2" color="text.secondary">
+                {rowContext(item).context} ·{' '}
+                <span className="ph-unmask">
+                  {item.status === 'past-due' ? 'Past due since' : 'Due'}
+                </span>{' '}
+                <time dateTime={item.occurrenceDate}>
+                  {formatUtcDateOnly(new Date(item.occurrenceDate))}
+                </time>
+              </Typography>
+            ),
+            wakeAt,
+            restoreLabel: `Unsnooze ${item.requirementName}`,
+            onRestore: () =>
+              restoreSnooze(token, 'Requirement returned to the dashboard.'),
+          },
+        ];
+      }),
+    };
   }
 
   const [upcomingRequirements, pastDueRequirements] = [
@@ -368,17 +368,15 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
         : `No upcoming requirements in the next ${preferences.upcomingDays} days.`,
       groups: upcoming,
       count: counts.upcoming,
+      snoozed: snoozedRequirementList('upcoming'),
       footer: (
-        <>
-          {snoozedRequirementList('upcoming')}
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ px: 2, py: 1.25, mt: 'auto' }}
-          >
-            Some recurring requirements show only the next occurrence.
-          </Typography>
-        </>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ px: 2, py: 1.25, mt: 'auto' }}
+        >
+          Some recurring requirements show only the next occurrence.
+        </Typography>
       ),
       headerAction: (
         <NextDaysSelect
@@ -428,30 +426,26 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
           ))}
         </Select>
       ),
-      footer: (
-        <>
-          {snoozedRequirementList('pastDue')}
-          {olderPastDueCount > 0 && (
-            <Stack
-              direction="row"
-              spacing={1}
-              useFlexGap
-              sx={{ px: 2, pb: 1, alignItems: 'center', flexWrap: 'wrap' }}
-            >
-              <Typography variant="body2" color="text.secondary">
-                {olderPastDueCount} older unresolved{' '}
-                {olderPastDueCount === 1 ? 'requirement' : 'requirements'}{' '}
-                outside this window.
-              </Typography>
-              <Button
-                size="small"
-                onClick={() => updatePreferences({ pastDueDays: 'all' })}
-              >
-                Show all
-              </Button>
-            </Stack>
-          )}
-        </>
+      snoozed: snoozedRequirementList('pastDue'),
+      footer: olderPastDueCount > 0 && (
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{ px: 2, pb: 1, alignItems: 'center', flexWrap: 'wrap' }}
+        >
+          <Typography variant="body2" color="text.secondary">
+            {olderPastDueCount} older unresolved{' '}
+            {olderPastDueCount === 1 ? 'requirement' : 'requirements'}{' '}
+            outside this window.
+          </Typography>
+          <Button
+            size="small"
+            onClick={() => updatePreferences({ pastDueDays: 'all' })}
+          >
+            Show all
+          </Button>
+        </Stack>
       ),
     },
   ].map(({ groups, kind, ...panel }) => (

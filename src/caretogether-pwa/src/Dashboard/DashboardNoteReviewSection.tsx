@@ -23,7 +23,7 @@ import {
 } from '../Model/DirectoryModel';
 import { AddEditNoteDialog } from '../Notes/AddEditNoteDialog';
 import { AddEditNoteDrawer } from '../Notes/AddEditNoteDrawer';
-import { ApproveNoteDialog } from '../Notes/ApproveNoteDialog';
+import { ApproveNoteDrawer } from '../Notes/ApproveNoteDrawer';
 import { DiscardNoteDialog } from '../Notes/DiscardNoteDialog';
 import { AddEditV1ReferralNoteDrawer } from '../V1Referrals/AddEditV1ReferralNoteDrawer';
 import { ApproveV1ReferralNoteDialog } from '../V1Referrals/ApproveV1ReferralNoteDialog';
@@ -31,7 +31,6 @@ import { DiscardV1ReferralNoteDialog } from '../V1Referrals/DiscardV1ReferralNot
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
-  DashboardSnoozedList,
 } from './DashboardRequirementPanel';
 import { filterDashboardNoteReview } from './dashboardNoteReview';
 import { type DashboardPreferences } from './dashboardPreferences';
@@ -96,39 +95,45 @@ export function DashboardNoteReview({
             : noteReviewPanel.emptyMessage
       }
       count={visible.length}
-      footer={
-        <DashboardSnoozedList
-          focusToggle={focusSnoozed}
-          onToggleFocused={onSnoozedFocused}
-          items={snoozed.map(({ item, token, wakeAt }) => ({
-            key: token,
-            title: item.name,
-            details: (
-              <Typography variant="body2" color="text.secondary">
-                {item.preview}
-              </Typography>
-            ),
-            wakeAt,
-            restoreLabel: 'Unsnooze note',
-            onRestore: () => onUnsnooze(token),
-          }))}
-        />
-      }
+      snoozed={{
+        focusToggle: focusSnoozed,
+        onToggleFocused: onSnoozedFocused,
+        items: snoozed.map(({ item, token, wakeAt }) => ({
+          key: token,
+          title: item.name,
+          details: (
+            <Typography variant="body2" color="text.secondary">
+              {item.preview}
+            </Typography>
+          ),
+          wakeAt,
+          restoreLabel: 'Unsnooze note',
+          onRestore: () => onUnsnooze(token),
+        })),
+      }}
       headerAction={
         <ToggleButtonGroup
           exclusive
           value={source}
           aria-label="Filter notes awaiting review by source"
           size="small"
-          sx={{
-            flexWrap: 'wrap',
-            '& .MuiToggleButton-root': {
-              textTransform: 'none',
-              minHeight: 32,
-              color: 'text.secondary',
-              fontVariantNumeric: 'tabular-nums',
+          sx={[
+            {
+              flexWrap: 'wrap',
+              '& .MuiToggleButton-root': {
+                textTransform: 'none',
+                minHeight: 32,
+                color: 'text.secondary',
+                fontVariantNumeric: 'tabular-nums',
+              },
             },
-          }}
+            (theme) => ({
+              [theme.breakpoints.down('sm')]: {
+                flexWrap: 'nowrap',
+                '& .MuiToggleButton-root': { flex: '1 1 auto', minHeight: 44 },
+              },
+            }),
+          ]}
           onChange={(
             _,
             value: DashboardPreferences['noteReviewSource'] | null
@@ -274,7 +279,7 @@ export function DashboardNoteDialog({
   if (item.source === 'family') {
     const Dialog = {
       edit: familyV2 ? AddEditNoteDrawer : AddEditNoteDialog,
-      approve: ApproveNoteDialog,
+      approve: ApproveNoteDrawer,
       delete: DiscardNoteDialog,
     }[action];
     return (

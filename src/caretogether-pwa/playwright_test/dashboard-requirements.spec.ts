@@ -748,22 +748,6 @@ test('shows expiring approvals and requirements and restores the independent UTC
   await expect(approvals.getByRole('button', { name: /^Snooze/ })).toHaveCount(
     7
   );
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const approvalList = approvals.getByRole('group', {
-    name: 'Expiring approvals and requirements',
-    exact: true,
-  });
-  await approvalList.focus();
-  const headerPosition = await window.evaluate(
-    (element) => element.getBoundingClientRect().top
-  );
-  await approvalList.press('End');
-  await expect
-    .poll(() => approvalList.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0);
-  expect(
-    await window.evaluate((element) => element.getBoundingClientRect().top)
-  ).toBe(headerPosition);
   await page.setViewportSize({ width: 375, height: 700 });
   await expect(effective.getByLabel('3 approvals')).toBeVisible();
   await expect(upcoming.getByLabel('1 requirement')).toBeVisible();

@@ -3,7 +3,6 @@ import {
   Box,
   Chip,
   IconButton,
-  List,
   ListItem,
   Stack,
   Tooltip,
@@ -23,7 +22,6 @@ import { ORGANIZATION_APPROVALS_FEATURE_FLAG } from '../featureFlags';
 import {
   DashboardQueueRow,
   DashboardRequirementPanel,
-  DashboardSnoozedList,
   type DashboardSnoozedItem,
 } from './DashboardRequirementPanel';
 import type { ApprovalExpirationWorkItem } from './approvalExpirationWorkQueue';
@@ -37,6 +35,7 @@ import { openDashboardApproval } from './dashboardWorkNavigation';
 import { disclosedFamilyName } from './dashboardFamilyName';
 import { NextDaysSelect } from './dashboardLayout';
 import { expirationPanel } from './dashboardPanels';
+import { ShowMoreList } from './ShowMoreList';
 
 function ApprovalWorkSection({
   title,
@@ -76,7 +75,7 @@ function ApprovalWorkSection({
             sx={{ height: 22, fontWeight: 500, flexShrink: 0 }}
           />
         </Stack>
-        <List disablePadding>{children}</List>
+        <ShowMoreList>{children}</ShowMoreList>
       </Box>
     </ListItem>
   );
@@ -243,6 +242,8 @@ export function DashboardApprovalExpirations({
   return (
     <DashboardRequirementPanel
       {...expirationPanel}
+      // Each ApprovalWorkSection limits its own rows.
+      limitItems={false}
       {...(snoozedItems.length > 0 && {
         emptyTitle: 'No active approval work in this view',
         emptyMessage: 'Snoozed approval work is listed below.',
@@ -253,13 +254,11 @@ export function DashboardApprovalExpirations({
         expiring.length +
         expired.length
       }
-      footer={
-        <DashboardSnoozedList
-          items={snoozedItems}
-          focusToggle={focusSnoozed}
-          onToggleFocused={onSnoozedFocused}
-        />
-      }
+      snoozed={{
+        items: snoozedItems,
+        focusToggle: focusSnoozed,
+        onToggleFocused: onSnoozedFocused,
+      }}
       headerAction={
         <NextDaysSelect
           label="Expiring approvals and requirements time frame"
