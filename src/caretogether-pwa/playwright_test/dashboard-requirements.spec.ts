@@ -59,7 +59,13 @@ function noteAction(action: string) {
 }
 
 function dashboardGrid(page: Page, name: string) {
-  return page.getByRole('grid', { name, exact: true });
+  return page
+    .getByRole('grid', { name, exact: true })
+    .or(page.getByRole('treegrid', { name, exact: true }));
+}
+
+function dashboardPanel(page: Page, label: string) {
+  return page.getByRole('tabpanel', { name: new RegExp(`^${label}\\b`) });
 }
 
 function dataRows(grid: Locator) {
@@ -474,11 +480,13 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   const approvalTab = dashboardTab(page, 'Expiring approvals');
   const pastDue = dashboardGrid(page, 'Past-due requirements');
   const upcoming = dashboardGrid(page, 'Upcoming requirements');
+  const pastDuePanel = dashboardPanel(page, 'Past due');
+  const upcomingPanel = dashboardPanel(page, 'Due soon');
   const pastDueRow = dataRows(pastDue).filter({
     hasText: 'Outstanding safety visit',
   });
   const familyGroup = dataRows(pastDue).filter({ hasText: 'Doe Family (1)' });
-  const groupByFamily = pastDue.getByRole('button', {
+  const groupByFamily = pastDuePanel.getByRole('button', {
     name: 'Group by family',
   });
   const upcomingRow = dataRows(upcoming).filter({
@@ -520,11 +528,15 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   await expect(
     upcoming.getByRole('button', { name: 'Snooze Upcoming safety visit' })
   ).toHaveCount(1);
-  await upcoming.getByRole('button', { name: 'Search', exact: true }).click();
-  await upcoming.getByRole('searchbox', { name: 'Search' }).fill('safety');
+  await upcomingPanel
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await upcomingPanel.getByRole('searchbox', { name: 'Search' }).fill('safety');
   await expect(dataRows(upcoming)).toHaveCount(1);
   await expect(upcomingRow).toHaveCount(1);
-  await upcoming.getByRole('button', { name: 'Clear', exact: true }).click();
+  await upcomingPanel
+    .getByRole('button', { name: 'Clear', exact: true })
+    .click();
   await expect(dataRows(upcoming)).toHaveCount(2);
   await page.reload();
   await expect(upcomingTab).toHaveAttribute('aria-selected', 'true');
@@ -577,7 +589,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
     .click();
   await expectTabCount(page, 'Due soon', 1);
   await expect(upcomingRow).toHaveCount(0);
-  await upcoming.getByRole('button', { name: 'Show snoozed (1)' }).click();
+  await upcomingPanel.getByRole('button', { name: 'Show snoozed (1)' }).click();
   const snoozedUpcoming = dashboardGrid(page, 'Snoozed upcoming requirements');
   await snoozedUpcoming
     .getByRole('button', { name: 'Unsnooze Upcoming safety visit' })
@@ -585,10 +597,10 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   await expectTabCount(page, 'Due soon', 3);
   await expect(upcomingRow).toHaveCount(1);
 
-  const upcomingTimeFrame = upcoming.getByRole('combobox', {
+  const upcomingTimeFrame = upcomingPanel.getByRole('combobox', {
     name: 'Upcoming requirements time frame',
   });
-  const pastDueTimeFrame = pastDue.getByRole('combobox', {
+  const pastDueTimeFrame = pastDuePanel.getByRole('combobox', {
     name: 'Past-due requirements time frame',
   });
   const approvalTimeFrame = page.getByRole('combobox', {
@@ -813,6 +825,7 @@ test('shows expiring approvals and requirements and restores the independent UTC
   await page.goto(ATLANTIS_ROUTE);
   const approvalTab = dashboardTab(page, 'Expiring approvals');
   const approvals = dashboardGrid(page, 'Expiring approvals and requirements');
+  const approvalPanel = dashboardPanel(page, 'Expiring approvals');
   const rows = dataRows(approvals);
   const itemRow = (name: RegExp, subject: RegExp) =>
     rows
@@ -820,7 +833,7 @@ test('shows expiring approvals and requirements and restores the independent UTC
       .filter({ has: page.getByRole('gridcell', { name: subject }) });
   const itemCell = (name: RegExp, subject: RegExp) =>
     itemRow(name, subject).getByRole('gridcell', { name });
-  const window = approvals.getByRole('combobox', {
+  const window = approvalPanel.getByRole('combobox', {
     name: 'Expiring approvals and requirements time frame',
   });
   await expectTabCount(page, 'Expiring approvals', 7);
@@ -937,6 +950,7 @@ test.describe('on a phone', () => {
     await expect(section).toHaveText('Notes to review (1)');
 
     const notes = dashboardGrid(page, 'Notes awaiting review');
+    const notesPanel = page.getByRole('region').filter({ has: notes });
     const card = dataRows(notes).filter({ hasText: 'Phone draft for review' });
     await expect(card).toBeVisible();
     await expect(card.getByText('Family', { exact: true })).toBeVisible();
@@ -951,7 +965,7 @@ test.describe('on a phone', () => {
     const box = await snooze.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
-    const searchBox = await notes
+    const searchBox = await notesPanel
       .getByRole('searchbox', { name: 'Search' })
       .boundingBox();
     expect(searchBox!.y + searchBox!.height).toBeLessThanOrEqual(box!.y);
