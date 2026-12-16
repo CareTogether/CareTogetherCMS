@@ -5,12 +5,37 @@ export const requirementWindowDays = [7, 14, 30, 60, 90] as const;
 
 export type RequirementWindowDays = (typeof requirementWindowDays)[number];
 
+export const dashboardTabs = [
+  'pastDue',
+  'notes',
+  'dueSoon',
+  'expiring',
+] as const;
+
+export type DashboardTab = (typeof dashboardTabs)[number];
+
+const defaultDashboardTab: DashboardTab = 'pastDue';
+
 export type DashboardPreferences = {
   upcomingDays: RequirementWindowDays;
   pastDueDays: RequirementWindowDays | 'all';
   expirationDays: RequirementWindowDays;
   noteReviewSource: NoteReviewSource | 'all';
+  tab?: DashboardTab;
+  groupPastDueByFamily?: boolean;
 };
+
+export function selectedDashboardTab({
+  tab,
+}: Pick<DashboardPreferences, 'tab'>): DashboardTab {
+  return tab ?? defaultDashboardTab;
+}
+
+export function pastDueGroupedByFamily({
+  groupPastDueByFamily,
+}: Pick<DashboardPreferences, 'groupPastDueByFamily'>) {
+  return groupPastDueByFamily === true;
+}
 
 export const defaultDashboardPreferences: DashboardPreferences = {
   upcomingDays: 30,
@@ -44,6 +69,14 @@ export function readDashboardPreferences(
     if (!stored || typeof stored !== 'object')
       return defaultDashboardPreferences;
 
+    const tab = dashboardTabs.find(
+      (value) => 'tab' in stored && stored.tab === value
+    );
+    const groupPastDueByFamily =
+      'groupPastDueByFamily' in stored &&
+      typeof stored.groupPastDueByFamily === 'boolean'
+        ? stored.groupPastDueByFamily
+        : undefined;
     return {
       upcomingDays:
         requirementWindowDays.find(
@@ -63,6 +96,8 @@ export function readDashboardPreferences(
           stored.noteReviewSource === 'referral')
           ? stored.noteReviewSource
           : defaultDashboardPreferences.noteReviewSource,
+      ...(tab && { tab }),
+      ...(groupPastDueByFamily !== undefined && { groupPastDueByFamily }),
     };
   } catch {
     return defaultDashboardPreferences;
