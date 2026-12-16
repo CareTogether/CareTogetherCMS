@@ -22,6 +22,7 @@ type ResponsiveScreenTabsProps<TValue extends string> = {
   tabs: ResponsiveScreenTab<TValue>[];
   selectedTab: TValue;
   isDesktop: boolean;
+  selectLabel?: string;
   onChange: (nextTab: TValue) => void;
 };
 
@@ -31,6 +32,7 @@ export function ResponsiveScreenTabs<TValue extends string>({
   tabs,
   selectedTab,
   isDesktop,
+  selectLabel = 'Section',
   onChange,
 }: ResponsiveScreenTabsProps<TValue>) {
   function handleSelectedTabChange(event: SelectChangeEvent) {
@@ -64,14 +66,14 @@ export function ResponsiveScreenTabs<TValue extends string>({
   return (
     <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
       <InputLabel className="ph-unmask" id={labelId}>
-        Section
+        {selectLabel}
       </InputLabel>
       <Select
         className="ph-unmask"
         labelId={labelId}
         id={`${idPrefix}-section-select`}
         value={selectedTab}
-        label="Section"
+        label={selectLabel}
         onChange={handleSelectedTabChange}
       >
         {tabs.map((tab) => (
