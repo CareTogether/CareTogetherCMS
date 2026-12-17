@@ -70,7 +70,6 @@ public sealed class TeamAccessCommands
         }
 
         AnsiConsole.Write(table);
-        WarnAboutMultipleOrganizations(members, tenants);
         return 0;
     }
 
@@ -83,12 +82,7 @@ public sealed class TeamAccessCommands
         var roles = SelectRoles(tenant);
 
         var plan = AccessPlanner.PlanAdd(tenant, locations, members, roles);
-        var applied = await ConfirmAndApplyAsync(plan, tenant);
-        if (applied)
-            WarnAboutMultipleOrganizations(
-                await LoadAccountsAsync(members.Select(entry => entry.Member)),
-                tenants
-            );
+        await ConfirmAndApplyAsync(plan, tenant);
         return 0;
     }
 
@@ -104,7 +98,7 @@ public sealed class TeamAccessCommands
         return 0;
     }
 
-    private async Task<bool> ConfirmAndApplyAsync(ImmutableList<AccessChange> plan, Tenant tenant)
+    private async Task ConfirmAndApplyAsync(ImmutableList<AccessChange> plan, Tenant tenant)
     {
         PrintPlan(plan);
 
@@ -112,13 +106,13 @@ public sealed class TeamAccessCommands
         if (changes.IsEmpty)
         {
             AnsiConsole.MarkupLine("[green]Nothing to change.[/]");
-            return false;
+            return;
         }
 
         if (!Confirm(tenant, changes.Count))
         {
             AnsiConsole.MarkupLine("[yellow]Cancelled. Nothing was written.[/]");
-            return false;
+            return;
         }
 
         foreach (var change in changes)
@@ -134,7 +128,6 @@ public sealed class TeamAccessCommands
                 ? "[yellow]Restart the local API so it reloads accounts: it keeps them in memory until it restarts.[/]"
                 : "[yellow]Restart the production API (App Service) so it reloads accounts: it keeps them in memory until it restarts.[/]"
         );
-        return true;
     }
 
     private bool Confirm(Tenant tenant, int changeCount)
@@ -172,31 +165,6 @@ public sealed class TeamAccessCommands
             );
 
         AnsiConsole.Write(table);
-    }
-
-    // The API signs a user into only the first organization their account is linked to
-    // (TenantUserClaimsTransformation), and the link order is not stable across API restarts.
-    // Removing roles keeps the link, so make the consequence visible.
-    private static void WarnAboutMultipleOrganizations(
-        IEnumerable<(TeamMember Member, Account? Account)> members,
-        ImmutableList<Tenant> tenants
-    )
-    {
-        foreach (var (member, account) in members)
-        {
-            var organizationIds =
-                account?.Organizations.Select(organization => organization.OrganizationId).ToList()
-                ?? [];
-            if (organizationIds.Count <= 1)
-                continue;
-
-            var names = organizationIds.Select(id =>
-                tenants.SingleOrDefault(tenant => tenant.Id == id)?.Name ?? id.ToString()
-            );
-            AnsiConsole.MarkupLineInterpolated(
-                $"[yellow]Warning:[/] {member.DisplayName} is linked to {organizationIds.Count} organizations ({string.Join(", ", names)}). The API only signs a user into one of them, so access may work in only one."
-            );
-        }
     }
 
     private static IEnumerable<(

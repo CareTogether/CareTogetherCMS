@@ -27,14 +27,10 @@ It sets the member's roles in the chosen locations to none (`ChangePersonRoles` 
 list). The person, family, and account link stay. A later `add` restores the roles on the same
 person.
 
-## Two things to know
+## Restart the API after a change
 
-- **Restart the API after a change.** The API loads accounts and person access into memory once
-  and does not reload them, so a change is visible only after the App Service restarts.
-- **One organization per user.** The API signs a user into only the first organization their
-  account is linked to (`TenantUserClaimsTransformation`), and that order is not stable. Because
-  `remove` keeps the link, a member linked to two tenants may only get access to one of them.
-  `status` and `add` print a warning when this applies.
+The API loads accounts and person access into memory once and does not reload them, so a
+change is visible only after the App Service restarts.
 
 ## Setup
 
