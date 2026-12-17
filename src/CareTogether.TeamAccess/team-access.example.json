@@ -1,0 +1,24 @@
+{
+  "storage": {
+    "accountName": "<immutable-storage-account-name>",
+    "connectionString": null
+  },
+  "operator": "alex",
+  "defaultRoles": ["OrganizationAdministrator"],
+  "team": [
+    {
+      "key": "alex",
+      "firstName": "Alex",
+      "lastName": "Example",
+      "email": "alex@example.org",
+      "userId": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "key": "sam",
+      "firstName": "Sam",
+      "lastName": "Example",
+      "email": "sam@example.org",
+      "userId": "00000000-0000-0000-0000-000000000002"
+    }
+  ]
+}
