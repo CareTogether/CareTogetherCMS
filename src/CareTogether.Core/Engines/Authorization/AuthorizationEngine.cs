@@ -663,7 +663,12 @@ namespace CareTogether.Engines.Authorization
 
             if (
                 accessLevelDefinition != null
-                && !UserHasAnyRole(user, accessLevelDefinition.OrganizationRoles)
+                && !UserHasAnyRole(
+                    user,
+                    organizationId,
+                    locationId,
+                    accessLevelDefinition.OrganizationRoles
+                )
             )
             {
                 return false;
@@ -672,13 +677,25 @@ namespace CareTogether.Engines.Authorization
             return true;
         }
 
-        // Helper to check if user has any of the required roles
-        private static bool UserHasAnyRole(ClaimsPrincipal user, string[] requiredRoles)
+        // Helper to check if user has any of the required roles at this location.
+        // Roles are only read from the location's own identity, so that roles a user holds
+        // in another location or organization never count here.
+        private static bool UserHasAnyRole(
+            ClaimsPrincipal user,
+            Guid organizationId,
+            Guid locationId,
+            string[] requiredRoles
+        )
         {
             if (requiredRoles == null || requiredRoles.Length == 0)
                 return true; // No restriction
-            return user.Claims.Any(c =>
-                c.Type == System.Security.Claims.ClaimTypes.Role && requiredRoles.Contains(c.Value)
+
+            var userLocalIdentity = user.LocationIdentity(organizationId, locationId);
+            if (userLocalIdentity == null)
+                return false;
+
+            return requiredRoles.Any(roleName =>
+                userLocalIdentity.HasClaim(userLocalIdentity.RoleClaimType, roleName)
             );
         }
 
@@ -1433,7 +1450,7 @@ namespace CareTogether.Engines.Authorization
                 accessLevel != null
                 && userLocalIdentity != null
                 && accessLevel.OrganizationRoles.Any(roleName =>
-                    user.HasClaim(userLocalIdentity.RoleClaimType, roleName)
+                    userLocalIdentity.HasClaim(userLocalIdentity.RoleClaimType, roleName)
                 )
             )
                 return true;
