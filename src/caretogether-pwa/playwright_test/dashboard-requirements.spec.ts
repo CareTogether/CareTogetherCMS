@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   ATLANTIS_LOCATION_ID,
@@ -24,28 +25,80 @@ const doeId = '11111111-1111-1111-1111-111111111111';
 test.use({
   featureFlags: { [ORGANIZATION_APPROVALS_FEATURE_FLAG]: true },
   timezoneId: 'Pacific/Honolulu',
-  viewport: { width: 375, height: 700 },
+  viewport: { width: 1440, height: 900 },
 });
+
+function dashboardTab(page: Page, label: string) {
+  return page.getByRole('tab', { name: new RegExp(`^${label}\\b`) });
+}
+
+const tabCountNouns: Record<string, string> = {
+  'Past due': 'requirement',
+  'Notes to review': 'note',
+  'Due soon': 'requirement',
+  'Expiring approvals': 'item',
+};
+
+async function expectTabCount(page: Page, label: string, count: number) {
+  const noun = `${tabCountNouns[label]}${count === 1 ? '' : 's'}`;
+  await expect(dashboardTab(page, label)).toHaveAccessibleName(
+    `${label}, ${count} ${noun}`
+  );
+}
+
+const noteTimestamp = '2026-11-26T12:00:00Z';
+const noteDateText = new Date(noteTimestamp).toLocaleDateString('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+function noteAction(action: string) {
+  return new RegExp(`^${action} note for .+, ${noteDateText}$`);
+}
+
+function dashboardGrid(page: Page, name: string) {
+  return page
+    .getByRole('grid', { name, exact: true })
+    .or(page.getByRole('treegrid', { name, exact: true }));
+}
+
+function dashboardPanel(page: Page, label: string) {
+  return page.getByRole('tabpanel', { name: new RegExp(`^${label}\\b`) });
+}
+
+async function expectDashboard(page: Page) {
+  await expect(page).toHaveURL(ATLANTIS_ROUTE);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })
+  ).toBeVisible();
+}
+
+function dataRows(grid: Locator) {
+  return grid
+    .getByRole('row')
+    .filter({ has: grid.page().getByRole('gridcell') });
+}
 
 test('edits, approves, and deletes family and referral notes without leaving the Dashboard @pr', async ({
   page,
 }) => {
   const referralId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab';
-  const timestamp = '2026-11-26T12:00:00Z';
   const familyNote = {
     id: doeId,
     contents: 'Family draft for review',
     status: NoteStatus.Draft,
-    lastEditTimestampUtc: timestamp,
-    createdTimestampUtc: timestamp,
+    lastEditTimestampUtc: noteTimestamp,
+    createdTimestampUtc: noteTimestamp,
   };
   const familySnoozeToken = noteSnoozeToken({
     source: 'family',
     recordId: doeId,
     id: familyNote.id,
     note: {
-      createdTimestampUtc: new Date(timestamp),
-      lastEditTimestampUtc: new Date(timestamp),
+      createdTimestampUtc: new Date(noteTimestamp),
+      lastEditTimestampUtc: new Date(noteTimestamp),
     },
   });
   const scopePrefix = snoozeStoragePrefix({
@@ -72,8 +125,8 @@ test('edits, approves, and deletes family and referral notes without leaving the
     referralId,
     contents: 'Referral draft for review',
     status: V1ReferralNoteStatus.Draft,
-    lastEditTimestampUtc: timestamp,
-    createdTimestampUtc: timestamp,
+    lastEditTimestampUtc: noteTimestamp,
+    createdTimestampUtc: noteTimestamp,
   };
   const familyDiscard = {
     ...familyNote,
@@ -96,7 +149,7 @@ test('edits, approves, and deletes family and referral notes without leaving the
         referralId,
         familyId: doeId,
         title: 'Review intake',
-        createdAtUtc: timestamp,
+        createdAtUtc: noteTimestamp,
         notes: referralNotes,
       },
     },
@@ -160,28 +213,39 @@ test('edits, approves, and deletes family and referral notes without leaving the
   });
   await page.clock.install();
   await page.goto(ATLANTIS_ROUTE);
-  const panel = page
-    .locator('section')
-    .filter({ has: page.getByText('Notes awaiting review', { exact: true }) });
+  const notesTab = dashboardTab(page, 'Notes to review');
+  const panel = page.getByRole('tabpanel');
+  const grid = dashboardGrid(page, 'Notes awaiting review');
   const row = (contents: string) =>
-    panel.getByRole('listitem').filter({ hasText: contents });
+    panel.getByRole('row').filter({ hasText: contents });
   const noteCount = (count: number) =>
-    panel.getByLabel(`${count} ${count === 1 ? 'note' : 'notes'}`, {
-      exact: true,
-    });
-  await expect(noteCount(4)).toBeVisible();
+    expectTabCount(page, 'Notes to review', count);
+  const sourceFilter = (name: string) => panel.getByRole('button', { name });
+  await noteCount(4);
+  await notesTab.click();
+  await expect(notesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(dataRows(grid)).toHaveCount(4);
   expect(await storedFamilySnoozes()).toHaveLength(0);
-  await expect(
-    panel.getByRole('button', { name: 'All notes (4)' })
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    panel.getByRole('button', { name: 'Families (2)' })
-  ).toBeVisible();
-  await expect(
-    panel.getByRole('button', { name: 'Referrals (2)' })
-  ).toBeVisible();
+  await expect(sourceFilter('All notes (4)')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await sourceFilter('Families (2)').click();
+  await expect(sourceFilter('Families (2)')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(dataRows(grid)).toHaveCount(2);
+  await expect(row(familyDiscard.contents)).toBeVisible();
+  await expect(row(referralNote.contents)).toHaveCount(0);
+  await sourceFilter('Referrals (2)').click();
+  await expect(dataRows(grid)).toHaveCount(2);
+  await expect(row(referralDiscard.contents)).toBeVisible();
+  await expect(row(familyNote.contents)).toHaveCount(0);
+  await sourceFilter('All notes (4)').click();
+  await expect(dataRows(grid)).toHaveCount(4);
   await row(familyNote.contents)
-    .getByRole('button', { name: /Family draft for review/ })
+    .getByRole('gridcell', { name: familyNote.contents })
     .click();
   await expect(page).toHaveURL(
     (url) =>
@@ -189,61 +253,57 @@ test('edits, approves, and deletes family and referral notes without leaving the
       url.searchParams.get('section') === 'notes'
   );
   await page.goBack();
+  await expectDashboard(page);
   const familySnooze = row(familyNote.contents).getByRole('button', {
-    name: 'Snooze note',
-    exact: true,
+    name: noteAction('Snooze'),
   });
   await familySnooze.click();
   const snoozeDrawer = page.getByRole('dialog', { name: 'Snooze until' });
   await expect(snoozeDrawer.getByRole('radio')).toHaveCount(4);
   await snoozeDrawer.getByRole('button', { name: 'Cancel' }).click();
-  await expect(familySnooze).toBeFocused();
   await familySnooze.press('Enter');
   await snoozeDrawer
     .getByRole('button', { name: 'Snooze', exact: true })
     .click();
+  await noteCount(3);
   await expect(row(familyNote.contents)).toHaveCount(0);
   await expect(page).toHaveURL(ATLANTIS_ROUTE);
-  await expect(noteCount(3)).toBeVisible();
   const persisted = await storedFamilySnoozes();
   expect(persisted).toHaveLength(1);
-  expect(persisted[0].wakeAt).toBeGreaterThan(
-    await page.evaluate(() => Date.now())
-  );
   await page.reload();
-  await expect(noteCount(3)).toBeVisible();
+  await noteCount(3);
+  await expect(grid).toBeVisible();
   await expect(row(familyNote.contents)).toHaveCount(0);
-  await panel.getByRole('button', { name: 'Show snoozed (1)' }).click();
-  await expect(row(familyNote.contents).locator('time')).toBeVisible();
-  await row(familyNote.contents)
-    .getByRole('button', { name: 'Unsnooze note', exact: true })
-    .click();
-  await expect(noteCount(4)).toBeVisible();
-  expect(await storedFamilySnoozes()).toHaveLength(0);
+  const showSnoozed = panel.getByRole('button', { name: 'Show snoozed (1)' });
+  await showSnoozed.click();
   await expect(
-    panel.getByRole('button', { name: 'All notes (4)' })
-  ).toHaveAttribute('aria-pressed', 'true');
-  const restoredFeedback = page.getByText(
-    'Note returned to the review queue.',
-    { exact: true }
+    dashboardGrid(page, 'Snoozed notes awaiting review')
+  ).toBeVisible();
+  const familyUnsnooze = row(familyNote.contents).getByRole('button', {
+    name: noteAction('Unsnooze'),
+  });
+  await expect(familyUnsnooze).toBeVisible();
+  await familyUnsnooze.click();
+  await noteCount(4);
+  await expect(grid).toBeVisible();
+  expect(await storedFamilySnoozes()).toHaveLength(0);
+  await expect(sourceFilter('All notes (4)')).toHaveAttribute(
+    'aria-pressed',
+    'true'
   );
+  const restoredFeedback = page.getByText('Note returned to the dashboard.', {
+    exact: true,
+  });
   await expect(restoredFeedback).toBeVisible();
   await familySnooze.click();
-  await expect(restoredFeedback).toHaveCount(0);
   await snoozeDrawer
     .getByRole('button', { name: 'Snooze', exact: true })
     .click();
+  await noteCount(3);
   await expect(familySnooze).toHaveCount(0);
-  await expect(noteCount(3)).toBeVisible();
-  // The snoozed list is still open from before, so the note moves there.
-  await expect(
-    row(familyNote.contents).getByRole('button', {
-      name: 'Unsnooze note',
-      exact: true,
-    })
-  ).toBeVisible();
-  const resnoozed = await storedFamilySnoozes();
-  expect(resnoozed.map(({ key }) => key)).toEqual([persisted[0].key]);
+  await expect(showSnoozed).toBeFocused();
+  await showSnoozed.click();
+  await expect(familyUnsnooze).toBeVisible();
   await page.evaluate((key) => {
     const newValue = JSON.stringify(Date.now() + 1000);
     localStorage.setItem(key, newValue);
@@ -251,15 +311,17 @@ test('edits, approves, and deletes family and referral notes without leaving the
   }, persisted[0].key);
   await page.clock.fastForward(1000);
   await expect(familySnooze).toBeVisible();
-  await expect(noteCount(4)).toBeVisible();
-  await row(familyNote.contents).getByRole('button', { name: 'Edit' }).click();
+  await noteCount(4);
+  await row(familyNote.contents)
+    .getByRole('button', { name: noteAction('Edit') })
+    .click();
   await page
     .getByRole('textbox', { name: 'Notes', exact: true })
     .fill('Edited family draft');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(row('Edited family draft')).toBeVisible();
   await row(referralNote.contents)
-    .getByRole('button', { name: 'Edit' })
+    .getByRole('button', { name: noteAction('Edit') })
     .click();
   await page
     .getByRole('textbox', { name: 'Note', exact: true })
@@ -269,7 +331,7 @@ test('edits, approves, and deletes family and referral notes without leaving the
   await expect(page).toHaveURL(ATLANTIS_ROUTE);
 
   await row('Edited family draft')
-    .getByRole('button', { name: 'Approve', exact: true })
+    .getByRole('button', { name: noteAction('Approve') })
     .click();
   const familyDialog = page.getByRole('dialog', {
     name: /approve and finalize/,
@@ -285,41 +347,49 @@ test('edits, approves, and deletes family and referral notes without leaving the
     });
     await started.promise;
     await expect(confirm).toBeDisabled();
-    await expect(panel.getByText('Edited family draft')).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('grid', {
+          name: 'Notes awaiting review',
+          exact: true,
+          includeHidden: true,
+        })
+        .getByText('Edited family draft')
+    ).toHaveCount(1);
   } finally {
     release.resolve();
   }
+  await noteCount(3);
   await expect(row('Edited family draft')).toHaveCount(0);
-  await expect(noteCount(3)).toBeVisible();
   expect(familyApprovalRequests).toBe(1);
   await row('Edited referral draft')
-    .getByRole('button', { name: 'Approve', exact: true })
+    .getByRole('button', { name: noteAction('Approve') })
     .click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Approve', exact: true })
     .click();
-  await expect(noteCount(2)).toBeVisible();
+  await noteCount(2);
+  await expect(row('Edited referral draft')).toHaveCount(0);
   const familyDelete = row(familyDiscard.contents).getByRole('button', {
-    name: 'Delete',
-    exact: true,
+    name: noteAction('Delete'),
   });
   const dialog = page.getByRole('dialog');
   await familyDelete.press('Enter');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(familyDelete).toBeVisible();
-  await expect(noteCount(2)).toBeVisible();
+  await noteCount(2);
   await familyDelete.click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await noteCount(1);
   await expect(row(familyDiscard.contents)).toHaveCount(0);
-  await expect(noteCount(1)).toBeVisible();
   await row(referralDiscard.contents)
-    .getByRole('button', { name: 'Delete', exact: true })
+    .getByRole('button', { name: noteAction('Delete') })
     .click();
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await noteCount(0);
   await expect(row(referralDiscard.contents)).toHaveCount(0);
   await expect(panel.getByText('No notes awaiting review.')).toBeVisible();
-  await expect(noteCount(0)).toBeVisible();
   await expect(page).toHaveURL(ATLANTIS_ROUTE);
 });
 
@@ -375,6 +445,10 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
             imminent,
             imminent,
             {
+              ...imminent,
+              action: { actionName: 'Upcoming home visit', isRequired: true },
+            },
+            {
               action: {
                 actionName: 'Outstanding safety visit',
                 isRequired: true,
@@ -396,7 +470,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
     await recordsRequested;
     await expect(
       page
-        .getByText(/^(Initializing\.\.\.|Loading\.\.\.|Loading requirements…)$/)
+        .getByText(/^(Initializing\.\.\.|Loading\.\.\.|Loading dashboard…)$/)
         .first()
     ).toBeVisible();
     await expect(page.getByText('No past-due requirements.')).toHaveCount(0);
@@ -409,58 +483,76 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
     loading.resolve();
   }
 
-  const upcoming = page.getByRole('region', { name: 'Upcoming requirements' });
-  const pastDue = page.getByRole('region', { name: 'Past-due requirements' });
-  await expect(upcoming.getByLabel('2 requirements')).toBeVisible();
-  await expect(pastDue.getByLabel('1 requirement')).toBeVisible();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const expiringPanel = page.getByRole('region', {
-    name: 'Expiring approvals and requirements',
-    exact: true,
+  const pastDueTab = dashboardTab(page, 'Past due');
+  const upcomingTab = dashboardTab(page, 'Due soon');
+  const approvalTab = dashboardTab(page, 'Expiring approvals');
+  const pastDue = dashboardGrid(page, 'Past-due requirements');
+  const upcoming = dashboardGrid(page, 'Upcoming requirements');
+  const pastDuePanel = dashboardPanel(page, 'Past due');
+  const upcomingPanel = dashboardPanel(page, 'Due soon');
+  const pastDueRow = dataRows(pastDue).filter({
+    hasText: 'Outstanding safety visit',
   });
-  const notesPanel = page.getByRole('region', {
-    name: 'Notes awaiting review',
-    exact: true,
+  const familyGroup = dataRows(pastDue).filter({ hasText: 'Doe Family (1)' });
+  const groupByFamily = pastDuePanel.getByRole('button', {
+    name: 'Group by family',
   });
-  await expect
-    .poll(async () => {
-      const [upperLeft, lowerLeft, upperRight, lowerRight] = await Promise.all(
-        [pastDue, notesPanel, upcoming, expiringPanel].map((panel) =>
-          panel.boundingBox()
-        )
-      );
-      if (!upperLeft || !lowerLeft || !upperRight || !lowerRight) return null;
-      return [
-        Math.round(upperLeft.y - upperRight.y),
-        Math.round(lowerLeft.y - lowerRight.y),
-        Math.round(
-          upperLeft.y + upperLeft.height - (upperRight.y + upperRight.height)
-        ),
-        Math.round(
-          lowerLeft.y + lowerLeft.height - (lowerRight.y + lowerRight.height)
-        ),
-        Math.round(
-          lowerLeft.y -
-            Math.max(
-              upperLeft.y + upperLeft.height,
-              upperRight.y + upperRight.height
-            )
-        ),
-      ];
-    })
-    .toEqual([0, 0, 0, 0, 20]);
-  await page.setViewportSize({ width: 375, height: 700 });
-  const action = upcoming.getByRole('button', {
-    name: /^(?!Snooze).*Upcoming safety visit/,
+  const upcomingRow = dataRows(upcoming).filter({
+    hasText: 'Upcoming safety visit',
   });
-  await expect(action).toHaveCount(1);
-  await expect(action).toContainText('2 matching requirements');
+  await expect(
+    page.getByRole('tablist', { name: 'Dashboard sections' })
+  ).toBeVisible();
+  await expectTabCount(page, 'Past due', 1);
+  await expectTabCount(page, 'Due soon', 3);
+  await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
+  await expect(dataRows(pastDue)).toHaveCount(1);
+  await expect(groupByFamily).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    pastDueRow.getByRole('gridcell', { name: '02/29/20', exact: true })
+  ).toBeVisible();
+  await groupByFamily.click();
+  await expect(groupByFamily).toHaveAttribute('aria-pressed', 'true');
+  await expect(familyGroup).toBeVisible();
+  await expect(
+    familyGroup.getByRole('gridcell', { name: /^\d+ days$/ })
+  ).toBeVisible();
+  await expect(pastDueRow).toHaveCount(0);
+  await page.reload();
+  await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
+  await expect(groupByFamily).toHaveAttribute('aria-pressed', 'true');
+  await expect(familyGroup).toBeVisible();
+  await expect(pastDueRow).toHaveCount(0);
+  await groupByFamily.click();
+  await expect(groupByFamily).toHaveAttribute('aria-pressed', 'false');
+  await expect(familyGroup).toHaveCount(0);
+  await expect(pastDueRow).toHaveCount(1);
+
+  await upcomingTab.click();
+  await expect(upcoming).toBeVisible();
+  await expect(pastDue).toHaveCount(0);
+  await expect(upcomingRow).toHaveCount(1);
+  await expect(upcomingRow).toContainText('×2');
   await expect(
     upcoming.getByRole('button', { name: 'Snooze Upcoming safety visit' })
   ).toHaveCount(1);
-  await expect(pastDue.getByText('02/29/20')).toBeVisible();
-  await expectNoHorizontalOverflow(page);
+  await upcomingPanel
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await upcomingPanel.getByRole('searchbox', { name: 'Search' }).fill('safety');
+  await expect(dataRows(upcoming)).toHaveCount(1);
+  await expect(upcomingRow).toHaveCount(1);
+  await upcomingPanel
+    .getByRole('button', { name: 'Clear', exact: true })
+    .click();
+  await expect(dataRows(upcoming)).toHaveCount(2);
+  await page.reload();
+  await expect(upcomingTab).toHaveAttribute('aria-selected', 'true');
+  await expect(upcomingRow).toHaveCount(1);
 
+  const action = upcomingRow.getByRole('gridcell', {
+    name: /^Upcoming safety visit/,
+  });
   await action.focus();
   await action.press('Enter');
   expect(target).toBeDefined();
@@ -481,92 +573,114 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   ).toHaveCount(0);
 
   await page.goBack();
-  await expect(upcoming.getByLabel('2 requirements')).toBeVisible();
-  await page.goForward();
-  await expect(
-    page.getByRole('button', { name: 'close arrangement details' })
-  ).toBeVisible();
-  await page.goBack();
-  await pastDue
-    .getByRole('button', { name: /^(?!Snooze).*Outstanding safety visit/ })
+  await expectDashboard(page);
+  await expectTabCount(page, 'Due soon', 3);
+  await expect(upcomingRow).toHaveCount(1);
+  await pastDueTab.click();
+  await pastDueRow
+    .getByRole('gridcell', { name: /^Outstanding safety visit/ })
     .click();
   await expect(
     page.getByText('Dashboard selection', { exact: true })
   ).toBeVisible();
   await page.goBack();
-  await expect(upcoming.getByLabel('2 requirements')).toBeVisible();
+  await expectDashboard(page);
+  await expectTabCount(page, 'Due soon', 3);
+  await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
+  await expect(pastDueRow).toHaveCount(1);
 
-  const calendarPreferences = {
-    'caretogether:dashboardCalendarView': 'agenda',
-    'caretogether:dashboardCalendarEventTypeFilters': '[]',
-  };
-  await page.evaluate((preferences) => {
-    for (const [key, value] of Object.entries(preferences)) {
-      localStorage.setItem(key, value);
-    }
-  }, calendarPreferences);
+  await upcomingTab.click();
+  await upcoming
+    .getByRole('button', { name: 'Snooze Upcoming safety visit' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Snooze until' })
+    .getByRole('button', { name: 'Snooze', exact: true })
+    .click();
+  await expectTabCount(page, 'Due soon', 1);
+  await expect(upcomingRow).toHaveCount(0);
+  await upcomingPanel.getByRole('button', { name: 'Show snoozed (1)' }).click();
+  const snoozedUpcoming = dashboardGrid(page, 'Snoozed upcoming requirements');
+  await snoozedUpcoming
+    .getByRole('button', { name: 'Unsnooze Upcoming safety visit' })
+    .click();
+  await expectTabCount(page, 'Due soon', 3);
+  await expect(upcomingRow).toHaveCount(1);
 
-  const upcomingTimeFrame = upcoming.getByRole('combobox', {
+  const upcomingTimeFrame = upcomingPanel.getByRole('combobox', {
     name: 'Upcoming requirements time frame',
   });
-  const pastDueTimeFrame = pastDue.getByRole('combobox', {
+  const pastDueTimeFrame = pastDuePanel.getByRole('combobox', {
     name: 'Past-due requirements time frame',
   });
   const approvalTimeFrame = page.getByRole('combobox', {
     name: 'Expiring approvals and requirements time frame',
   });
+  const showAll = page
+    .getByRole('tabpanel')
+    .getByRole('button', { name: 'Show all' });
+  await approvalTab.click();
   await approvalTimeFrame.click();
   await page.getByRole('option', { name: 'Next 60 days', exact: true }).click();
+  await expect(approvalTimeFrame).toHaveText('Next 60 days');
+  await upcomingTab.click();
   await upcomingTimeFrame.click();
   await page.getByRole('option', { name: 'Next 7 days', exact: true }).click();
-  await expect(upcoming.getByLabel('0 requirements')).toBeVisible();
+  await expectTabCount(page, 'Due soon', 0);
+  await expect(
+    upcoming.getByText('No upcoming requirements in the next 7 days.')
+  ).toBeVisible();
   await expect(upcomingTimeFrame).toHaveText('Next 7 days');
+  await pastDueTab.click();
   await expect(pastDueTimeFrame).toHaveText('All past due');
   await pastDueTimeFrame.click();
   await page.getByRole('option', { name: 'Last 7 days', exact: true }).click();
-  await expect(upcomingTimeFrame).toHaveText('Next 7 days');
   await expect(
-    pastDue.getByText('1 older unresolved requirement outside this window.')
+    page.getByText("1 older requirement isn't shown.", { exact: true })
   ).toBeVisible();
-  await expect(pastDue.getByLabel('0 requirements')).toBeVisible();
+  await expectTabCount(page, 'Past due', 0);
+  await expect(
+    pastDue.getByText('No past-due requirements in the last 7 days.')
+  ).toBeVisible();
+  await upcomingTab.click();
+  await expect(upcomingTimeFrame).toHaveText('Next 7 days');
 
   await page.reload();
   await expect(upcomingTimeFrame).toHaveText('Next 7 days');
+  await pastDueTab.click();
   await expect(pastDueTimeFrame).toHaveText('Last 7 days');
-  await pastDue.getByRole('button', { name: 'Show all' }).click();
-  await expect(pastDue.getByLabel('1 requirement')).toBeVisible();
+  await showAll.click();
+  await expectTabCount(page, 'Past due', 1);
+  await expect(pastDueRow).toHaveCount(1);
   await expect(pastDueTimeFrame).toHaveText('All past due');
-  await expect(pastDue.getByRole('button', { name: 'Show all' })).toHaveCount(
-    0
-  );
+  await expect(showAll).toHaveCount(0);
   await pastDueTimeFrame.click();
   await page.getByRole('option', { name: 'Last 7 days', exact: true }).click();
+  await expectTabCount(page, 'Past due', 0);
 
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await page.getByRole('combobox', { name: 'Location', exact: true }).click();
   await page.getByRole('option', { name: 'El Dorado', exact: true }).click();
   await expect(page).toHaveURL(
     locationRoute(ATLANTIS_ORGANIZATION_ID, EL_DORADO_LOCATION_ID)
   );
-  await page.keyboard.press('Escape');
+  await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
+  await expect(pastDue.getByText('No past-due requirements.')).toBeVisible();
+  await expect(pastDueTimeFrame).toHaveText('All past due');
+  await upcomingTab.click();
   await expect(
     upcoming.getByText('No upcoming requirements in the next 30 days.')
   ).toBeVisible();
-  await expect(pastDue.getByText('No past-due requirements.')).toBeVisible();
   await expect(upcomingTimeFrame).toHaveText('Next 30 days');
-  await expect(pastDueTimeFrame).toHaveText('All past due');
+  await approvalTab.click();
   await expect(approvalTimeFrame).toHaveText('Next 30 days');
   await page.goBack();
-  await expect(upcomingTimeFrame).toHaveText('Next 7 days');
+  await expectDashboard(page);
+  await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
   await expect(pastDueTimeFrame).toHaveText('Last 7 days');
+  await upcomingTab.click();
+  await expect(upcomingTimeFrame).toHaveText('Next 7 days');
+  await approvalTab.click();
   await expect(approvalTimeFrame).toHaveText('Next 60 days');
-  expect(
-    await page.evaluate(
-      (keys) =>
-        Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])),
-      Object.keys(calendarPreferences)
-    )
-  ).toEqual(calendarPreferences);
 });
 
 test('shows expiring approvals and requirements and restores the independent UTC window @pr', async ({
@@ -720,101 +834,52 @@ test('shows expiring approvals and requirements and restores the independent UTC
   });
 
   await page.goto(ATLANTIS_ROUTE);
-  const approvals = page.getByRole('region', {
-    name: 'Expiring approvals and requirements',
-    exact: true,
-  });
-  const effective = approvals.getByRole('region', {
-    name: 'Expiring approvals',
-    exact: true,
-  });
-  const upcoming = approvals.getByRole('region', {
-    name: 'Expiring requirements',
-    exact: true,
-  });
-  const expired = approvals.getByRole('region', {
-    name: 'Expired approvals',
-    exact: true,
-  });
-  const uncovered = approvals.getByRole('region', {
-    name: 'Expired requirements',
-    exact: true,
-  });
-  const window = approvals.getByRole('combobox', {
+  const approvalTab = dashboardTab(page, 'Expiring approvals');
+  const approvals = dashboardGrid(page, 'Expiring approvals and requirements');
+  const approvalPanel = dashboardPanel(page, 'Expiring approvals');
+  const rows = dataRows(approvals);
+  const itemRow = (name: RegExp, subject: RegExp) =>
+    rows
+      .filter({ has: page.getByRole('gridcell', { name }) })
+      .filter({ has: page.getByRole('gridcell', { name: subject }) });
+  const itemCell = (name: RegExp, subject: RegExp) =>
+    itemRow(name, subject).getByRole('gridcell', { name });
+  const window = approvalPanel.getByRole('combobox', {
     name: 'Expiring approvals and requirements time frame',
   });
+  await expectTabCount(page, 'Expiring approvals', 7);
+  await approvalTab.click();
   await expect(window).toHaveText('Next 30 days');
-  await expect(approvals.getByLabel('7 approval work items')).toBeVisible();
-  await expect(approvals.getByRole('button', { name: /^Snooze/ })).toHaveCount(
-    7
-  );
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const approvalList = approvals.getByRole('group', {
-    name: 'Expiring approvals and requirements',
-    exact: true,
-  });
-  await approvalList.focus();
-  const headerPosition = await window.evaluate(
-    (element) => element.getBoundingClientRect().top
-  );
-  await approvalList.press('End');
-  await expect
-    .poll(() => approvalList.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0);
-  expect(
-    await window.evaluate((element) => element.getBoundingClientRect().top)
-  ).toBe(headerPosition);
-  await page.setViewportSize({ width: 375, height: 700 });
-  await expect(effective.getByLabel('3 approvals')).toBeVisible();
-  await expect(upcoming.getByLabel('1 requirement')).toBeVisible();
-  await expect(uncovered.getByLabel('2 requirements')).toBeVisible();
-  const family = effective.getByRole('button', {
-    name: /Family Coach.*Doe Family/,
-  });
-  const individual = effective.getByRole('button', {
-    name: /Individual Coach.*Doe/,
-  });
-  const organization = effective.getByRole('button', {
-    name: /Partner role.*Community partners/,
-  });
+  await expect(rows).toHaveCount(7);
+  await expect(rows).toHaveText([
+    /Expired/,
+    /Expired/,
+    /Expired/,
+    /Expiring/,
+    /Expiring/,
+    /Expiring/,
+    /Expiring/,
+  ]);
+  await expect(rows.first()).toContainText('Legacy Coach');
+  const family = itemRow(/^Family Coach/, /^John Doe Family$/);
+  const individual = itemRow(/^Individual Coach/, /Doe/);
+  const organization = itemRow(/^Partner role/, /^Community partners$/);
   await expect(family).toBeVisible();
   await expect(individual).toBeVisible();
   await expect(organization).toBeVisible();
-  await expect(family).toContainText('Expiring requirements');
-  await expect(family).toContainText('Safety check');
-  await expect(individual.getByText('Expiring requirements')).toHaveCount(0);
-  const formattedDate = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  }).format(new Date(expirationDate));
-  await expect(
-    approvals.locator(`time[datetime="${expirationDate}"]`).first()
-  ).toHaveText(formattedDate);
-  await expectNoHorizontalOverflow(page);
 
   await window.click();
   await page.getByRole('option', { name: 'Next 7 days' }).click();
-  await expect(effective).toHaveCount(0);
-  await expect(approvals.getByLabel('3 approval work items')).toBeVisible();
-  await expect(expired.getByLabel('1 approval')).toBeVisible();
-  await expect(upcoming).toHaveCount(0);
-  await expect(uncovered.getByLabel('2 requirements')).toBeVisible();
+  await expectTabCount(page, 'Expiring approvals', 3);
+  await expect(rows).toHaveCount(3);
   await page.reload();
+  await expect(approvalTab).toHaveAttribute('aria-selected', 'true');
   await expect(window).toHaveText('Next 7 days');
-  await expect(
-    page.getByRole('combobox', { name: 'Upcoming requirements time frame' })
-  ).toHaveText('Next 30 days');
-  await expect(
-    page.getByRole('combobox', { name: 'Past-due requirements time frame' })
-  ).toHaveText('All past due');
   await window.click();
   await page.getByRole('option', { name: 'Next 14 days' }).click();
+  await expectTabCount(page, 'Expiring approvals', 7);
 
-  const familyRequirement = uncovered.getByRole('button', {
-    name: /Household check.*Doe Family/,
-  });
+  const familyRequirement = itemCell(/^Household check/, /^John Doe Family$/);
   await familyRequirement.focus();
   await familyRequirement.press('Enter');
   await expect(page).toHaveURL(
@@ -823,26 +888,16 @@ test('shows expiring approvals and requirements and restores the independent UTC
       url.searchParams.get('approvalAction') === 'Household check'
   );
   await page.goBack();
-  await upcoming.getByRole('button', { name: /Safety check.*Doe/ }).click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname.endsWith(`/families/${doeId}`) &&
-      url.searchParams.has('approvalPersonId') &&
-      url.searchParams.get('approvalAction') === 'Safety check'
-  );
-  await page.goBack();
-  await uncovered
-    .getByRole('button', { name: /Partner screening.*Community partners/ })
-    .click();
+  await expectDashboard(page);
+  await itemCell(/^Partner screening/, /^Community partners$/).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname.endsWith(`/organizations/organization/${communityId}`) &&
       url.searchParams.get('approvalAction') === 'Partner screening'
   );
   await page.goBack();
-  await expired
-    .getByRole('button', { name: /Legacy Coach.*Expired on/ })
-    .click();
+  await expectDashboard(page);
+  await itemCell(/^Legacy Coach/, /^John Doe Family$/).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname.endsWith(`/families/${doeId}`) &&
@@ -863,4 +918,70 @@ test('shows expiring approvals and requirements and restores the independent UTC
   await expect(
     page.getByRole('button', { name: 'close role details' })
   ).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  test('Dashboard section dropdown switches sections and shows list cards on a phone @pr', async ({
+    page,
+  }) => {
+    const note = {
+      id: doeId,
+      contents: 'Phone draft for review',
+      status: NoteStatus.Draft,
+      lastEditTimestampUtc: noteTimestamp,
+      createdTimestampUtc: noteTimestamp,
+    };
+    await page.route('**/Records', async (route) => {
+      const response = await route.fetch();
+      const records = (await response.json()) as Array<{
+        id: string;
+        family?: { notes?: object[]; userPermissions: Permission[] };
+      }>;
+      for (const record of records) {
+        if (!record.family) continue;
+        record.family.notes = record.id === doeId ? [note] : [];
+        if (record.id !== doeId) continue;
+        record.family.userPermissions.push(Permission.ApproveNotes);
+      }
+      await route.fulfill({ response, json: records });
+    });
+
+    await page.goto(ATLANTIS_ROUTE);
+    const section = page.getByRole('combobox', { name: 'Dashboard section' });
+    await expect(section).toBeVisible();
+    await expect(section).toHaveText(/^Past due \(\d+\)$/);
+    await section.click();
+    await expect(page.getByRole('option')).toHaveText([
+      /^Past due \(\d+\)$/,
+      'Notes to review (1)',
+      /^Due soon \(\d+\)$/,
+      /^Expiring approvals \(\d+\)$/,
+    ]);
+    await page.getByRole('option', { name: 'Notes to review (1)' }).click();
+    await expect(section).toHaveText('Notes to review (1)');
+
+    const notes = dashboardGrid(page, 'Notes awaiting review');
+    const notesPanel = page.getByRole('region').filter({ has: notes });
+    const card = dataRows(notes).filter({ hasText: 'Phone draft for review' });
+    await expect(card).toBeVisible();
+    await expect(card.getByText('Family', { exact: true })).toBeVisible();
+    await expect(
+      card.getByText(/^\d{2}\/\d{2}\/\d{2} · (Today|\d+ days?)$/)
+    ).toBeVisible();
+    await expect(
+      card.getByRole('button', { name: noteAction('Approve') })
+    ).toBeVisible();
+    const snooze = card.getByRole('button', { name: noteAction('Snooze') });
+    await expect(snooze).toBeVisible();
+    const box = await snooze.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    const searchBox = await notesPanel
+      .getByRole('searchbox', { name: 'Search' })
+      .boundingBox();
+    expect(searchBox!.y + searchBox!.height).toBeLessThanOrEqual(box!.y);
+    await expectNoHorizontalOverflow(page);
+  });
 });

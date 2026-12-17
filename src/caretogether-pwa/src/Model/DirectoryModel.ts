@@ -236,33 +236,36 @@ export function useNoteAuthorLookup() {
   const personAndFamilyLookup = usePersonAndFamilyLookup();
   const userLookup = useUserLookup();
 
-  return (note?: Note) => {
-    if (!note) return undefined;
-    if (!note.authorPersonId) {
-      const userAuthor = userLookup(note.authorUserId);
-      if (!userAuthor) {
-        trackNoteAuthorLookupError(note, 'missing-author-with-user-id-only');
+  return useCallback(
+    (note?: Note) => {
+      if (!note) return undefined;
+      if (!note.authorPersonId) {
+        const userAuthor = userLookup(note.authorUserId);
+        if (!userAuthor) {
+          trackNoteAuthorLookupError(note, 'missing-author-with-user-id-only');
+        }
+        return userAuthor;
       }
-      return userAuthor;
-    }
 
-    if (isSystemUserId(note.authorPersonId)) return systemPerson;
+      if (isSystemUserId(note.authorPersonId)) return systemPerson;
 
-    const personAuthor = personAndFamilyLookup(note.authorPersonId).person;
-    if (personAuthor) return personAuthor;
+      const personAuthor = personAndFamilyLookup(note.authorPersonId).person;
+      if (personAuthor) return personAuthor;
 
-    const userAuthor = userLookup(note.authorUserId);
-    if (userAuthor) {
-      trackNoteAuthorLookupError(
-        note,
-        'missing-author-person-fell-back-to-user-id'
-      );
-      return userAuthor;
-    }
+      const userAuthor = userLookup(note.authorUserId);
+      if (userAuthor) {
+        trackNoteAuthorLookupError(
+          note,
+          'missing-author-person-fell-back-to-user-id'
+        );
+        return userAuthor;
+      }
 
-    trackNoteAuthorLookupError(note, 'missing-author-for-person-and-user-id');
-    return undefined;
-  };
+      trackNoteAuthorLookupError(note, 'missing-author-for-person-and-user-id');
+      return undefined;
+    },
+    [personAndFamilyLookup, userLookup]
+  );
 }
 
 export function useFamilyLookup() {
