@@ -68,6 +68,13 @@ function dashboardPanel(page: Page, label: string) {
   return page.getByRole('tabpanel', { name: new RegExp(`^${label}\\b`) });
 }
 
+async function expectDashboard(page: Page) {
+  await expect(page).toHaveURL(ATLANTIS_ROUTE);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })
+  ).toBeVisible();
+}
+
 function dataRows(grid: Locator) {
   return grid
     .getByRole('row')
@@ -246,6 +253,7 @@ test('edits, approves, and deletes family and referral notes without leaving the
       url.searchParams.get('section') === 'notes'
   );
   await page.goBack();
+  await expectDashboard(page);
   const familySnooze = row(familyNote.contents).getByRole('button', {
     name: noteAction('Snooze'),
   });
@@ -565,6 +573,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   ).toHaveCount(0);
 
   await page.goBack();
+  await expectDashboard(page);
   await expectTabCount(page, 'Due soon', 3);
   await expect(upcomingRow).toHaveCount(1);
   await pastDueTab.click();
@@ -575,6 +584,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
     page.getByText('Dashboard selection', { exact: true })
   ).toBeVisible();
   await page.goBack();
+  await expectDashboard(page);
   await expectTabCount(page, 'Due soon', 3);
   await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
   await expect(pastDueRow).toHaveCount(1);
@@ -664,6 +674,7 @@ test('Dashboard shows scoped requirement counts and opens the arrangement @pr', 
   await approvalTab.click();
   await expect(approvalTimeFrame).toHaveText('Next 30 days');
   await page.goBack();
+  await expectDashboard(page);
   await expect(pastDueTab).toHaveAttribute('aria-selected', 'true');
   await expect(pastDueTimeFrame).toHaveText('Last 7 days');
   await upcomingTab.click();
@@ -850,7 +861,7 @@ test('shows expiring approvals and requirements and restores the independent UTC
     /Expiring/,
   ]);
   await expect(rows.first()).toContainText('Legacy Coach');
-  const family = itemRow(/^Family Coach/, /^Doe Family$/);
+  const family = itemRow(/^Family Coach/, /^John Doe Family$/);
   const individual = itemRow(/^Individual Coach/, /Doe/);
   const organization = itemRow(/^Partner role/, /^Community partners$/);
   await expect(family).toBeVisible();
@@ -868,7 +879,7 @@ test('shows expiring approvals and requirements and restores the independent UTC
   await page.getByRole('option', { name: 'Next 14 days' }).click();
   await expectTabCount(page, 'Expiring approvals', 7);
 
-  const familyRequirement = itemCell(/^Household check/, /^Doe Family$/);
+  const familyRequirement = itemCell(/^Household check/, /^John Doe Family$/);
   await familyRequirement.focus();
   await familyRequirement.press('Enter');
   await expect(page).toHaveURL(
@@ -877,6 +888,7 @@ test('shows expiring approvals and requirements and restores the independent UTC
       url.searchParams.get('approvalAction') === 'Household check'
   );
   await page.goBack();
+  await expectDashboard(page);
   await itemCell(/^Partner screening/, /^Community partners$/).click();
   await expect(page).toHaveURL(
     (url) =>
@@ -884,7 +896,8 @@ test('shows expiring approvals and requirements and restores the independent UTC
       url.searchParams.get('approvalAction') === 'Partner screening'
   );
   await page.goBack();
-  await itemCell(/^Legacy Coach/, /^Doe Family$/).click();
+  await expectDashboard(page);
+  await itemCell(/^Legacy Coach/, /^John Doe Family$/).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname.endsWith(`/families/${doeId}`) &&
