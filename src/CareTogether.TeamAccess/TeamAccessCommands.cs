@@ -10,6 +10,7 @@ public sealed class TeamAccessCommands
     private readonly TeamAccessConfig config;
     private readonly StorageConnection storage;
     private readonly TenantCatalog catalog;
+    private readonly EventStage stage = new();
     private readonly AccessExecutor executor;
 
     public TeamAccessCommands(
@@ -22,7 +23,7 @@ public sealed class TeamAccessCommands
         this.config = config;
         this.storage = storage;
         catalog = new TenantCatalog(storage.Client);
-        executor = new AccessExecutor(storage.Client, config.OperatorMember.UserId);
+        executor = new AccessExecutor(storage.Client, config.OperatorMember.UserId, stage);
     }
 
     public async Task<int> TenantsAsync()
@@ -109,19 +110,29 @@ public sealed class TeamAccessCommands
             return;
         }
 
-        if (!Confirm(tenant, changes.Count))
+        var stagedChanges = 0;
+        foreach (var change in changes)
         {
+            if (await TryStageAsync(change))
+                stagedChanges++;
+        }
+
+        if (stage.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]Nothing was written.[/]");
+            return;
+        }
+
+        PrintStagedEvents(stage.Events, tenant);
+
+        if (!Confirm(tenant, stagedChanges, stage.Count))
+        {
+            stage.Clear();
             AnsiConsole.MarkupLine("[yellow]Cancelled. Nothing was written.[/]");
             return;
         }
 
-        foreach (var change in changes)
-        {
-            await executor.ApplyAsync(change);
-            AnsiConsole.MarkupLineInterpolated(
-                $"[green]done[/] {change.Member.DisplayName} @ {change.Tenant.Name} / {change.Location.Name}"
-            );
-        }
+        await WriteStagedEventsAsync();
 
         AnsiConsole.MarkupLine(
             storage.IsLocal
@@ -130,7 +141,100 @@ public sealed class TeamAccessCommands
         );
     }
 
-    private bool Confirm(Tenant tenant, int changeCount)
+    // Core rejects a change it does not allow, such as removing the last OrganizationAdministrator
+    // of a location, by throwing before it appends anything. Report it and go on with the rest.
+    private async Task<bool> TryStageAsync(AccessChange change)
+    {
+        var stagedBefore = stage.Count;
+        try
+        {
+            await executor.ApplyAsync(change);
+            return true;
+        }
+        catch (InvalidOperationException exception)
+        {
+            var target =
+                $"{change.Member.DisplayName} @ {change.Tenant.Name} / {change.Location.Name}";
+            if (stage.Count == stagedBefore)
+            {
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[red]skipped[/] {target}: {exception.Message}"
+                );
+                return false;
+            }
+
+            // A rejection partway through a change leaves the earlier events of that change in
+            // the resources' in-memory models, so the rest of the plan can't be trusted.
+            stage.Clear();
+            throw new UserFacingException(
+                $"{target} was rejected partway through: {exception.Message} Nothing was written."
+            );
+        }
+    }
+
+    private async Task WriteStagedEventsAsync()
+    {
+        var events = stage.Events;
+        stage.Clear();
+
+        var written = 0;
+        try
+        {
+            foreach (var stagedEvent in events)
+            {
+                await stagedEvent.WriteAsync();
+                written++;
+            }
+        }
+        catch (Exception exception)
+        {
+            throw new UserFacingException(
+                $"Writing failed after {written} of {events.Count} line(s); the rest were not written. "
+                    + $"Next unwritten line goes to {events[written].BlobName}. {exception.Message}"
+            );
+        }
+
+        AnsiConsole.MarkupLineInterpolated(
+            $"[green]Wrote {written} line(s) to {events.Select(e => e.BlobName).Distinct().Count()} blob(s).[/]"
+        );
+    }
+
+    // Groups the lines by blob, in the order each blob is first written.
+    private static void PrintStagedEvents(ImmutableList<StagedEvent> events, Tenant tenant)
+    {
+        AnsiConsole.WriteLine();
+        AnsiConsole.MarkupLineInterpolated(
+            $"[bold]Lines to append[/] ({events.Count} in {events.Select(e => e.BlobName).Distinct().Count()} blob(s)):"
+        );
+
+        foreach (var blob in events.GroupBy(stagedEvent => stagedEvent.BlobName))
+        {
+            var first = blob.First();
+            AnsiConsole.WriteLine();
+            AnsiConsole.MarkupLineInterpolated(
+                $"[bold]{blob.Key}[/] [grey]({DescribeScope(first, tenant)})[/]"
+            );
+            foreach (var stagedEvent in blob)
+                WriteUnwrapped($"+ {stagedEvent.Line}");
+        }
+
+        AnsiConsole.WriteLine();
+    }
+
+    // Spectre wraps long lines by inserting line breaks, which would split a JSON line when it is
+    // copied. Write it raw and let the terminal wrap it.
+    private static void WriteUnwrapped(string line)
+    {
+        var useColor = AnsiConsole.Profile.Capabilities.Ansi;
+        Console.WriteLine(useColor ? $"\u001b[32m{line}\u001b[0m" : line);
+    }
+
+    private static string DescribeScope(StagedEvent stagedEvent, Tenant tenant) =>
+        stagedEvent.OrganizationId == Guid.Empty
+            ? "global accounts log"
+            : $"{tenant.Name} / {tenant.FindLocation(stagedEvent.LocationId)?.Name ?? stagedEvent.LocationId.ToString()}";
+
+    private bool Confirm(Tenant tenant, int changeCount, int lineCount)
     {
         if (options.Yes)
             return true;
@@ -141,7 +245,7 @@ public sealed class TeamAccessCommands
         AnsiConsole.MarkupLine($"Target: {target} {Markup.Escape(storage.Description)}");
 
         return AnsiConsole.Confirm(
-            $"Write {changeCount} change(s) to [bold]{Markup.Escape(tenant.Name)}[/]?",
+            $"Write {changeCount} change(s), {lineCount} line(s), to [bold]{Markup.Escape(tenant.Name)}[/]?",
             defaultValue: false
         );
     }

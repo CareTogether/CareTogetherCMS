@@ -59,8 +59,11 @@ dotnet run --project src/CareTogether.TeamAccess -- remove
 ```
 
 Anything you leave out is asked interactively: pick a tenant (type to search), its locations,
-the team members, and the roles. The tool then shows the planned changes and asks before
-writing. Production targets are labelled in red.
+the team members, and the roles. The tool then shows the planned changes and every line it
+will append, grouped by blob (`{organization}/{location}/{log}/{NNNNN}.ndjson`), and asks
+before writing. The lines written are exactly the ones shown. A change Core rejects, such as
+removing a location's last OrganizationAdministrator, is listed as skipped before you confirm.
+Production targets are labelled in red.
 
 Everything can also be passed as options, for scripts:
 

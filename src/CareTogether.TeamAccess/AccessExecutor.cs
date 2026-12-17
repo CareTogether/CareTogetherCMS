@@ -11,7 +11,8 @@ namespace CareTogether.TeamAccess;
 /// <summary>
 /// Applies planned changes through the same Core resources the API uses, so every write is a
 /// regular, appended domain event (DirectoryEventLog, ApprovalsEventLog, PersonAccessEventLog,
-/// AccountsEventLog) and no existing blob is ever rewritten.
+/// AccountsEventLog) and no existing blob is ever rewritten. Appends go to the EventStage first;
+/// nothing reaches storage until the stage is written.
 /// </summary>
 public sealed class AccessExecutor
 {
@@ -20,22 +21,28 @@ public sealed class AccessExecutor
     private readonly IApprovalsResource approvals;
     private readonly Guid operatorUserId;
 
-    public AccessExecutor(BlobServiceClient immutableBlobServiceClient, Guid operatorUserId)
+    public AccessExecutor(
+        BlobServiceClient immutableBlobServiceClient,
+        Guid operatorUserId,
+        EventStage stage
+    )
     {
+        IEventLog<T> Log<T>(string logType) =>
+            new StagedEventLog<T>(
+                new AppendBlobEventLog<T>(immutableBlobServiceClient, logType),
+                logType,
+                stage
+            );
+
         accounts = new AccountsResource(
-            new AppendBlobEventLog<AccountEvent>(immutableBlobServiceClient, "AccountsEventLog"),
-            new AppendBlobEventLog<PersonAccessEvent>(
-                immutableBlobServiceClient,
-                "PersonAccessEventLog"
-            )
+            Log<AccountEvent>("AccountsEventLog"),
+            Log<PersonAccessEvent>("PersonAccessEventLog")
         );
         directory = new DirectoryResource(
-            new AppendBlobEventLog<DirectoryEvent>(immutableBlobServiceClient, "DirectoryEventLog"),
+            Log<DirectoryEvent>("DirectoryEventLog"),
             new BlobFileStore(immutableBlobServiceClient, "Uploads")
         );
-        approvals = new ApprovalsResource(
-            new AppendBlobEventLog<ApprovalEvent>(immutableBlobServiceClient, "ApprovalsEventLog")
-        );
+        approvals = new ApprovalsResource(Log<ApprovalEvent>("ApprovalsEventLog"));
         this.operatorUserId = operatorUserId;
     }
 
