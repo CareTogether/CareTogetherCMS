@@ -75,7 +75,7 @@ const noHiddenFields: readonly string[] = [];
 const autoRowHeight = () => 'auto' as const;
 
 function isInteractiveElement(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof Element)) return false;
 
   return (
     target.closest(
