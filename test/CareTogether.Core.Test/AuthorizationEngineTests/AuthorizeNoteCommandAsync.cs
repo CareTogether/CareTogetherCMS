@@ -400,5 +400,72 @@ namespace CareTogether.Core.Test.AuthorizationEngineTests
 
             Assert.IsTrue(canDisclose);
         }
+
+        private static CareTogether.Managers.Note StaffOnlyNoteByAnotherAuthor() =>
+            new(
+                Guid.NewGuid(),
+                AuthorUserId: Id('6'),
+                AuthorPersonId: Id('5'),
+                CreatedTimestampUtc: DateTime.UtcNow,
+                LastEditTimestampUtc: DateTime.UtcNow,
+                ApprovedTimestampUtc: DateTime.UtcNow,
+                Contents: "Test",
+                Status: NoteStatus.Approved,
+                BackdatedTimestampUtc: null,
+                AccessLevel: "Staff Only",
+                ApproverId: null,
+                IsPinned: false,
+                PinnedAtUtc: null,
+                PinnedByUserId: null
+            );
+
+        [TestMethod]
+        public async Task DiscloseNoteAsyncIgnoresRolesHeldInAnotherOrganization()
+        {
+            // The user is a Volunteer at this location, and an administrator in another organization.
+            var otherOrganizationIdentity = new ClaimsIdentity(
+                [
+                    new Claim(
+                        ClaimsIdentity.DefaultRoleClaimType,
+                        SystemConstants.ORGANIZATION_ADMINISTRATOR
+                    ),
+                ],
+                $"{guidA}:{guidA}"
+            );
+            var user = PersonUserWithRoles(Id('4'), guid0, "Volunteer");
+            user.AddIdentity(otherOrganizationIdentity);
+
+            var canDisclose = await dut!.DiscloseNoteAsync(
+                StaffOnlyNoteByAnotherAuthor(),
+                guid1,
+                guid2,
+                userPersonId: Id('4'),
+                contextPermissions: ImmutableList<Permission>.Empty,
+                user: user
+            );
+
+            Assert.IsFalse(canDisclose);
+        }
+
+        [TestMethod]
+        public async Task DiscloseNoteAsyncUsesRolesHeldAtThisLocation()
+        {
+            var user = PersonUserWithRoles(
+                Id('4'),
+                guid0,
+                SystemConstants.ORGANIZATION_ADMINISTRATOR
+            );
+
+            var canDisclose = await dut!.DiscloseNoteAsync(
+                StaffOnlyNoteByAnotherAuthor(),
+                guid1,
+                guid2,
+                userPersonId: Id('4'),
+                contextPermissions: ImmutableList<Permission>.Empty,
+                user: user
+            );
+
+            Assert.IsTrue(canDisclose);
+        }
     }
 }
