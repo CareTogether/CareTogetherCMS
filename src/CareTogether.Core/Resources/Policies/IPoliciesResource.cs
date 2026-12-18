@@ -29,14 +29,11 @@ namespace CareTogether.Resources.Policies
         ImmutableList<string>? ArrangementReasons,
         ImmutableList<SourcePhoneNumberConfiguration> SmsSourcePhoneNumbers,
         ImmutableList<AccessLevel>? AccessLevels,
-        string? TimeZone = null
+        string TimeZone
     );
 
     public static class LocationTimeZones
     {
-        // Locations without a configured time zone are calculated in this one.
-        public const string Fallback = "America/New_York";
-
         public static bool IsValid(string? timeZoneId)
         {
             if (string.IsNullOrWhiteSpace(timeZoneId))
@@ -47,8 +44,8 @@ namespace CareTogether.Resources.Policies
                 && timeZone.Id == timeZoneId;
         }
 
-        public static TimeZoneInfo Resolve(LocationConfiguration? location) =>
-            TimeZoneInfo.FindSystemTimeZoneById(location?.TimeZone ?? Fallback);
+        public static TimeZoneInfo Resolve(LocationConfiguration location) =>
+            TimeZoneInfo.FindSystemTimeZoneById(location.TimeZone);
     }
 
     public sealed record SourcePhoneNumberConfiguration(

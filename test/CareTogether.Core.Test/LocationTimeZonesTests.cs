@@ -9,7 +9,7 @@ namespace CareTogether.Core.Test
     [TestClass]
     public class LocationTimeZonesTests
     {
-        private static LocationConfiguration Location(string? timeZone) =>
+        private static LocationConfiguration Location(string timeZone) =>
             new(
                 System.Guid.NewGuid(),
                 "Location",
@@ -48,27 +48,6 @@ namespace CareTogether.Core.Test
                 "America/Chicago",
                 LocationTimeZones.Resolve(Location("America/Chicago")).Id
             );
-        }
-
-        [TestMethod]
-        public void FallsBackToNewYorkWithoutATimeZone()
-        {
-            Assert.AreEqual("America/New_York", LocationTimeZones.Resolve(Location(null)).Id);
-            Assert.AreEqual("America/New_York", LocationTimeZones.Resolve(null).Id);
-        }
-
-        [TestMethod]
-        [DataRow(
-            """{"Id":null,"Name":"L","Ethnicities":[],"AdultFamilyRelationships":[],"SmsSourcePhoneNumbers":[],"timeZone":null}"""
-        )]
-        [DataRow(
-            """{"Id":null,"Name":"L","Ethnicities":[],"AdultFamilyRelationships":[],"SmsSourcePhoneNumbers":[]}"""
-        )]
-        public void ReadsStoredLocationsWithoutATimeZone(string stored)
-        {
-            var location = JsonConvert.DeserializeObject<LocationConfiguration>(stored)!;
-
-            Assert.IsNull(location.TimeZone);
         }
 
         [TestMethod]

@@ -4,10 +4,10 @@ import {
   type DashboardPreferences,
 } from './dashboardPreferences.ts';
 
-const defaultLocationTimeZone = 'America/New_York';
-
+// Without a location, or when this browser does not know the location's time zone,
+// the browser's own time zone is used.
 export function locationCalendarDate(now: Date, timeZone?: string) {
-  const format = (zone: string) =>
+  const format = (zone?: string) =>
     new Intl.DateTimeFormat('sv-SE', {
       timeZone: zone,
       year: 'numeric',
@@ -16,10 +16,10 @@ export function locationCalendarDate(now: Date, timeZone?: string) {
     }).format(now);
 
   try {
-    return format(timeZone ?? defaultLocationTimeZone);
+    return format(timeZone);
   } catch (error) {
-    if (!(error instanceof RangeError) || !timeZone) throw error;
-    return format(defaultLocationTimeZone);
+    if (!(error instanceof RangeError)) throw error;
+    return format(undefined);
   }
 }
 

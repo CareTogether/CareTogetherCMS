@@ -1620,7 +1620,8 @@
           "name",
           "ethnicities",
           "adultFamilyRelationships",
-          "smsSourcePhoneNumbers"
+          "smsSourcePhoneNumbers",
+          "timeZone"
         ],
         "properties": {
           "id": {
@@ -1664,8 +1665,7 @@
             }
           },
           "timeZone": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },

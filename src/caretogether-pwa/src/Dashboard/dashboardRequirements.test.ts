@@ -128,12 +128,13 @@ test('uses independent inclusive windows and counts underlying older overdue req
   );
 });
 
-test('uses the location calendar day across time zones and falls back to the policy default', () => {
+test('uses the location calendar day across time zones and falls back to the browser time zone', () => {
   const now = new Date('2026-03-08T04:30:00Z');
+  const browserDate = new Intl.DateTimeFormat('sv-SE').format(now);
   assert.equal(locationCalendarDate(now, 'America/New_York'), '2026-03-07');
   assert.equal(locationCalendarDate(now, 'America/Sao_Paulo'), '2026-03-08');
-  assert.equal(locationCalendarDate(now), '2026-03-07');
-  assert.equal(locationCalendarDate(now, 'unsupported-zone'), '2026-03-07');
+  assert.equal(locationCalendarDate(now), browserDate);
+  assert.equal(locationCalendarDate(now, 'unsupported-zone'), browserDate);
 });
 
 test('labels past-due requirements as overdue', () => {

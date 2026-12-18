@@ -23,7 +23,8 @@ namespace CareTogether.Core.Test
                 ImmutableList.Create("Original relationship"),
                 ImmutableList.Create("Original arrangement reason"),
                 ImmutableList<SourcePhoneNumberConfiguration>.Empty,
-                ImmutableList<AccessLevel>.Empty
+                ImmutableList<AccessLevel>.Empty,
+                "America/New_York"
             );
             var role = new RoleDefinition(
                 "Case Manager",
