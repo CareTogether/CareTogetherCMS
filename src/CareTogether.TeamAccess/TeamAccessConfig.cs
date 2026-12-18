@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Reflection;
 using System.Text.Json;
 
 namespace CareTogether.TeamAccess;
@@ -29,11 +30,15 @@ public sealed record TeamAccessConfig(
 {
     public const string ConfigPathEnvironmentVariable = "CT_TEAM_ACCESS_CONFIG";
 
+    // team-access.json next to the project's source files (git-ignored there), so it sits with the
+    // tool however it is started. The build records the project folder in the assembly.
     public static string DefaultPath =>
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".config",
-            "caretogether",
+            typeof(TeamAccessConfig)
+                .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .SingleOrDefault(attribute => attribute.Key == "ProjectDirectory")
+                ?.Value
+                ?? AppContext.BaseDirectory,
             "team-access.json"
         );
 
