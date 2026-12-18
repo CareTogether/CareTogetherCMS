@@ -17,7 +17,7 @@ namespace CareTogether.Engines.PolicyEvaluation
         )
         {
             var missingIntakeRequirements = v1CasePolicy
-                .IntakeRequirements_PRE_MIGRATION.Where(requirement =>
+                .IntakeRequirements.Where(requirement =>
                     !SharedCalculations
                         .RequirementMetOrExempted(
                             SharedCalculations.GetRequirementNameWithSynonyms(
@@ -91,11 +91,8 @@ namespace CareTogether.Engines.PolicyEvaluation
                 arrangementPolicy.ArrangementType,
                 policyVersion.ChildInvolvement,
                 policyVersion.ArrangementFunctions,
-                policyVersion.RequiredSetupActionNames,
-                policyVersion.RequiredMonitoringActions,
-                policyVersion.RequiredCloseoutActionNames,
                 policyVersion.RequiredSetupActions,
-                policyVersion.RequiredMonitoringActionsNew,
+                policyVersion.RequiredMonitoringActions,
                 policyVersion.RequiredCloseoutActions,
                 policyVersion.SupersededAtUtc
             );
@@ -203,7 +200,7 @@ namespace CareTogether.Engines.PolicyEvaluation
         )
         {
             var arrangementLevelResults = arrangementPolicy
-                .RequiredSetupActions_PRE_MIGRATION.Where(requiredAction =>
+                .RequiredSetupActions.Where(requiredAction =>
                     !SharedCalculations
                         .RequirementMetOrExempted(
                             SharedCalculations.GetRequirementNameWithSynonyms(
@@ -243,7 +240,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredSetupActionNames_PRE_MIGRATION.Where(requiredAction =>
+                        .RequiredSetupActions.Where(requiredAction =>
                             !SharedCalculations
                                 .RequirementMetOrExempted(
                                     SharedCalculations.GetRequirementNameWithSynonyms(
@@ -285,7 +282,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredSetupActionNames_PRE_MIGRATION.Where(requiredAction =>
+                        .RequiredSetupActions.Where(requiredAction =>
                             !SharedCalculations
                                 .RequirementMetOrExempted(
                                     SharedCalculations.GetRequirementNameWithSynonyms(
@@ -325,7 +322,7 @@ namespace CareTogether.Engines.PolicyEvaluation
         )
         {
             var arrangementLevelResults = arrangementPolicy
-                .RequiredMonitoringActions_PRE_MIGRATION.SelectMany(monitoringRequirement =>
+                .RequiredMonitoringActions.SelectMany(monitoringRequirement =>
                     (
                         arrangement.StartedAt.HasValue
                             ? CalculateMissingMonitoringRequirementInstances(
@@ -384,7 +381,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredMonitoringActions_PRE_MIGRATION.SelectMany(monitoringRequirement =>
+                        .RequiredMonitoringActions.SelectMany(monitoringRequirement =>
                             (
                                 arrangement.StartedAt.HasValue
                                     ? CalculateMissingMonitoringRequirementInstances(
@@ -447,7 +444,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredMonitoringActions_PRE_MIGRATION.SelectMany(monitoringRequirement =>
+                        .RequiredMonitoringActions.SelectMany(monitoringRequirement =>
                             (
                                 arrangement.StartedAt.HasValue
                                     ? CalculateMissingMonitoringRequirementInstances(
@@ -960,7 +957,7 @@ namespace CareTogether.Engines.PolicyEvaluation
         )
         {
             var arrangementLevelResults = arrangementPolicy
-                .RequiredCloseoutActionNames_PRE_MIGRATION.Where(requiredAction =>
+                .RequiredCloseoutActions.Where(requiredAction =>
                     !SharedCalculations
                         .RequirementMetOrExempted(
                             SharedCalculations.GetRequirementNameWithSynonyms(
@@ -1000,7 +997,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredCloseoutActionNames_PRE_MIGRATION.Where(requiredAction =>
+                        .RequiredCloseoutActions.Where(requiredAction =>
                             !SharedCalculations
                                 .RequirementMetOrExempted(
                                     SharedCalculations.GetRequirementNameWithSynonyms(
@@ -1042,7 +1039,7 @@ namespace CareTogether.Engines.PolicyEvaluation
                         return ImmutableList<MissingArrangementRequirement>.Empty;
 
                     return functionVariant
-                        .RequiredCloseoutActionNames_PRE_MIGRATION.Where(requiredAction =>
+                        .RequiredCloseoutActions.Where(requiredAction =>
                             !SharedCalculations
                                 .RequirementMetOrExempted(
                                     SharedCalculations.GetRequirementNameWithSynonyms(

@@ -2503,19 +2503,12 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "requiredIntakeActionNames",
           "customFields",
           "arrangementPolicies",
-          "functionAssignmentPolicies",
-          "intakeRequirements_PRE_MIGRATION"
+          "intakeRequirements",
+          "functionAssignmentPolicies"
         ],
         "properties": {
-          "requiredIntakeActionNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "customFields": {
             "type": "array",
             "items": {
@@ -2537,7 +2530,6 @@
           },
           "intakeRequirements": {
             "type": "array",
-            "nullable": true,
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"
             }
@@ -2546,12 +2538,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FunctionAssignmentPolicy"
-            }
-          },
-          "intakeRequirements_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
             }
           }
         }
@@ -2563,12 +2549,9 @@
           "arrangementType",
           "childInvolvement",
           "arrangementFunctions",
-          "requiredSetupActionNames",
+          "requiredSetupActions",
           "requiredMonitoringActions",
-          "requiredCloseoutActionNames",
-          "requiredSetupActions_PRE_MIGRATION",
-          "requiredMonitoringActions_PRE_MIGRATION",
-          "requiredCloseoutActionNames_PRE_MIGRATION"
+          "requiredCloseoutActions"
         ],
         "properties": {
           "arrangementType": {
@@ -2583,45 +2566,6 @@
               "$ref": "#/components/schemas/ArrangementFunction"
             }
           },
-          "requiredSetupActionNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requiredMonitoringActions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonitoringRequirementOld"
-            }
-          },
-          "requiredCloseoutActionNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requiredSetupActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActionsNew": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/MonitoringRequirement"
-            }
-          },
-          "requiredCloseoutActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
           "supersededAtUtc": {
             "type": "string",
             "format": "date-time",
@@ -2634,19 +2578,19 @@
               "$ref": "#/components/schemas/ArrangementPolicyVersion"
             }
           },
-          "requiredSetupActions_PRE_MIGRATION": {
+          "requiredSetupActions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"
             }
           },
-          "requiredMonitoringActions_PRE_MIGRATION": {
+          "requiredMonitoringActions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MonitoringRequirement"
             }
           },
-          "requiredCloseoutActionNames_PRE_MIGRATION": {
+          "requiredCloseoutActions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"
@@ -2734,69 +2678,27 @@
         "additionalProperties": false,
         "required": [
           "variantName",
-          "requiredSetupActionNames",
+          "requiredSetupActions",
           "requiredMonitoringActions",
-          "requiredCloseoutActionNames",
-          "requiredSetupActionNames_PRE_MIGRATION",
-          "requiredMonitoringActions_PRE_MIGRATION",
-          "requiredCloseoutActionNames_PRE_MIGRATION"
+          "requiredCloseoutActions"
         ],
         "properties": {
           "variantName": {
             "type": "string"
           },
-          "requiredSetupActionNames": {
+          "requiredSetupActions": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/RequirementDefinition"
             }
           },
           "requiredMonitoringActions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MonitoringRequirementOld"
-            }
-          },
-          "requiredCloseoutActionNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requiredSetupActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActionsNew": {
-            "type": "array",
-            "nullable": true,
-            "items": {
               "$ref": "#/components/schemas/MonitoringRequirement"
             }
           },
           "requiredCloseoutActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredSetupActionNames_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActions_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonitoringRequirement"
-            }
-          },
-          "requiredCloseoutActionNames_PRE_MIGRATION": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"
@@ -2804,16 +2706,32 @@
           }
         }
       },
-      "MonitoringRequirementOld": {
+      "RequirementDefinition": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "actionName",
-          "recurrence"
+          "isRequired"
         ],
         "properties": {
           "actionName": {
             "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MonitoringRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "recurrence"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RequirementDefinition"
           },
           "recurrence": {
             "$ref": "#/components/schemas/RecurrencePolicy"
@@ -2956,38 +2874,6 @@
           }
         ]
       },
-      "RequirementDefinition": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "actionName",
-          "isRequired"
-        ],
-        "properties": {
-          "actionName": {
-            "type": "string"
-          },
-          "isRequired": {
-            "type": "boolean"
-          }
-        }
-      },
-      "MonitoringRequirement": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "action",
-          "recurrence"
-        ],
-        "properties": {
-          "action": {
-            "$ref": "#/components/schemas/RequirementDefinition"
-          },
-          "recurrence": {
-            "$ref": "#/components/schemas/RecurrencePolicy"
-          }
-        }
-      },
       "ArrangementPolicyVersion": {
         "type": "object",
         "additionalProperties": false,
@@ -2995,12 +2881,9 @@
           "version",
           "childInvolvement",
           "arrangementFunctions",
-          "requiredSetupActionNames",
+          "requiredSetupActions",
           "requiredMonitoringActions",
-          "requiredCloseoutActionNames",
-          "requiredSetupActions_PRE_MIGRATION",
-          "requiredMonitoringActions_PRE_MIGRATION",
-          "requiredCloseoutActionNames_PRE_MIGRATION"
+          "requiredCloseoutActions"
         ],
         "properties": {
           "version": {
@@ -3020,58 +2903,19 @@
               "$ref": "#/components/schemas/ArrangementFunction"
             }
           },
-          "requiredSetupActionNames": {
+          "requiredSetupActions": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/RequirementDefinition"
             }
           },
           "requiredMonitoringActions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MonitoringRequirementOld"
-            }
-          },
-          "requiredCloseoutActionNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "requiredSetupActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActionsNew": {
-            "type": "array",
-            "nullable": true,
-            "items": {
               "$ref": "#/components/schemas/MonitoringRequirement"
             }
           },
           "requiredCloseoutActions": {
-            "type": "array",
-            "nullable": true,
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredSetupActions_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RequirementDefinition"
-            }
-          },
-          "requiredMonitoringActions_PRE_MIGRATION": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonitoringRequirement"
-            }
-          },
-          "requiredCloseoutActionNames_PRE_MIGRATION": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequirementDefinition"

@@ -1174,21 +1174,10 @@ export function ArrangementPolicySidePanel({
       onSave(
         arrangement?.arrangementType,
         new ArrangementPolicy({
-          requiredSetupActions_PRE_MIGRATION:
-            arrangement?.requiredSetupActions_PRE_MIGRATION ?? [],
-          requiredMonitoringActions_PRE_MIGRATION:
-            arrangement?.requiredMonitoringActions_PRE_MIGRATION ?? [],
-          requiredCloseoutActionNames_PRE_MIGRATION:
-            arrangement?.requiredCloseoutActionNames_PRE_MIGRATION ?? [],
           arrangementFunctions: arrangement?.arrangementFunctions ?? [],
-          requiredSetupActionNames: arrangement?.requiredSetupActionNames ?? [],
+          requiredSetupActions: arrangement?.requiredSetupActions ?? [],
           requiredMonitoringActions:
             arrangement?.requiredMonitoringActions ?? [],
-          requiredCloseoutActionNames:
-            arrangement?.requiredCloseoutActionNames ?? [],
-          requiredSetupActions: arrangement?.requiredSetupActions ?? [],
-          requiredMonitoringActionsNew:
-            arrangement?.requiredMonitoringActionsNew ?? [],
           requiredCloseoutActions: arrangement?.requiredCloseoutActions ?? [],
           ...arrangement,
           arrangementType: trimmedType,

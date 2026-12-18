@@ -34,7 +34,7 @@ export function getRequirementUsage(policy: EffectiveLocationPolicy) {
         owner
       )
     );
-    arrangement.requiredMonitoringActionsNew?.forEach((requirement) =>
+    arrangement.requiredMonitoringActions?.forEach((requirement) =>
       addReference(
         requirement.action?.actionName,
         'CasePolicy.ArrangementPolicies.RequiredMonitoringActions',
@@ -59,7 +59,7 @@ export function getRequirementUsage(policy: EffectiveLocationPolicy) {
             variantOwner
           )
         );
-        variant.requiredMonitoringActionsNew?.forEach((requirement) =>
+        variant.requiredMonitoringActions?.forEach((requirement) =>
           addReference(
             requirement.action?.actionName,
             'CasePolicy.ArrangementFunctionVariant.RequiredMonitoringActions',
@@ -107,4 +107,3 @@ export function getRequirementUsage(policy: EffectiveLocationPolicy) {
 
   return references;
 }
-

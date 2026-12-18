@@ -447,9 +447,7 @@ namespace CareTogether.Core.Test
                             ArrangementType: type,
                             ChildInvolvement: ChildInvolvement.NoChildInvolvement,
                             ArrangementFunctions: [],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: []
+                            RequiredCloseoutActions: []
                         ))
                         .ToImmutableList(),
                 },

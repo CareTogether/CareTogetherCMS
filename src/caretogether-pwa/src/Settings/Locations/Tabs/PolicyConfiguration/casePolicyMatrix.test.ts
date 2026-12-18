@@ -3,6 +3,7 @@ import { test } from 'vitest';
 import type {
   EffectiveLocationPolicy,
   RecurrencePolicy,
+  RequirementDefinition,
 } from '../../../../GeneratedClient.ts';
 import {
   matrixActions,
@@ -113,51 +114,31 @@ test('arrangement rows exclude volunteer-only, unused and historical-only defini
   assert.equal(JSON.stringify(value), before);
 });
 
-test('arrangement rows include every phase, variant-only, legacy and missing references in catalog order', () => {
+test('arrangement rows include every phase, variant-only and missing references in catalog order', () => {
   const value = policy();
   const owner = value.referralPolicy.arrangementPolicies[0];
-  owner.requiredSetupActionNames = ['Legacy'];
   Object.assign(owner, {
+    requiredSetupActions: [
+      ...owner.requiredSetupActions,
+      { actionName: 'Setup only', isRequired: true },
+    ],
     requiredCloseoutActions: [{ actionName: 'Missing', isRequired: false }],
     requiredMonitoringActions: [
-      { actionName: 'Legacy monitoring', recurrence: recurrence() },
+      ...owner.requiredMonitoringActions,
+      {
+        action: { actionName: 'Monitoring only', isRequired: true },
+        recurrence: recurrence(),
+      },
     ],
   });
   assert.deepEqual(arrangementUsedActions(value), [
     'Form',
     'Other',
-    'Legacy',
-    'Legacy monitoring',
+    'Setup only',
+    'Monitoring only',
     'Missing',
   ]);
   assert.ok(!matrixActionChoices(value).includes('Missing'));
-});
-
-test('genuine compatibility-only references remain visible while stale mirrors do not resurrect removed usage', () => {
-  const baseline = policy();
-  const original = baseline.referralPolicy.arrangementPolicies[0];
-  Object.assign(original, {
-    requiredMonitoringActionsNew: [],
-    arrangementFunctions: [],
-    requiredSetupActions_PRE_MIGRATION: [
-      { actionName: 'Form', isRequired: true },
-      { actionName: 'Compatibility only', isRequired: true },
-    ],
-  });
-  const value = {
-    ...baseline,
-    referralPolicy: {
-      ...baseline.referralPolicy,
-      arrangementPolicies: [{ ...original, requiredSetupActions: [] }],
-    },
-  } as unknown as EffectiveLocationPolicy;
-  assert.deepEqual(arrangementUsedActions(value, baseline, baseline), [
-    'Form',
-    'Compatibility only',
-  ]);
-  assert.deepEqual(arrangementUsedActions(value, value, baseline), [
-    'Compatibility only',
-  ]);
 });
 
 test('superseded and excluded ambiguous scopes retain configured references', () => {
@@ -231,7 +212,7 @@ function policy() {
         {
           arrangementType: 'Dynamic arrangement',
           requiredSetupActions: [{ actionName: 'Form', isRequired: true }],
-          requiredMonitoringActionsNew: [
+          requiredMonitoringActions: [
             {
               action: { actionName: 'Form', isRequired: false },
               recurrence: recurrence(),
@@ -323,10 +304,7 @@ test('dirty cells compare their own sources without marking inherited shared cop
     base,
     scopes[0],
     'Form',
-    matrixRequirements(
-      matrixOwner(value, scopes[0]),
-      matrixOwner(base, scopes[0])
-    ).map((row) => ({
+    matrixRequirements(matrixOwner(value, scopes[0])).map((row) => ({
       ...row,
       isRequired: row.phase === 'Setup' ? true : row.isRequired,
     })),
@@ -356,12 +334,12 @@ test('variant dirty cells include multiple phases and remain independent of shar
     'Form',
     [
       {
-        id: JSON.stringify(['Setup', 'Current', 0]),
+        id: JSON.stringify(['Setup', 0]),
         phase: 'Setup',
         isRequired: true,
       },
       {
-        id: JSON.stringify(['Closeout', 'Current', 0]),
+        id: JSON.stringify(['Closeout', 0]),
         phase: 'Closeout',
         isRequired: false,
       },
@@ -402,7 +380,7 @@ test('dirty schedule comparisons preserve structured stage values instead of com
   const withSchedule = (value: typeof schedule) =>
     ({
       ...before,
-      requiredMonitoringActionsNew: [
+      requiredMonitoringActions: [
         {
           action: { actionName: 'Form', isRequired: true },
           recurrence: recurrence(value),
@@ -447,22 +425,12 @@ test('dirty schedule comparisons preserve structured stage values instead of com
   assert.equal(JSON.stringify(base), serialized);
 });
 
-test('compatibility mirrors and shifted source indices cannot create false dirty markers', () => {
+test('missing, null and empty lists cannot create false dirty markers', () => {
   const base = matrixOwner(policy(), matrixScopes(policy()).scopes[0]);
-  const value = {
-    ...base,
-    requiredSetupActions_PRE_MIGRATION: [],
-    requiredMonitoringActions_PRE_MIGRATION: [],
-    requiredCloseoutActionNames_PRE_MIGRATION: [],
-  } as unknown as typeof base;
-  assert.equal(matrixCellHasChanges(base, value, 'Form'), false);
   const empty = {
     ...base,
     requiredSetupActions: null,
-    requiredSetupActionNames: undefined,
-    requiredMonitoringActions: null,
-    requiredMonitoringActionsNew: [],
-    requiredCloseoutActionNames: [],
+    requiredMonitoringActions: [],
     requiredCloseoutActions: undefined,
   } as unknown as typeof base;
   assert.equal(
@@ -628,7 +596,7 @@ test('variant edits preserve shared and sibling contributions, histories and mul
 
 test('Not used removes only editable contributions and no-op edits return the original policy', () => {
   const value = policy();
-  value.referralPolicy.arrangementPolicies[0].requiredMonitoringActionsNew = [];
+  value.referralPolicy.arrangementPolicies[0].requiredMonitoringActions = [];
   const scope = matrixScopes(value).scopes[0];
   const rows = matrixRequirements(matrixOwner(value, scope));
   const same = applyMatrixEdits(
@@ -653,20 +621,27 @@ test('Not used removes only editable contributions and no-op edits return the or
   );
 });
 
-test('legacy, mixed sources, compatibility-only, duplicates and unsupported schedules are protected', () => {
+test('duplicates, unknown actions and unsupported schedules are protected', () => {
   const value = policy();
   const arrangement = value.referralPolicy.arrangementPolicies[0];
-  arrangement.requiredSetupActionNames = ['Form'];
-  arrangement.requiredCloseoutActionNames_PRE_MIGRATION = [
+  arrangement.requiredSetupActions = [
+    ...arrangement.requiredSetupActions,
+    { actionName: 'Form', isRequired: true },
+  ] as typeof arrangement.requiredSetupActions;
+  arrangement.requiredCloseoutActions = [
     { actionName: 'Unknown', isRequired: true },
-  ] as typeof arrangement.requiredCloseoutActionNames_PRE_MIGRATION;
-  arrangement.requiredMonitoringActionsNew![0].recurrence = recurrence({
+  ] as typeof arrangement.requiredCloseoutActions;
+  arrangement.requiredMonitoringActions[0].recurrence = recurrence({
     discriminator: 'UnknownPolicy',
     custom: 'Do not discard',
   });
   const scope = matrixScopes(value).scopes[0];
   const rows = matrixRequirements(arrangement);
-  assert.ok(rows.every((row) => !!row.readOnlyReason));
+  assert.ok(
+    rows
+      .filter((row) => row.actionName === 'Form')
+      .every((row) => !!row.readOnlyReason)
+  );
   assert.ok(matrixActions(value).includes('Unknown'));
   assert.throws(
     () =>
@@ -701,46 +676,14 @@ test('legacy, mixed sources, compatibility-only, duplicates and unsupported sche
     materialize('Other')
   );
   assert.equal(
-    next.referralPolicy.arrangementPolicies[0].requiredMonitoringActionsNew,
-    arrangement.requiredMonitoringActionsNew
+    next.referralPolicy.arrangementPolicies[0].requiredMonitoringActions,
+    arrangement.requiredMonitoringActions
   );
   assert.equal(
     matrixRequirements(matrixOwner(next, scope)).filter(
       (row) => row.actionName === 'Form'
     ).length,
     3
-  );
-});
-
-test('mirrored compatibility arrays do not become duplicate requirements after staged edits', () => {
-  const value = policy();
-  const arrangement = value.referralPolicy.arrangementPolicies[0];
-  arrangement.requiredSetupActions_PRE_MIGRATION = [
-    ...arrangement.requiredSetupActions!,
-  ];
-  const scope = matrixScopes(value).scopes[0];
-  const rows = matrixRequirements(arrangement);
-  const next = applyMatrixEdits(
-    value,
-    value,
-    scope,
-    'Form',
-    rows.map((row) => ({
-      id: row.id,
-      phase: row.phase,
-      isRequired: false,
-      recurrence: row.recurrence,
-    })),
-    materialize()
-  );
-  assert.equal(
-    matrixRequirements(matrixOwner(next, scope), arrangement).length,
-    2
-  );
-  assert.equal(
-    next.referralPolicy.arrangementPolicies[0]
-      .requiredSetupActions_PRE_MIGRATION,
-    arrangement.requiredSetupActions_PRE_MIGRATION
   );
 });
 
@@ -777,7 +720,7 @@ test('structured schedules preserve stage order and support all production recur
     materialize()
   );
   assert.deepEqual(
-    next.referralPolicy.arrangementPolicies[0].requiredMonitoringActionsNew?.[0].recurrence.toJSON(),
+    next.referralPolicy.arrangementPolicies[0].requiredMonitoringActions?.[0].recurrence.toJSON(),
     schedule
   );
   assert.equal(wholeScheduleDays('2.00:00:00'), 2);
@@ -851,9 +794,9 @@ test('ambiguous scopes are reported, superseded scopes are read-only and duplica
 test('case or whitespace aliases cannot introduce ambiguous action references', () => {
   const value = policy();
   const scope = matrixScopes(value).scopes[0];
-  value.referralPolicy.arrangementPolicies[0].requiredSetupActionNames = [
-    ' form ',
-  ];
+  value.referralPolicy.arrangementPolicies[0].requiredSetupActions = [
+    { actionName: ' form ', isRequired: true },
+  ] as RequirementDefinition[];
   assert.throws(
     () => applyMatrixEdits(value, value, scope, 'Form', [], materialize()),
     /ambiguous Action Definition/

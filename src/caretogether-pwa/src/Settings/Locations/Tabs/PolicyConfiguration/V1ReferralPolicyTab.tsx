@@ -47,9 +47,7 @@ export function V1ReferralPolicyTab({
   onPolicyChange: (policy: EffectiveLocationPolicy) => Promise<boolean>;
 }) {
   const casePolicy = policy.referralPolicy;
-  const intakeRequirements =
-    casePolicy?.intakeRequirements ??
-    casePolicy?.intakeRequirements_PRE_MIGRATION;
+  const intakeRequirements = casePolicy?.intakeRequirements;
   const actionNames = Object.keys(policy.actionDefinitions ?? {});
   const volunteerRoles = Object.keys(
     policy.volunteerPolicy?.volunteerRoles ?? {}

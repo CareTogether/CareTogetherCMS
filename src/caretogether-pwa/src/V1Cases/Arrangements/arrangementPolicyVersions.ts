@@ -105,11 +105,8 @@ export function withPolicyVersion(
     ...arrangementPolicy,
     childInvolvement: policyVersion.childInvolvement,
     arrangementFunctions: policyVersion.arrangementFunctions,
-    requiredSetupActionNames: policyVersion.requiredSetupActionNames,
-    requiredMonitoringActions: policyVersion.requiredMonitoringActions,
-    requiredCloseoutActionNames: policyVersion.requiredCloseoutActionNames,
     requiredSetupActions: policyVersion.requiredSetupActions,
-    requiredMonitoringActionsNew: policyVersion.requiredMonitoringActionsNew,
+    requiredMonitoringActions: policyVersion.requiredMonitoringActions,
     requiredCloseoutActions: policyVersion.requiredCloseoutActions,
     supersededAtUtc: policyVersion.supersededAtUtc,
   });

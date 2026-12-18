@@ -7,7 +7,6 @@ import type {
 export type ActionPhaseContribution = {
   scope: string;
   phase: MatrixPhase;
-  source: MatrixRequirement['source'];
   ambiguous: boolean;
 };
 

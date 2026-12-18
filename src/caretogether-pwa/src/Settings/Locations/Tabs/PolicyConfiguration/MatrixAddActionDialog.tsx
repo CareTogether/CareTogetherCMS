@@ -30,7 +30,6 @@ import {
 export function MatrixAddActionDialog({
   open,
   policy,
-  baseline,
   visibleActions,
   onClose,
   onFind,
@@ -38,7 +37,6 @@ export function MatrixAddActionDialog({
 }: {
   open: boolean;
   policy: EffectiveLocationPolicy;
-  baseline: EffectiveLocationPolicy;
   visibleActions: string[];
   onClose: () => void;
   onFind: (actionName: string) => void;
@@ -61,17 +59,14 @@ export function MatrixAddActionDialog({
   const stale = policy !== openedPolicy.current;
   const existing = !!actionName && visibleActions.includes(actionName);
   const phaseResolution = actionName
-    ? matrixActionPhase(policy, baseline, actionName)
+    ? matrixActionPhase(policy, actionName)
     : undefined;
   const blockedPhase =
     phaseResolution?.status === 'conflict' ||
     phaseResolution?.status === 'ambiguous';
   const occupied = new Set(
     scope && actionName
-      ? matrixRequirements(
-          matrixOwner(policy, scope),
-          matrixOwner(baseline, scope)
-        )
+      ? matrixRequirements(matrixOwner(policy, scope))
           .filter((item) => item.actionName === actionName)
           .map((item) => item.phase)
       : []
@@ -190,7 +185,7 @@ export function MatrixAddActionDialog({
             onChange={(_event, name) => {
               setActionName(name);
               const phase = name
-                ? matrixActionPhase(policy, baseline, name).phase
+                ? matrixActionPhase(policy, name).phase
                 : undefined;
               setValue({
                 id: 'new-action',

@@ -21,7 +21,7 @@ namespace CareTogether.Core.Test.ApprovalCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    ImmutableList<string>.Empty,
+                    ImmutableList<RequirementDefinition>.Empty,
                     ImmutableList<CustomField>.Empty,
                     ImmutableList<ArrangementPolicy>.Empty,
                     ImmutableList<FunctionPolicy>.Empty
@@ -224,7 +224,7 @@ namespace CareTogether.Core.Test.ApprovalCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    ImmutableList<string>.Empty,
+                    ImmutableList<RequirementDefinition>.Empty,
                     ImmutableList<CustomField>.Empty,
                     ImmutableList<ArrangementPolicy>.Empty,
                     ImmutableList<FunctionPolicy>.Empty
@@ -818,7 +818,7 @@ namespace CareTogether.Core.Test.ApprovalCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    ImmutableList<string>.Empty,
+                    ImmutableList<RequirementDefinition>.Empty,
                     ImmutableList<CustomField>.Empty,
                     ImmutableList<ArrangementPolicy>.Empty,
                     ImmutableList<FunctionPolicy>.Empty
@@ -887,7 +887,7 @@ namespace CareTogether.Core.Test.ApprovalCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    ImmutableList<string>.Empty,
+                    ImmutableList<RequirementDefinition>.Empty,
                     ImmutableList<CustomField>.Empty,
                     ImmutableList<ArrangementPolicy>.Empty,
                     ImmutableList<FunctionPolicy>.Empty
