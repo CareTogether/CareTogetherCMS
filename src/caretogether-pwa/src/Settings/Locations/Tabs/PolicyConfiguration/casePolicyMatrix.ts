@@ -14,6 +14,7 @@ import {
 } from './casePolicyActionPhases.ts';
 
 export const matrixPhases = ['Setup', 'Monitoring', 'Closeout'] as const;
+export const DUPLICATE_CONTRIBUTION = 'Duplicate contribution; read-only.';
 export type MatrixPhase = (typeof matrixPhases)[number];
 export type MatrixOwner = ArrangementPolicy | ArrangementFunctionVariant;
 export type MatrixScope = {
@@ -27,7 +28,6 @@ export type MatrixScope = {
 export type MatrixRequirement = {
   id: string;
   phase: MatrixPhase;
-  source: 'Current' | 'Legacy' | 'Compatibility';
   index: number;
   actionName: string;
   isRequired: boolean;
@@ -168,20 +168,11 @@ export function matrixCellHasChanges(
 ) {
   if (base === value) return false;
   const sources = (owner: MatrixOwner) => [
-    (owner.requiredSetupActionNames ?? []).filter(
-      (name) => name === actionName
-    ),
     (owner.requiredSetupActions ?? []).filter(
       (item) => item.actionName === actionName
     ),
     (owner.requiredMonitoringActions ?? []).filter(
-      (item) => item.actionName === actionName
-    ),
-    (owner.requiredMonitoringActionsNew ?? []).filter(
       (item) => item.action?.actionName === actionName
-    ),
-    (owner.requiredCloseoutActionNames ?? []).filter(
-      (name) => name === actionName
     ),
     (owner.requiredCloseoutActions ?? []).filter(
       (item) => item.actionName === actionName
@@ -194,96 +185,40 @@ function contributions(
   owner: MatrixOwner,
   phase: MatrixPhase
 ): MatrixRequirement[] {
-  const current =
+  const requirements: {
+    actionName: string;
+    isRequired: boolean;
+    recurrence?: RecurrencePolicy;
+  }[] =
     phase === 'Setup'
       ? (owner.requiredSetupActions ?? [])
       : phase === 'Closeout'
         ? (owner.requiredCloseoutActions ?? [])
-        : (owner.requiredMonitoringActionsNew ?? []).map((item) => ({
+        : (owner.requiredMonitoringActions ?? []).map((item) => ({
             ...item.action,
             recurrence: item.recurrence,
           }));
-  const legacy =
-    phase === 'Setup'
-      ? (owner.requiredSetupActionNames ?? []).map((actionName) => ({
-          actionName,
-          isRequired: true,
-        }))
-      : phase === 'Closeout'
-        ? (owner.requiredCloseoutActionNames ?? []).map((actionName) => ({
-            actionName,
-            isRequired: true,
-          }))
-        : (owner.requiredMonitoringActions ?? []).map((item) => ({
-            actionName: item.actionName,
-            isRequired: true,
-            recurrence: item.recurrence,
-          }));
-  const compatibility =
-    phase === 'Monitoring'
-      ? (owner.requiredMonitoringActions_PRE_MIGRATION ?? []).map((item) => ({
-          ...item.action,
-          recurrence: item.recurrence,
-        }))
-      : phase === 'Closeout'
-        ? (owner.requiredCloseoutActionNames_PRE_MIGRATION ?? [])
-        : 'requiredSetupActions_PRE_MIGRATION' in owner
-          ? (owner.requiredSetupActions_PRE_MIGRATION ?? [])
-          : (owner.requiredSetupActionNames_PRE_MIGRATION ?? []);
-  const signature = (item: {
-    actionName: string;
-    isRequired: boolean;
-    recurrence?: RecurrencePolicy;
-  }) => JSON.stringify([item.actionName, item.isRequired, item.recurrence]);
-  const remaining = [...legacy, ...current].map(signature);
-  const extra = compatibility.filter((item) => {
-    const index = remaining.indexOf(signature(item));
-    if (index < 0) return true;
-    remaining.splice(index, 1);
-    return false;
-  });
-  return (
-    [
-      ['Legacy', legacy],
-      ['Current', current],
-      ['Compatibility', extra],
-    ] as const
-  ).flatMap(([source, items]) =>
-    items.map((item, index) => ({
-      ...item,
-      id: JSON.stringify([phase, source, index]),
-      phase,
-      source,
-      index,
-    }))
-  );
+  return requirements.map((item, index) => ({
+    ...item,
+    id: JSON.stringify([phase, index]),
+    phase,
+    index,
+  }));
 }
 
-export function matrixRequirements(
-  owner: MatrixOwner,
-  baseline: MatrixOwner = owner
-): MatrixRequirement[] {
+export function matrixRequirements(owner: MatrixOwner): MatrixRequirement[] {
   return matrixPhases.flatMap((phase) => {
-    const rows = [
-      ...contributions(owner, phase).filter(
-        (item) => item.source !== 'Compatibility'
-      ),
-      ...contributions(baseline, phase).filter(
-        (item) => item.source === 'Compatibility'
-      ),
-    ];
+    const rows = contributions(owner, phase);
     return rows.map((row) => ({
       ...row,
       readOnlyReason:
-        row.source !== 'Current'
-          ? 'Legacy or compatibility-only contribution; read-only.'
-          : rows.filter((item) => item.actionName === row.actionName).length > 1
-            ? 'Duplicate or mixed-source contribution; read-only.'
-            : typeof row.isRequired !== 'boolean'
-              ? 'Missing Required/Optional value; read-only.'
-              : row.phase === 'Monitoring'
-                ? scheduleValidation(row.recurrence?.toJSON())
-                : undefined,
+        rows.filter((item) => item.actionName === row.actionName).length > 1
+          ? DUPLICATE_CONTRIBUTION
+          : typeof row.isRequired !== 'boolean'
+            ? 'Missing Required/Optional value; read-only.'
+            : row.phase === 'Monitoring'
+              ? scheduleValidation(row.recurrence?.toJSON())
+              : undefined,
     }));
   });
 }
@@ -321,20 +256,14 @@ function matrixOwners(policy: EffectiveLocationPolicy) {
 
 export function arrangementUsedActions(
   value: EffectiveLocationPolicy,
-  base: EffectiveLocationPolicy = value,
-  compatibilityBaseline: EffectiveLocationPolicy = base
+  base: EffectiveLocationPolicy = value
 ) {
-  const baselineOwners = matrixOwners(compatibilityBaseline);
   const used = new Set<string>();
   for (const snapshot of [base, value])
-    for (const [key, owners] of matrixOwners(snapshot))
-      owners.forEach((owner, index) => {
-        for (const requirement of matrixRequirements(
-          owner,
-          baselineOwners.get(key)?.[index] ?? owner
-        ))
+    for (const owners of matrixOwners(snapshot).values())
+      for (const owner of owners)
+        for (const requirement of matrixRequirements(owner))
           used.add(requirement.actionName);
-      });
   return [...new Set([...matrixActions(value), ...matrixActions(base)])].filter(
     (name) => used.has(name)
   );
@@ -364,10 +293,8 @@ export function matrixActionChoices(policy: EffectiveLocationPolicy) {
 
 export function matrixActionPhase(
   policy: EffectiveLocationPolicy,
-  baseline: EffectiveLocationPolicy,
   actionName: string
 ) {
-  const baselineOwners = matrixOwners(baseline);
   const validScopes = new Set(
     matrixScopes(policy).scopes.map((item) => item.field)
   );
@@ -375,11 +302,8 @@ export function matrixActionPhase(
   const aliases = definitions[actionName]?.alternateNames ?? [];
   const contributions: ActionPhaseContribution[] = [];
   for (const [key, owners] of matrixOwners(policy))
-    owners.forEach((owner, index) => {
-      for (const row of matrixRequirements(
-        owner,
-        baselineOwners.get(key)?.[index] ?? owner
-      )) {
+    owners.forEach((owner) => {
+      for (const row of matrixRequirements(owner)) {
         const exact = row.actionName === actionName;
         const related =
           row.actionName?.trim().toLowerCase() ===
@@ -393,13 +317,11 @@ export function matrixActionPhase(
             path.filter((item) => item !== null).join(' / ') +
             (path[1] === null ? ' / All Function Variants' : ''),
           phase: row.phase,
-          source: row.source,
           ambiguous:
             !exact ||
             !validScopes.has(key) ||
             owners.length !== 1 ||
-            row.readOnlyReason ===
-              'Duplicate or mixed-source contribution; read-only.',
+            row.readOnlyReason === DUPLICATE_CONTRIBUTION,
         });
       }
     });
@@ -436,10 +358,9 @@ export function applyMatrixEdits(
       'The policy scope changed. Reload and review before editing.'
     );
   const owner = matrixOwner(policy, validated);
-  const original = matrixRequirements(
-    owner,
-    matrixOwner(baseline, validated)
-  ).filter((item) => item.actionName === actionName);
+  const original = matrixRequirements(owner).filter(
+    (item) => item.actionName === actionName
+  );
   const editable = original.filter((item) => !item.readOnlyReason);
   if (new Set(edits.map((item) => item.phase)).size !== edits.length)
     throw new Error(
@@ -471,7 +392,7 @@ export function applyMatrixEdits(
       throw new Error('The schedule changed. Review the current requirement.');
   }
   validateActionPhaseEdits(
-    matrixActionPhase(policy, baseline, actionName),
+    matrixActionPhase(policy, actionName),
     editable,
     edits
   );
@@ -481,7 +402,7 @@ export function applyMatrixEdits(
       phase === 'Setup'
         ? 'requiredSetupActions'
         : phase === 'Monitoring'
-          ? 'requiredMonitoringActionsNew'
+          ? 'requiredMonitoringActions'
           : 'requiredCloseoutActions';
     const source = owner[key] ?? [];
     const pending = edits.filter((item) => item.phase === phase);

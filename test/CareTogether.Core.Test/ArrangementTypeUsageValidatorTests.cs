@@ -15,16 +15,14 @@ namespace CareTogether.Core.Test
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    RequiredIntakeActionNames: [],
+                    IntakeRequirements: [],
                     CustomFields: ImmutableList<CustomField>.Empty,
                     ArrangementPolicies: arrangementTypes
                         .Select(type => new ArrangementPolicy(
                             ArrangementType: type,
                             ChildInvolvement: ChildInvolvement.ChildHousing,
                             ArrangementFunctions: [],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: []
+                            RequiredCloseoutActions: []
                         ))
                         .ToImmutableList(),
                     FunctionPolicies: []

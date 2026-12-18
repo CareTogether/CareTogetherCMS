@@ -989,19 +989,10 @@ export function CasePoliciesMatrix({
         .filter((scope) => baseFields.has(scope.field))
         .map((scope) => [scope.field, matrixOwner(draft.base, scope)])
     );
-    const baselineScopes = new Set(
-      matrixScopes(policy).scopes.map((item) => item.field)
-    );
     const requirements = new Map(
       scopes.map((scope) => {
         const owner = matrixOwner(draft.value, scope);
-        return [
-          scope.field,
-          matrixRequirements(
-            owner,
-            baselineScopes.has(scope.field) ? matrixOwner(policy, scope) : owner
-          ),
-        ];
+        return [scope.field, matrixRequirements(owner)];
       })
     );
     const sharedFields = new Map(
@@ -1009,7 +1000,7 @@ export function CasePoliciesMatrix({
         .filter((scope) => !scope.functionName)
         .map((scope) => [scope.arrangement, scope.field])
     );
-    const actionNames = arrangementUsedActions(draft.value, draft.base, policy);
+    const actionNames = arrangementUsedActions(draft.value, draft.base);
     return actionNames.map((actionName) => ({
       id: actionName,
       actionName,
@@ -1037,7 +1028,7 @@ export function CasePoliciesMatrix({
         ])
       ),
     }));
-  }, [draft.base, draft.value, policy, scopes]);
+  }, [draft.base, draft.value, scopes]);
   const { stage, base: draftBase } = draft;
   const processRowUpdate = useCallback(
     (updated: MatrixRow, original: MatrixRow) => {
@@ -1064,9 +1055,6 @@ export function CasePoliciesMatrix({
       // A save in flight ignores the change.
       if (!candidate) return original;
       const staged = candidate;
-      const baselineFields = new Set(
-        matrixScopes(policy).scopes.map((item) => item.field)
-      );
       const baseFields = new Set(
         matrixScopes(draftBase).scopes.map((item) => item.field)
       );
@@ -1075,10 +1063,7 @@ export function CasePoliciesMatrix({
           const owner = matrixOwner(staged, item);
           return [
             item.field,
-            matrixRequirements(
-              owner,
-              baselineFields.has(item.field) ? matrixOwner(policy, item) : owner
-            ).filter(
+            matrixRequirements(owner).filter(
               (requirement) => requirement.actionName === updated.actionName
             ),
           ];
@@ -1153,10 +1138,10 @@ export function CasePoliciesMatrix({
       new Map(
         rows.map((row) => [
           row.actionName,
-          matrixActionPhase(draft.value, policy, row.actionName),
+          matrixActionPhase(draft.value, row.actionName),
         ])
       ),
-    [rows, draft.value, policy]
+    [rows, draft.value]
   );
   const phasedRows = useMemo(
     () =>
@@ -1283,7 +1268,6 @@ export function CasePoliciesMatrix({
             <MatrixAddActionDialog
               open={adding}
               policy={draft.value}
-              baseline={policy}
               visibleActions={rows.map((row) => row.actionName)}
               onClose={() => {
                 restoreAddActionFocus.current = true;

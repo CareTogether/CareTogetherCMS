@@ -503,7 +503,7 @@ namespace CareTogether.Engines.PolicyEvaluation
             var today = Dates.ToDateOnlyInLocationTimeZone(DateTime.UtcNow, locationTimeZone);
 
             return policy
-                .ReferralPolicy.IntakeRequirements_PRE_MIGRATION.Where(requirement =>
+                .ReferralPolicy.IntakeRequirements.Where(requirement =>
                     !SharedCalculations
                         .RequirementMetOrExempted(
                             SharedCalculations.GetRequirementNameWithSynonyms(

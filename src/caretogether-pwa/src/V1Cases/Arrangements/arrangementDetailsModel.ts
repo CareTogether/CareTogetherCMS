@@ -113,11 +113,11 @@ export function isArrangementMonitoringRequirement(
   requirementName: string | undefined
 ) {
   const allMonitoringRequirements =
-    row.arrangementPolicy?.requiredMonitoringActions_PRE_MIGRATION?.concat(
+    row.arrangementPolicy?.requiredMonitoringActions?.concat(
       row.arrangementPolicy.arrangementFunctions?.flatMap(
         (arrangementFunction) =>
           arrangementFunction.variants?.flatMap(
-            (variant) => variant.requiredMonitoringActions_PRE_MIGRATION || []
+            (variant) => variant.requiredMonitoringActions || []
           ) || []
       ) || []
     );

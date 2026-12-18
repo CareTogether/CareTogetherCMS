@@ -2856,7 +2856,13 @@ namespace CareTogether.TestData
                     ),
                 ],
                 new V1CasePolicy(
-                    ["Request for Help Form", "Fill intake form"],
+                    [
+                        new RequirementDefinition("Request for Help Form", true),
+                        new RequirementDefinition("Fill intake form", true),
+                        new RequirementDefinition("Some optional action", false),
+                        new RequirementDefinition("Intake Coordinator Screening Call", true),
+                        new RequirementDefinition("Intake Form", true),
+                    ],
                     [
                         new CustomField(
                             "Referral Source",
@@ -2883,14 +2889,11 @@ namespace CareTogether.TestData
                                     [
                                         new ArrangementFunctionVariant(
                                             "New Host Family",
-                                            RequiredSetupActionNames: [],
-                                            RequiredMonitoringActions: [],
-                                            RequiredCloseoutActionNames: [],
                                             RequiredSetupActions:
                                             [
                                                 new RequirementDefinition("Family Meeting", true),
                                             ],
-                                            RequiredMonitoringActionsNew:
+                                            RequiredMonitoringActions:
                                             [
                                                 new MonitoringRequirement(
                                                     new RequirementDefinition(
@@ -2925,11 +2928,8 @@ namespace CareTogether.TestData
                                         ),
                                         new ArrangementFunctionVariant(
                                             "Familiar Host Family",
-                                            RequiredSetupActionNames: [],
-                                            RequiredMonitoringActions: [],
-                                            RequiredCloseoutActionNames: [],
                                             RequiredSetupActions: null,
-                                            RequiredMonitoringActionsNew:
+                                            RequiredMonitoringActions:
                                             [
                                                 new MonitoringRequirement(
                                                     new RequirementDefinition(
@@ -3001,16 +3001,13 @@ namespace CareTogether.TestData
                                     Variants: []
                                 ),
                             ],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: [],
                             RequiredSetupActions:
                             [
                                 new RequirementDefinition("Hosting Consent", true),
                                 new RequirementDefinition("Medical POA", true),
                                 new RequirementDefinition("Complex Instructions", true),
                             ],
-                            RequiredMonitoringActionsNew:
+                            RequiredMonitoringActions:
                             [
                                 new MonitoringRequirement(
                                     new RequirementDefinition("Family Coach Supervision", true),
@@ -3039,14 +3036,11 @@ namespace CareTogether.TestData
                                     [
                                         new ArrangementFunctionVariant(
                                             "New Host Family",
-                                            RequiredSetupActionNames: [],
-                                            RequiredMonitoringActions: [],
-                                            RequiredCloseoutActionNames: [],
                                             RequiredSetupActions:
                                             [
                                                 new RequirementDefinition("Family Meeting", true),
                                             ],
-                                            RequiredMonitoringActionsNew:
+                                            RequiredMonitoringActions:
                                             [
                                                 new MonitoringRequirement(
                                                     new RequirementDefinition(
@@ -3083,11 +3077,8 @@ namespace CareTogether.TestData
                                         ),
                                         new ArrangementFunctionVariant(
                                             "Familiar Host Family",
-                                            RequiredSetupActionNames: [],
-                                            RequiredMonitoringActions: [],
-                                            RequiredCloseoutActionNames: [],
                                             RequiredSetupActions: [],
-                                            RequiredMonitoringActionsNew:
+                                            RequiredMonitoringActions:
                                             [
                                                 new MonitoringRequirement(
                                                     new RequirementDefinition(
@@ -3135,14 +3126,11 @@ namespace CareTogether.TestData
                                     Variants: []
                                 ),
                             ],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: [],
                             RequiredSetupActions:
                             [
                                 new RequirementDefinition("Hosting Consent", true),
                             ],
-                            RequiredMonitoringActionsNew:
+                            RequiredMonitoringActions:
                             [
                                 new MonitoringRequirement(
                                     new RequirementDefinition("Family Coach Supervision", true),
@@ -3186,15 +3174,12 @@ namespace CareTogether.TestData
                                     Variants: []
                                 ),
                             ],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: [],
                             RequiredSetupActions:
                             [
                                 new RequirementDefinition("Advocacy Agreement", true),
                                 new RequirementDefinition("Some optional action", false),
                             ],
-                            RequiredMonitoringActionsNew:
+                            RequiredMonitoringActions:
                             [
                                 new MonitoringRequirement(
                                     new RequirementDefinition("One Time Checkin", false),
@@ -3248,14 +3233,11 @@ namespace CareTogether.TestData
                                     Variants: []
                                 ),
                             ],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: [],
                             RequiredSetupActions:
                             [
                                 new RequirementDefinition("Advocacy Agreement", true),
                             ],
-                            RequiredMonitoringActionsNew:
+                            RequiredMonitoringActions:
                             [
                                 new MonitoringRequirement(
                                     new RequirementDefinition("Family Coach Checkin", true),
@@ -3284,12 +3266,6 @@ namespace CareTogether.TestData
                                 EligiblePeople: [guid0]
                             )
                         ),
-                    ],
-                    IntakeRequirements:
-                    [
-                        new RequirementDefinition("Some optional action", false),
-                        new RequirementDefinition("Intake Coordinator Screening Call", true),
-                        new RequirementDefinition("Intake Form", true),
                     ]
                 )
                 {

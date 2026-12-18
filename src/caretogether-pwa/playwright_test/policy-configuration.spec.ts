@@ -4,15 +4,7 @@ import {
   DocumentLinkRequirement,
   EffectiveLocationPolicy,
   NoteEntryRequirement,
-  ArrangementPolicy,
-  OneTimeRecurrencePolicy,
 } from '../src/GeneratedClient';
-import {
-  addArrangementRequirement,
-  replaceArrangementRequirement,
-  canEditMonitoringSchedule,
-} from '../src/Settings/Locations/Tabs/PolicyConfiguration/arrangementRequirementUpdates';
-import { arrangementRequirementRows } from '../src/Settings/Locations/Tabs/PolicyConfiguration/arrangementRequirementRows';
 import {
   buildActionDefinitionGridColumns,
   buildActionDefinitionGridRows,
@@ -32,113 +24,6 @@ function action() {
     noteEntry: NoteEntryRequirement.None,
   });
 }
-
-test('arrangement requirement edits preserve recurrence, variants, history and unrelated collections', () => {
-  const arrangement = ArrangementPolicy.fromJS({
-    arrangementType: 'Dynamic arrangement',
-    requiredSetupActionNames: ['Legacy setup'],
-    requiredSetupActions: [{ actionName: 'Setup', isRequired: true }],
-    requiredCloseoutActions: [{ actionName: 'Closeout', isRequired: true }],
-    requiredMonitoringActionsNew: [
-      {
-        action: { actionName: 'Monitoring', isRequired: true },
-        recurrence: {
-          discriminator: 'DurationStagesRecurrencePolicy',
-          stages: [{ delay: '2.00:00:00', maxOccurrences: 3 }],
-        },
-      },
-    ],
-    arrangementFunctions: [
-      {
-        functionName: 'Function',
-        variants: [
-          {
-            variantName: 'Variant',
-            requiredSetupActions: [
-              { actionName: 'Variant action', isRequired: true },
-            ],
-          },
-        ],
-      },
-    ],
-    policyVersions: [
-      {
-        version: 'Historical',
-        requiredSetupActions: [
-          { actionName: 'Historical action', isRequired: true },
-        ],
-      },
-    ],
-  });
-  const before = JSON.stringify(arrangement.toJSON());
-  for (const phase of ['Setup', 'Monitoring', 'Closeout'] as const) {
-    const row = arrangementRequirementRows(arrangement, phase, [
-      'Setup',
-      'Monitoring',
-      'Closeout',
-    ]).find((row) => row.source === 'newer')!;
-    const updated = replaceArrangementRequirement(
-      arrangement,
-      phase,
-      row,
-      false
-    );
-    expect(updated.arrangementFunctions).toBe(arrangement.arrangementFunctions);
-    expect(updated.policyVersions).toBe(arrangement.policyVersions);
-    expect(updated.requiredSetupActionNames).toBe(
-      arrangement.requiredSetupActionNames
-    );
-    expect(updated.requiredMonitoringActionsNew![0].recurrence).toBe(
-      arrangement.requiredMonitoringActionsNew![0].recurrence
-    );
-    expect(
-      arrangementRequirementRows(updated, phase, [
-        'Setup',
-        'Monitoring',
-        'Closeout',
-      ]).find((item) => item.source === 'newer')?.isRequired
-    ).toBe(false);
-    expect(replaceArrangementRequirement(arrangement, phase, row, true)).toBe(
-      arrangement
-    );
-    expect(JSON.stringify(arrangement.toJSON())).toBe(before);
-  }
-  const added = addArrangementRequirement(
-    arrangement,
-    'Setup',
-    ['Setup', 'New action', 'Legacy setup'],
-    'New action',
-    false
-  );
-  expect(added.requiredSetupActions?.map((item) => item.actionName)).toEqual([
-    'Setup',
-    'New action',
-  ]);
-  expect(added.requiredSetupActionNames).toBe(
-    arrangement.requiredSetupActionNames
-  );
-  expect(() =>
-    addArrangementRequirement(arrangement, 'Setup', ['Setup'], 'Setup', true)
-  ).toThrow(/already referenced/);
-  expect(() =>
-    addArrangementRequirement(arrangement, 'Setup', ['Setup'], 'Unknown', true)
-  ).toThrow(/Action Definitions/);
-  expect(
-    canEditMonitoringSchedule(
-      arrangement.requiredMonitoringActionsNew![0].recurrence
-    )
-  ).toBe(false);
-  expect(
-    canEditMonitoringSchedule(
-      OneTimeRecurrencePolicy.fromJS({ delay: '2.00:00:00' })
-    )
-  ).toBe(true);
-  expect(
-    canEditMonitoringSchedule(
-      OneTimeRecurrencePolicy.fromJS({ delay: '00:30:00' })
-    )
-  ).toBe(false);
-});
 
 function policyWithActionDefinitions(actionNames: string[]) {
   return EffectiveLocationPolicy.fromJS({

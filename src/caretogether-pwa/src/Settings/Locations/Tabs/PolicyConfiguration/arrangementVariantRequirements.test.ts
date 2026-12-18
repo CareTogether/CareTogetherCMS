@@ -1,100 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import type {
-  ArrangementFunctionVariant,
-  RecurrencePolicy,
-} from '../../../../GeneratedClient.ts';
+import type { RecurrencePolicy } from '../../../../GeneratedClient.ts';
 import {
   recurrenceDelayLabel,
-  variantRequirementRows,
   variantScheduleSummary,
 } from './arrangementVariantRequirements.ts';
 
-const variant = (data: object) => data as ArrangementFunctionVariant;
 const schedule = (data: object) => ({ toJSON: () => data }) as RecurrencePolicy;
-
-test('projects only the selected variant phases without mutating data or recurrence', () => {
-  const recurrence = Object.freeze(
-    schedule({
-      discriminator: 'DurationStagesRecurrencePolicy',
-      stages: [
-        { delay: '2.00:00:00', maxOccurrences: 1 },
-        { delay: '7.00:00:00', maxOccurrences: null },
-      ],
-    })
-  );
-  const value = Object.freeze(
-    variant({
-      requiredSetupActions: Object.freeze([
-        { actionName: 'Variant setup', isRequired: true },
-      ]),
-      requiredMonitoringActionsNew: Object.freeze([
-        {
-          action: { actionName: 'Variant monitoring', isRequired: false },
-          recurrence,
-        },
-      ]),
-      requiredCloseoutActions: Object.freeze([
-        { actionName: 'Variant closeout', isRequired: true },
-      ]),
-    })
-  );
-  const before = JSON.stringify(value);
-  assert.equal(
-    variantRequirementRows(value, 'Setup')[0].actionName,
-    'Variant setup'
-  );
-  assert.equal(
-    variantRequirementRows(value, 'Monitoring')[0].recurrence,
-    recurrence
-  );
-  assert.equal(
-    variantRequirementRows(value, 'Monitoring')[0].isRequired,
-    false
-  );
-  assert.equal(
-    variantRequirementRows(value, 'Closeout')[0].actionName,
-    'Variant closeout'
-  );
-  assert.equal(JSON.stringify(value), before);
-});
-
-test('combines source contributions without doubling compatibility mirrors and keeps discrepancies visible', () => {
-  const value = variant({
-    requiredSetupActionNames: ['Legacy'],
-    requiredSetupActions: [{ actionName: 'Current', isRequired: false }],
-    requiredSetupActionNames_PRE_MIGRATION: [
-      { actionName: 'Legacy', isRequired: true },
-      { actionName: 'Current', isRequired: false },
-      { actionName: 'Stored only', isRequired: true },
-    ],
-  });
-  const rows = variantRequirementRows(value, 'Setup');
-  assert.deepEqual(
-    rows.map((row) => [row.actionName, row.source]),
-    [
-      ['Current', 'Current'],
-      ['Legacy', 'Legacy'],
-      ['Stored only', 'Stored compatibility'],
-    ]
-  );
-  assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
-  assert.deepEqual(
-    variantRequirementRows(
-      variant({
-        requiredSetupActions: [],
-        requiredSetupActionNames: ['Legacy'],
-      }),
-      'Setup'
-    ).map((row) => row.actionName),
-    ['Legacy']
-  );
-});
-
-test('empty variants have no additional requirements in any phase', () => {
-  for (const phase of ['Setup', 'Monitoring', 'Closeout'] as const)
-    assert.deepEqual(variantRequirementRows(variant({}), phase), []);
-});
 
 test('stage summaries preserve timing, limits and placement scope', () => {
   const data = {

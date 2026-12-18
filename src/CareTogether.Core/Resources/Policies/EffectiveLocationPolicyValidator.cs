@@ -240,7 +240,7 @@ namespace CareTogether.Resources.Policies
                 );
                 ValidateMonitoringRequirements(
                     $"{owner} Required Monitoring Actions",
-                    arrangement.RequiredMonitoringActionsNew,
+                    arrangement.RequiredMonitoringActions,
                     actionNames,
                     errors
                 );
@@ -307,7 +307,7 @@ namespace CareTogether.Resources.Policies
                         );
                         ValidateMonitoringRequirements(
                             $"{variantOwner} Required Monitoring Actions",
-                            variant.RequiredMonitoringActionsNew,
+                            variant.RequiredMonitoringActions,
                             actionNames,
                             errors
                         );

@@ -4,6 +4,8 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using JsonPolymorph;
+using Newtonsoft.Json;
+using NJsonSchema.Annotations;
 
 namespace CareTogether.Resources.Policies
 {
@@ -181,23 +183,17 @@ namespace CareTogether.Resources.Policies
     public sealed record RequirementDefinition(string ActionName, bool IsRequired);
 
     public sealed record V1CasePolicy(
-        ImmutableList<string> RequiredIntakeActionNames,
+        ImmutableList<RequirementDefinition>? IntakeRequirements,
         ImmutableList<CustomField> CustomFields,
         ImmutableList<ArrangementPolicy> ArrangementPolicies,
-        ImmutableList<FunctionPolicy>? FunctionPolicies,
-        // TODO: Migrate RequiredIntakeActionNames to IntakeRequirements.
-        // IntakeRequirements_PRE_MIGRATION is a temporary computed property to maintain compatibility
-        ImmutableList<RequirementDefinition>? IntakeRequirements = null
+        ImmutableList<FunctionPolicy>? FunctionPolicies
     )
     {
+        public ImmutableList<RequirementDefinition> IntakeRequirements { get; init; } =
+            IntakeRequirements ?? [];
+
         public ImmutableList<FunctionAssignmentPolicy> FunctionAssignmentPolicies { get; init; } =
             ImmutableList<FunctionAssignmentPolicy>.Empty;
-
-        public ImmutableList<RequirementDefinition> IntakeRequirements_PRE_MIGRATION =>
-            RequiredIntakeActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(IntakeRequirements ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
     };
 
     public sealed record V1ReferralPolicy(
@@ -242,37 +238,31 @@ namespace CareTogether.Resources.Policies
         string ArrangementType,
         ChildInvolvement ChildInvolvement,
         ImmutableList<ArrangementFunction> ArrangementFunctions,
-        ImmutableList<string> RequiredSetupActionNames,
-        ImmutableList<MonitoringRequirementOld> RequiredMonitoringActions,
-        ImmutableList<string> RequiredCloseoutActionNames,
-        // TODO: See TODO in ReferralPolicy
         ImmutableList<RequirementDefinition>? RequiredSetupActions = null,
-        ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew = null, // TODO: Rename to RequiredMonitoringActions after migration (see TODO in ReferralPolicy)
+        ImmutableList<MonitoringRequirement>? RequiredMonitoringActions = null,
         ImmutableList<RequirementDefinition>? RequiredCloseoutActions = null,
         DateTime? SupersededAtUtc = null,
         ImmutableList<ArrangementPolicyVersion>? PolicyVersions = null
     )
     {
-        public ImmutableList<RequirementDefinition> RequiredSetupActions_PRE_MIGRATION =>
-            RequiredSetupActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredSetupActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredSetupActions { get; init; } =
+            RequiredSetupActions ?? [];
 
-        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions_PRE_MIGRATION =>
-            RequiredMonitoringActions
-                .Select(requirement => new MonitoringRequirement(
-                    new RequirementDefinition(requirement.ActionName, true),
-                    requirement.Recurrence
-                ))
-                .Concat(RequiredMonitoringActionsNew ?? ImmutableList<MonitoringRequirement>.Empty)
-                .ToImmutableList();
+        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
+            MonitoringRequirements.Valid(RequiredMonitoringActions);
 
-        public ImmutableList<RequirementDefinition> RequiredCloseoutActionNames_PRE_MIGRATION =>
-            RequiredCloseoutActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredCloseoutActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
+            RequiredCloseoutActions ?? [];
+
+        [JsonProperty, JsonSchemaIgnore]
+        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
+        {
+            init =>
+                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
+                    RequiredMonitoringActions,
+                    value
+                );
+        }
     };
 
     public sealed record ArrangementPolicyVersion(
@@ -280,35 +270,29 @@ namespace CareTogether.Resources.Policies
         DateTime? SupersededAtUtc,
         ChildInvolvement ChildInvolvement,
         ImmutableList<ArrangementFunction> ArrangementFunctions,
-        ImmutableList<string> RequiredSetupActionNames,
-        ImmutableList<MonitoringRequirementOld> RequiredMonitoringActions,
-        ImmutableList<string> RequiredCloseoutActionNames,
-        // TODO: See TODO in ReferralPolicy
         ImmutableList<RequirementDefinition>? RequiredSetupActions = null,
-        ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew = null, // TODO: Rename to RequiredMonitoringActions after migration (see TODO in ReferralPolicy)
+        ImmutableList<MonitoringRequirement>? RequiredMonitoringActions = null,
         ImmutableList<RequirementDefinition>? RequiredCloseoutActions = null
     )
     {
-        public ImmutableList<RequirementDefinition> RequiredSetupActions_PRE_MIGRATION =>
-            RequiredSetupActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredSetupActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredSetupActions { get; init; } =
+            RequiredSetupActions ?? [];
 
-        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions_PRE_MIGRATION =>
-            RequiredMonitoringActions
-                .Select(requirement => new MonitoringRequirement(
-                    new RequirementDefinition(requirement.ActionName, true),
-                    requirement.Recurrence
-                ))
-                .Concat(RequiredMonitoringActionsNew ?? ImmutableList<MonitoringRequirement>.Empty)
-                .ToImmutableList();
+        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
+            MonitoringRequirements.Valid(RequiredMonitoringActions);
 
-        public ImmutableList<RequirementDefinition> RequiredCloseoutActionNames_PRE_MIGRATION =>
-            RequiredCloseoutActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredCloseoutActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
+            RequiredCloseoutActions ?? [];
+
+        [JsonProperty, JsonSchemaIgnore]
+        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
+        {
+            init =>
+                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
+                    RequiredMonitoringActions,
+                    value
+                );
+        }
     };
 
     public enum ChildInvolvement
@@ -319,13 +303,29 @@ namespace CareTogether.Resources.Policies
         ChildOrAdultInvolvement,
     };
 
-    // TODO: Remove after migration (see TODO in ReferralPolicy)
-    public sealed record MonitoringRequirementOld(string ActionName, RecurrencePolicy Recurrence);
-
     public sealed record MonitoringRequirement(
         RequirementDefinition Action,
         RecurrencePolicy Recurrence
     );
+
+    // Policies saved before the monitoring requirements were renamed keep them under
+    // "RequiredMonitoringActionsNew", next to a "RequiredMonitoringActions" key in the old
+    // format, whose entries have no Action. Reading both keys keeps those policies intact
+    // until they are saved again in the current format.
+    internal static class MonitoringRequirements
+    {
+        public static ImmutableList<MonitoringRequirement> Valid(
+            ImmutableList<MonitoringRequirement>? requirements
+        ) =>
+            (requirements ?? [])
+                .Where(requirement => requirement.Action is not null)
+                .ToImmutableList();
+
+        public static ImmutableList<MonitoringRequirement> WithPreviousKey(
+            ImmutableList<MonitoringRequirement> current,
+            ImmutableList<MonitoringRequirement>? previousKey
+        ) => current.AddRange(Valid(previousKey));
+    }
 
     public enum FunctionRequirement
     {
@@ -345,35 +345,29 @@ namespace CareTogether.Resources.Policies
 
     public sealed record ArrangementFunctionVariant(
         string VariantName,
-        ImmutableList<string> RequiredSetupActionNames,
-        ImmutableList<MonitoringRequirementOld> RequiredMonitoringActions,
-        ImmutableList<string> RequiredCloseoutActionNames,
-        // TODO: See TODO in ReferralPolicy
         ImmutableList<RequirementDefinition>? RequiredSetupActions,
-        ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew, // TODO: Rename to RequiredMonitoringActions after migration (see TODO in ReferralPolicy)
+        ImmutableList<MonitoringRequirement>? RequiredMonitoringActions,
         ImmutableList<RequirementDefinition>? RequiredCloseoutActions
     )
     {
-        public ImmutableList<RequirementDefinition> RequiredSetupActionNames_PRE_MIGRATION =>
-            RequiredSetupActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredSetupActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredSetupActions { get; init; } =
+            RequiredSetupActions ?? [];
 
-        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions_PRE_MIGRATION =>
-            RequiredMonitoringActions
-                .Select(requirement => new MonitoringRequirement(
-                    new RequirementDefinition(requirement.ActionName, true),
-                    requirement.Recurrence
-                ))
-                .Concat(RequiredMonitoringActionsNew ?? ImmutableList<MonitoringRequirement>.Empty)
-                .ToImmutableList();
+        public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
+            MonitoringRequirements.Valid(RequiredMonitoringActions);
 
-        public ImmutableList<RequirementDefinition> RequiredCloseoutActionNames_PRE_MIGRATION =>
-            RequiredCloseoutActionNames
-                .Select(requirementName => new RequirementDefinition(requirementName, true))
-                .Concat(RequiredCloseoutActions ?? ImmutableList<RequirementDefinition>.Empty)
-                .ToImmutableList();
+        public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
+            RequiredCloseoutActions ?? [];
+
+        [JsonProperty, JsonSchemaIgnore]
+        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
+        {
+            init =>
+                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
+                    RequiredMonitoringActions,
+                    value
+                );
+        }
     };
 
     [JsonHierarchyBase]

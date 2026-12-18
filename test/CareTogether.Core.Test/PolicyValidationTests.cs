@@ -196,11 +196,10 @@ namespace CareTogether.Core.Test
                 ),
                 CustomFamilyFields: [],
                 ReferralPolicy: new V1CasePolicy(
-                    RequiredIntakeActionNames: [],
+                    IntakeRequirements: [new RequirementDefinition("Background Check", true)],
                     CustomFields: [],
                     ArrangementPolicies: [],
-                    FunctionPolicies: [],
-                    IntakeRequirements: [new RequirementDefinition("Background Check", true)]
+                    FunctionPolicies: []
                 ),
                 VolunteerPolicy: new VolunteerPolicy(
                     new Dictionary<string, VolunteerRolePolicy>

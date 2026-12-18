@@ -29,9 +29,6 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                 ChildInvolvement.ChildHousing,
                 [],
                 [],
-                [],
-                [],
-                [],
                 values,
                 []
             );

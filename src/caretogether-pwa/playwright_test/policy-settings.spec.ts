@@ -56,7 +56,7 @@ function policy() {
           arrangementType: 'Hosting',
           arrangementFunctions: [],
           requiredSetupActions: [],
-          requiredMonitoringActionsNew: [],
+          requiredMonitoringActions: [],
           requiredCloseoutActions: [],
         },
       ],
@@ -139,7 +139,7 @@ function requirementPolicy() {
   Object.assign(initial.referralPolicy.arrangementPolicies[0], {
     requiredSetupActions: [{ actionName: 'Form', isRequired: true }],
     requiredCloseoutActions: [{ actionName: 'Form', isRequired: true }],
-    requiredMonitoringActionsNew: [
+    requiredMonitoringActions: [
       {
         action: { actionName: 'Form', isRequired: true },
         recurrence: {
@@ -171,7 +171,7 @@ function variantViewerPolicy() {
             requiredSetupActions: [
               { actionName: 'First setup', isRequired: true },
             ],
-            requiredMonitoringActionsNew: [
+            requiredMonitoringActions: [
               {
                 action: { actionName: 'First monitoring', isRequired: false },
                 recurrence: {
@@ -193,7 +193,7 @@ function variantViewerPolicy() {
             requiredSetupActions: [
               { actionName: 'Second setup', isRequired: true },
             ],
-            requiredMonitoringActionsNew: [
+            requiredMonitoringActions: [
               {
                 action: { actionName: 'Second monitoring', isRequired: true },
                 recurrence: {
@@ -207,7 +207,7 @@ function variantViewerPolicy() {
           {
             variantName: 'Empty profile',
             requiredSetupActions: [],
-            requiredMonitoringActionsNew: [],
+            requiredMonitoringActions: [],
             requiredCloseoutActions: [],
           },
         ],
@@ -239,7 +239,7 @@ function editableVariantPolicy() {
         for (const item of [
           ...(variant.requiredSetupActions ?? []),
           ...(variant.requiredCloseoutActions ?? []),
-          ...(variant.requiredMonitoringActionsNew ?? []).map(
+          ...(variant.requiredMonitoringActions ?? []).map(
             (item) => item.action
           ),
         ])
@@ -976,7 +976,7 @@ test.describe('Case Policies matrix @pr', () => {
         );
         expect(
           saved!.referralPolicy.arrangementPolicies[0].arrangementFunctions[0]
-            .variants[0].requiredMonitoringActionsNew
+            .variants[0].requiredMonitoringActions
         ).toContainEqual({
           action: { actionName: 'Volunteer only', isRequired: false },
           recurrence: {
@@ -1013,16 +1013,13 @@ test.describe('Case Policies matrix @pr', () => {
     });
   }
 
-  test('last requirement removal stays visible until Save and cannot be resurrected by compatibility mirrors', async ({
+  test('last requirement removal stays visible until Save', async ({
     page,
   }) => {
     const initial: PolicyJson = policy();
     initial.actionDefinitions = { Only: { documentLink: 0, noteEntry: 0 } };
     Object.assign(initial.referralPolicy.arrangementPolicies[0], {
       requiredSetupActions: [{ actionName: 'Only', isRequired: true }],
-      requiredSetupActions_PRE_MIGRATION: [
-        { actionName: 'Only', isRequired: true },
-      ],
     });
     await backend(page, initial);
     let stored = initial;
@@ -1031,9 +1028,6 @@ test.describe('Case Policies matrix @pr', () => {
       if (route.request().method() === 'PUT') {
         writes++;
         stored = route.request().postDataJSON();
-        const arrangement = stored.referralPolicy.arrangementPolicies[0];
-        arrangement.requiredSetupActions_PRE_MIGRATION =
-          arrangement.requiredSetupActions;
       }
       await route.fulfill({ json: stored });
     });
@@ -1263,8 +1257,8 @@ test.describe('Case Policies matrix @pr', () => {
       /policy-cell-unsaved/
     );
     expect(
-      saved!.referralPolicy.arrangementPolicies[0]
-        .requiredMonitoringActionsNew![0].recurrence
+      saved!.referralPolicy.arrangementPolicies[0].requiredMonitoringActions![0]
+        .recurrence
     ).toEqual({
       discriminator: 'DurationStagesRecurrencePolicy',
       stages: [

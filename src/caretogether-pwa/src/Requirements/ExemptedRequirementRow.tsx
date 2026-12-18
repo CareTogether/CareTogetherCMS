@@ -76,12 +76,10 @@ export function ExemptedRequirementRow({
     (a) => a.arrangementType === arrangement?.arrangementType
   );
   const allMonitoringRequirements =
-    arrangementPolicy?.requiredMonitoringActions_PRE_MIGRATION?.concat(
+    arrangementPolicy?.requiredMonitoringActions?.concat(
       arrangementPolicy.arrangementFunctions?.flatMap(
         (f) =>
-          f.variants?.flatMap(
-            (v) => v.requiredMonitoringActions_PRE_MIGRATION || []
-          ) || []
+          f.variants?.flatMap((v) => v.requiredMonitoringActions || []) || []
       ) || []
     );
   const isArrangementMonitoringRequirement = allMonitoringRequirements?.some(

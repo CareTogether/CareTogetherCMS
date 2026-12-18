@@ -17,7 +17,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    ImmutableList<string>.Empty,
+                    ImmutableList<RequirementDefinition>.Empty,
                     ImmutableList<CustomField>.Empty,
                     ImmutableList<ArrangementPolicy>.Empty,
                     ImmutableList<FunctionPolicy>.Empty
@@ -35,11 +35,8 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                 ArrangementType: string.Empty,
                 ChildInvolvement: ChildInvolvement.ChildHousing,
                 ArrangementFunctions: [],
-                RequiredSetupActionNames: [],
-                RequiredMonitoringActions: [],
-                RequiredCloseoutActionNames: [],
                 RequiredSetupActions: [],
-                RequiredMonitoringActionsNew: [],
+                RequiredMonitoringActions: [],
                 RequiredCloseoutActions: values
                     .Select(value => new RequirementDefinition(value.ActionName, value.IsRequired))
                     .ToImmutableList()

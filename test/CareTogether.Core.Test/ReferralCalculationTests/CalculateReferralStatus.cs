@@ -24,7 +24,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
         static readonly Guid guid6 = Id('6');
 
         static V1CasePolicy v1CasePolicy = new V1CasePolicy(
-            RequiredIntakeActionNames: [],
+            IntakeRequirements: [],
             CustomFields: ImmutableList<CustomField>.Empty,
             ArrangementPolicies: ImmutableList<ArrangementPolicy>
                 .Empty.Add(
@@ -72,9 +72,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                                     Variants: ImmutableList<ArrangementFunctionVariant>.Empty
                                 )
                             ),
-                        RequiredSetupActionNames: [],
-                        RequiredMonitoringActions: [],
-                        RequiredCloseoutActionNames: []
+                        RequiredCloseoutActions: []
                     )
                 )
                 .Add(
@@ -122,9 +120,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                                     Variants: ImmutableList<ArrangementFunctionVariant>.Empty
                                 )
                             ),
-                        RequiredSetupActionNames: [],
-                        RequiredMonitoringActions: [],
-                        RequiredCloseoutActionNames: []
+                        RequiredCloseoutActions: []
                     )
                 )
                 .Add(
@@ -152,9 +148,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                                     Variants: ImmutableList<ArrangementFunctionVariant>.Empty
                                 )
                             ),
-                        RequiredSetupActionNames: [],
-                        RequiredMonitoringActions: [],
-                        RequiredCloseoutActionNames: []
+                        RequiredCloseoutActions: []
                     )
                 ),
             ImmutableList<FunctionPolicy>.Empty
@@ -287,7 +281,7 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                 ImmutableDictionary<string, ActionRequirement>.Empty,
                 ImmutableList<CustomField>.Empty,
                 new V1CasePolicy(
-                    RequiredIntakeActionNames: [],
+                    IntakeRequirements: [],
                     CustomFields: ImmutableList<CustomField>.Empty,
                     ArrangementPolicies:
                     [
@@ -295,9 +289,6 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                             ArrangementType: "Hosting",
                             ChildInvolvement: ChildInvolvement.ChildHousing,
                             ArrangementFunctions: [],
-                            RequiredSetupActionNames: [],
-                            RequiredMonitoringActions: [],
-                            RequiredCloseoutActionNames: [],
                             PolicyVersions:
                             [
                                 new ArrangementPolicyVersion(
@@ -305,14 +296,11 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                                     SupersededAtUtc: null,
                                     ChildInvolvement: ChildInvolvement.ChildHousing,
                                     ArrangementFunctions: [],
-                                    RequiredSetupActionNames: [],
-                                    RequiredMonitoringActions: [],
-                                    RequiredCloseoutActionNames: [],
                                     RequiredSetupActions:
                                     [
                                         new RequirementDefinition("Version 1 Setup", true),
                                     ],
-                                    RequiredMonitoringActionsNew: [],
+                                    RequiredMonitoringActions: [],
                                     RequiredCloseoutActions: []
                                 ),
                                 new ArrangementPolicyVersion(
@@ -320,14 +308,11 @@ namespace CareTogether.Core.Test.V1CaseCalculationTests
                                     SupersededAtUtc: null,
                                     ChildInvolvement: ChildInvolvement.ChildHousing,
                                     ArrangementFunctions: [],
-                                    RequiredSetupActionNames: [],
-                                    RequiredMonitoringActions: [],
-                                    RequiredCloseoutActionNames: [],
                                     RequiredSetupActions:
                                     [
                                         new RequirementDefinition("Version 2 Setup", true),
                                     ],
-                                    RequiredMonitoringActionsNew: [],
+                                    RequiredMonitoringActions: [],
                                     RequiredCloseoutActions: []
                                 ),
                             ]

@@ -151,7 +151,7 @@ namespace CareTogether.Core.Test.ApprovalCalculationTests
                 ),
                 CustomFamilyFields: ImmutableList<CustomField>.Empty,
                 ReferralPolicy: new V1CasePolicy(
-                    RequiredIntakeActionNames: ImmutableList<string>.Empty,
+                    IntakeRequirements: [],
                     CustomFields: ImmutableList<CustomField>.Empty,
                     ArrangementPolicies: ImmutableList<ArrangementPolicy>.Empty,
                     FunctionPolicies: null
