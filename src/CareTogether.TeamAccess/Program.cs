@@ -21,7 +21,7 @@ const string Usage = """
       --azurite               Use local Azurite (UseDevelopmentStorage=true).
       --connection-string <s> Immutable storage connection string.
       --account-name <name>   Immutable storage account name (az login).
-      --config <path>         Config file (default ~/.config/caretogether/team-access.json,
+      --config <path>         Config file (default team-access.json in the project folder,
                               or $CT_TEAM_ACCESS_CONFIG).
     """;
 

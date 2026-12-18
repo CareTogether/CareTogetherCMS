@@ -34,8 +34,9 @@ change is visible only after the App Service restarts.
 
 ## Setup
 
-1. Copy `team-access.example.json` to `~/.config/caretogether/team-access.json`, or point
-   `--config` / `$CT_TEAM_ACCESS_CONFIG` at another path. Keep it out of the repository.
+1. Copy `team-access.example.json` to `team-access.json` in this folder. Git ignores it (see
+   `.gitignore` here), so the team list and storage settings stay local. To use another file,
+   pass `--config` or set `$CT_TEAM_ACCESS_CONFIG`.
 2. Fill in each team member. `userId` is the member's sign-in user ID (the object ID of their
    user in the identity provider), the same ID already used in `AccountsEventLog`.
 3. Set `operator` to your own key. Your user ID is recorded as the acting user on every event.
