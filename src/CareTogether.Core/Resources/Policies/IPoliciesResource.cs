@@ -4,8 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using JsonPolymorph;
-using Newtonsoft.Json;
-using NJsonSchema.Annotations;
 
 namespace CareTogether.Resources.Policies
 {
@@ -249,20 +247,10 @@ namespace CareTogether.Resources.Policies
             RequiredSetupActions ?? [];
 
         public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
-            MonitoringRequirements.Valid(RequiredMonitoringActions);
+            RequiredMonitoringActions ?? [];
 
         public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
             RequiredCloseoutActions ?? [];
-
-        [JsonProperty, JsonSchemaIgnore]
-        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
-        {
-            init =>
-                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
-                    RequiredMonitoringActions,
-                    value
-                );
-        }
     };
 
     public sealed record ArrangementPolicyVersion(
@@ -279,20 +267,10 @@ namespace CareTogether.Resources.Policies
             RequiredSetupActions ?? [];
 
         public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
-            MonitoringRequirements.Valid(RequiredMonitoringActions);
+            RequiredMonitoringActions ?? [];
 
         public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
             RequiredCloseoutActions ?? [];
-
-        [JsonProperty, JsonSchemaIgnore]
-        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
-        {
-            init =>
-                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
-                    RequiredMonitoringActions,
-                    value
-                );
-        }
     };
 
     public enum ChildInvolvement
@@ -307,25 +285,6 @@ namespace CareTogether.Resources.Policies
         RequirementDefinition Action,
         RecurrencePolicy Recurrence
     );
-
-    // Policies saved before the monitoring requirements were renamed keep them under
-    // "RequiredMonitoringActionsNew", next to a "RequiredMonitoringActions" key in the old
-    // format, whose entries have no Action. Reading both keys keeps those policies intact
-    // until they are saved again in the current format.
-    internal static class MonitoringRequirements
-    {
-        public static ImmutableList<MonitoringRequirement> Valid(
-            ImmutableList<MonitoringRequirement>? requirements
-        ) =>
-            (requirements ?? [])
-                .Where(requirement => requirement.Action is not null)
-                .ToImmutableList();
-
-        public static ImmutableList<MonitoringRequirement> WithPreviousKey(
-            ImmutableList<MonitoringRequirement> current,
-            ImmutableList<MonitoringRequirement>? previousKey
-        ) => current.AddRange(Valid(previousKey));
-    }
 
     public enum FunctionRequirement
     {
@@ -354,20 +313,10 @@ namespace CareTogether.Resources.Policies
             RequiredSetupActions ?? [];
 
         public ImmutableList<MonitoringRequirement> RequiredMonitoringActions { get; init; } =
-            MonitoringRequirements.Valid(RequiredMonitoringActions);
+            RequiredMonitoringActions ?? [];
 
         public ImmutableList<RequirementDefinition> RequiredCloseoutActions { get; init; } =
             RequiredCloseoutActions ?? [];
-
-        [JsonProperty, JsonSchemaIgnore]
-        private ImmutableList<MonitoringRequirement>? RequiredMonitoringActionsNew
-        {
-            init =>
-                RequiredMonitoringActions = MonitoringRequirements.WithPreviousKey(
-                    RequiredMonitoringActions,
-                    value
-                );
-        }
     };
 
     [JsonHierarchyBase]

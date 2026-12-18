@@ -13,10 +13,7 @@ namespace CareTogether.Core.Test
         private const string Recurrence =
             """{"Stages":[{"Delay":"7.00:00:00","MaxOccurrences":null}],"discriminator":"DurationStagesRecurrencePolicy"}""";
 
-        // The shape policies were stored in before the legacy lists were removed: emptied legacy
-        // lists, monitoring requirements under "RequiredMonitoringActionsNew", and copies of the
-        // computed "_PRE_MIGRATION" properties.
-        private const string PreviousFormatArrangement = $$"""
+        private const string StoredArrangement = $$"""
             {
               "ArrangementType": "Hosting",
               "ChildInvolvement": "ChildHousing",
@@ -30,24 +27,17 @@ namespace CareTogether.Core.Test
                   "Variants": [
                     {
                       "VariantName": "New Host Family",
-                      "RequiredSetupActionNames": [],
-                      "RequiredMonitoringActions": [],
-                      "RequiredCloseoutActionNames": [],
                       "RequiredSetupActions": [{ "ActionName": "Family Meeting", "IsRequired": true }],
-                      "RequiredMonitoringActionsNew": [
+                      "RequiredMonitoringActions": [
                         { "Action": { "ActionName": "Safety Visit", "IsRequired": true }, "Recurrence": {{Recurrence}} }
                       ],
-                      "RequiredCloseoutActions": null,
-                      "RequiredSetupActionNames_PRE_MIGRATION": [{ "ActionName": "Family Meeting", "IsRequired": true }]
+                      "RequiredCloseoutActions": null
                     }
                   ]
                 }
               ],
-              "RequiredSetupActionNames": [],
-              "RequiredMonitoringActions": [],
-              "RequiredCloseoutActionNames": [],
               "RequiredSetupActions": [{ "ActionName": "Hosting Consent", "IsRequired": true }],
-              "RequiredMonitoringActionsNew": [
+              "RequiredMonitoringActions": [
                 { "Action": { "ActionName": "Supervision", "IsRequired": false }, "Recurrence": {{Recurrence}} }
               ],
               "RequiredCloseoutActions": [{ "ActionName": "Return of Child Form", "IsRequired": true }],
@@ -58,24 +48,18 @@ namespace CareTogether.Core.Test
                   "SupersededAtUtc": "2024-01-01T00:00:00Z",
                   "ChildInvolvement": "ChildHousing",
                   "ArrangementFunctions": [],
-                  "RequiredSetupActionNames": [],
-                  "RequiredMonitoringActions": [],
-                  "RequiredCloseoutActionNames": [],
-                  "RequiredMonitoringActionsNew": [
+                  "RequiredMonitoringActions": [
                     { "Action": { "ActionName": "Old Supervision", "IsRequired": true }, "Recurrence": {{Recurrence}} }
                   ]
                 }
-              ],
-              "RequiredMonitoringActions_PRE_MIGRATION": []
+              ]
             }
             """;
 
         [TestMethod]
-        public void ReadsMonitoringRequirementsStoredUnderThePreviousKey()
+        public void ReadsMonitoringRequirements()
         {
-            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(
-                PreviousFormatArrangement
-            )!;
+            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(StoredArrangement)!;
             var variant = arrangement.ArrangementFunctions[0].Variants[0];
             var version = arrangement.PolicyVersions![0];
 
@@ -102,9 +86,7 @@ namespace CareTogether.Core.Test
         [TestMethod]
         public void ReadsMissingOrNullListsAsEmpty()
         {
-            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(
-                PreviousFormatArrangement
-            )!;
+            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(StoredArrangement)!;
             var variant = arrangement.ArrangementFunctions[0].Variants[0];
             var version = arrangement.PolicyVersions![0];
             var casePolicy = JsonConvert.DeserializeObject<V1CasePolicy>(
@@ -118,26 +100,9 @@ namespace CareTogether.Core.Test
         }
 
         [TestMethod]
-        public void DropsMonitoringEntriesInTheOldFormat()
+        public void WritesTheStoredFormatStably()
         {
-            var variant = JsonConvert.DeserializeObject<ArrangementFunctionVariant>(
-                $$"""
-                {
-                  "VariantName": "Old",
-                  "RequiredMonitoringActions": [{ "ActionName": "Legacy Visit", "Recurrence": {{Recurrence}} }]
-                }
-                """
-            )!;
-
-            Assert.AreEqual(0, variant.RequiredMonitoringActions.Count);
-        }
-
-        [TestMethod]
-        public void WritesOnlyTheCurrentFormat()
-        {
-            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(
-                PreviousFormatArrangement
-            )!;
+            var arrangement = JsonConvert.DeserializeObject<ArrangementPolicy>(StoredArrangement)!;
 
             var written = JObject.Parse(JsonConvert.SerializeObject(arrangement));
             var propertyNames = written
@@ -148,9 +113,6 @@ namespace CareTogether.Core.Test
                 .ToImmutableHashSet();
 
             Assert.IsFalse(propertyNames.Contains("RequiredMonitoringActionsNew"));
-            Assert.IsFalse(propertyNames.Contains("RequiredSetupActionNames"));
-            Assert.IsFalse(propertyNames.Contains("RequiredCloseoutActionNames"));
-            Assert.IsFalse(propertyNames.Any(name => name.EndsWith("_PRE_MIGRATION")));
             Assert.AreEqual(
                 "Supervision",
                 (string?)written["RequiredMonitoringActions"]![0]!["Action"]!["ActionName"]
