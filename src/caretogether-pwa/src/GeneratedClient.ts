@@ -1650,7 +1650,7 @@ export class LocationConfiguration implements ILocationConfiguration {
     arrangementReasons?: string[] | undefined;
     smsSourcePhoneNumbers!: SourcePhoneNumberConfiguration[];
     accessLevels?: AccessLevel[] | undefined;
-    timeZone?: TimeZoneInfo | undefined;
+    timeZone?: string | undefined;
 
     constructor(data?: ILocationConfiguration) {
         if (data) {
@@ -1695,7 +1695,7 @@ export class LocationConfiguration implements ILocationConfiguration {
                 for (let item of _data["accessLevels"])
                     this.accessLevels!.push(AccessLevel.fromJS(item));
             }
-            this.timeZone = _data["timeZone"] ? TimeZoneInfo.fromJS(_data["timeZone"]) : undefined as any;
+            this.timeZone = _data["timeZone"];
         }
     }
 
@@ -1735,7 +1735,7 @@ export class LocationConfiguration implements ILocationConfiguration {
             for (let item of this.accessLevels)
                 data["accessLevels"].push(item ? item.toJSON() : undefined as any);
         }
-        data["timeZone"] = this.timeZone ? this.timeZone.toJSON() : undefined as any;
+        data["timeZone"] = this.timeZone;
         return data;
     }
 }
@@ -1748,7 +1748,7 @@ export interface ILocationConfiguration {
     arrangementReasons?: string[] | undefined;
     smsSourcePhoneNumbers: SourcePhoneNumberConfiguration[];
     accessLevels?: AccessLevel[] | undefined;
-    timeZone?: TimeZoneInfo | undefined;
+    timeZone?: string | undefined;
 }
 
 export class SourcePhoneNumberConfiguration implements ISourcePhoneNumberConfiguration {
@@ -1857,66 +1857,6 @@ export interface IAccessLevel {
     name: string;
     organizationRoles: string[];
     approvalRoles: string[];
-}
-
-export class TimeZoneInfo implements ITimeZoneInfo {
-    id!: string;
-    hasIanaId!: boolean;
-    displayName!: string;
-    standardName!: string;
-    daylightName!: string;
-    baseUtcOffset!: string;
-    supportsDaylightSavingTime!: boolean;
-
-    constructor(data?: ITimeZoneInfo) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.id = _data["Id"];
-            this.hasIanaId = _data["HasIanaId"];
-            this.displayName = _data["DisplayName"];
-            this.standardName = _data["StandardName"];
-            this.daylightName = _data["DaylightName"];
-            this.baseUtcOffset = _data["BaseUtcOffset"];
-            this.supportsDaylightSavingTime = _data["SupportsDaylightSavingTime"];
-        }
-    }
-
-    static fromJS(data: any): TimeZoneInfo {
-        data = typeof data === 'object' ? data : {};
-        let result = new TimeZoneInfo();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["Id"] = this.id;
-        data["HasIanaId"] = this.hasIanaId;
-        data["DisplayName"] = this.displayName;
-        data["StandardName"] = this.standardName;
-        data["DaylightName"] = this.daylightName;
-        data["BaseUtcOffset"] = this.baseUtcOffset;
-        data["SupportsDaylightSavingTime"] = this.supportsDaylightSavingTime;
-        return data;
-    }
-}
-
-export interface ITimeZoneInfo {
-    id: string;
-    hasIanaId: boolean;
-    displayName: string;
-    standardName: string;
-    daylightName: string;
-    baseUtcOffset: string;
-    supportsDaylightSavingTime: boolean;
 }
 
 export class RoleDefinition implements IRoleDefinition {

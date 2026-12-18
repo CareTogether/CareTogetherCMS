@@ -128,6 +128,52 @@ test.describe('location settings @smoke @pr', () => {
   });
 });
 
+test.describe('location time zone @pr', () => {
+  test.use({ featureFlags: { [SELF_SERVICE_POLICY_FEATURE_FLAG]: true } });
+  test('saves the time zone chosen for the location', async ({ page }) => {
+    // The save is answered here, so the seeded configuration stays unchanged.
+    const locationPath = `/api/${ATLANTIS_ORGANIZATION_ID}/Configuration/location`;
+    const savedTimeZones: unknown[] = [];
+    await page.route(
+      (url) => url.pathname === locationPath,
+      async (route) => {
+        const saved = route.request().postDataJSON().locationConfiguration;
+        savedTimeZones.push(saved.timeZone);
+        const configuration = await (
+          await route.fetch({
+            url: route
+              .request()
+              .url()
+              .replace(/\/location$/, ''),
+            method: 'GET',
+          })
+        ).json();
+        configuration.locations = configuration.locations.map(
+          (location: { id: string }) =>
+            location.id === saved.id ? saved : location
+        );
+        await route.fulfill({ json: configuration });
+      }
+    );
+
+    await page.goto(
+      `/org/${ATLANTIS_ORGANIZATION_ID}/${ATLANTIS_LOCATION_ID}` +
+        `/settings/locations/${EL_DORADO_LOCATION_ID}`
+    );
+    const timeZone = page.getByRole('combobox', { name: 'Time zone' });
+    await expect(timeZone).toHaveValue(/^America\/New York/);
+
+    await timeZone.click();
+    await timeZone.fill('Chicago');
+    await page.getByRole('option', { name: /^America\/Chicago/ }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => savedTimeZones).toEqual(['America/Chicago']);
+    await expect(timeZone).toHaveValue(/^America\/Chicago/);
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+});
+
 test.describe('dedicated Settings sidebar', () => {
   test.use({ featureFlags: { [SELF_SERVICE_POLICY_FEATURE_FLAG]: true } });
   test('Settings items link to every section and identify the active one', async ({

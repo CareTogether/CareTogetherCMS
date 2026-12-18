@@ -121,7 +121,7 @@ function DashboardRequirements({ storageKey }: { storageKey: string | null }) {
   const familyLookup = useFamilyLookup();
   const personLookup = usePersonAndFamilyLookup();
   const navigate = useAppNavigate();
-  const today = locationCalendarDate(new Date(), location?.timeZone?.id);
+  const today = locationCalendarDate(new Date(), location?.timeZone);
   const evaluationTime = new Date();
   const requirementSnoozes = partitionSnoozed(
     items,
