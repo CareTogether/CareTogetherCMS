@@ -1650,7 +1650,7 @@ export class LocationConfiguration implements ILocationConfiguration {
     arrangementReasons?: string[] | undefined;
     smsSourcePhoneNumbers!: SourcePhoneNumberConfiguration[];
     accessLevels?: AccessLevel[] | undefined;
-    timeZone?: string | undefined;
+    timeZone!: string;
 
     constructor(data?: ILocationConfiguration) {
         if (data) {
@@ -1748,7 +1748,7 @@ export interface ILocationConfiguration {
     arrangementReasons?: string[] | undefined;
     smsSourcePhoneNumbers: SourcePhoneNumberConfiguration[];
     accessLevels?: AccessLevel[] | undefined;
-    timeZone?: string | undefined;
+    timeZone: string;
 }
 
 export class SourcePhoneNumberConfiguration implements ISourcePhoneNumberConfiguration {

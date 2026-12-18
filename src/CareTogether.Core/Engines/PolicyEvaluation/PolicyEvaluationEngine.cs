@@ -454,7 +454,11 @@ namespace CareTogether.Engines.PolicyEvaluation
             var policy = await policiesResource.GetCurrentPolicy(organizationId, locationId);
             var config = await policiesResource.GetConfigurationAsync(organizationId);
 
-            var location = config.Locations.Find(item => item.Id == locationId);
+            var location =
+                config.Locations.Find(item => item.Id == locationId)
+                ?? throw new InvalidOperationException(
+                    $"Location {locationId} is not configured in organization {organizationId}."
+                );
             TimeZoneInfo locationTimeZone = LocationTimeZones.Resolve(location);
 
             var v1CaseEntryForCalculation = ToV1CaseEntryForCalculation(
@@ -483,7 +487,11 @@ namespace CareTogether.Engines.PolicyEvaluation
             var policy = await policiesResource.GetCurrentPolicy(organizationId, locationId);
             var config = await policiesResource.GetConfigurationAsync(organizationId);
 
-            var location = config.Locations.Find(item => item.Id == locationId);
+            var location =
+                config.Locations.Find(item => item.Id == locationId)
+                ?? throw new InvalidOperationException(
+                    $"Location {locationId} is not configured in organization {organizationId}."
+                );
             TimeZoneInfo locationTimeZone = LocationTimeZones.Resolve(location);
 
             var completedRequirements = v1Referral

@@ -324,10 +324,7 @@ namespace CareTogether.Api.Controllers
             if (!User.IsInRole(SystemConstants.ORGANIZATION_ADMINISTRATOR))
                 return Forbid();
 
-            if (
-                newLocationConfiguration.TimeZone != null
-                && !LocationTimeZones.IsValid(newLocationConfiguration.TimeZone)
-            )
+            if (!LocationTimeZones.IsValid(newLocationConfiguration.TimeZone))
                 return BadRequest("timeZone must be an IANA time zone id, such as America/Chicago.");
 
             if (newLocationConfiguration.Id != default)
@@ -380,7 +377,7 @@ namespace CareTogether.Api.Controllers
                 {
                     Id = Guid.Empty,
                     Name = newLocationConfiguration.Name,
-                    TimeZone = newLocationConfiguration.TimeZone ?? referenceLocation.TimeZone,
+                    TimeZone = newLocationConfiguration.TimeZone,
                 }
             );
 

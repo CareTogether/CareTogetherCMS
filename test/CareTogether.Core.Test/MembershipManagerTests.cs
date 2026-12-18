@@ -64,7 +64,8 @@ namespace CareTogether.Core.Test
                                 ImmutableList<string>.Empty,
                                 ImmutableList<string>.Empty,
                                 ImmutableList<SourcePhoneNumberConfiguration>.Empty,
-                                ImmutableList<AccessLevel>.Empty
+                                ImmutableList<AccessLevel>.Empty,
+                                "America/New_York"
                             )
                         ),
                         ImmutableList<RoleDefinition>.Empty,

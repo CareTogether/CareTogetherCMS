@@ -331,7 +331,8 @@ namespace CareTogether.Core.Test
                         [],
                         [],
                         [],
-                        []
+                        [],
+                        "America/New_York"
                     )
                 )
                 : [];
