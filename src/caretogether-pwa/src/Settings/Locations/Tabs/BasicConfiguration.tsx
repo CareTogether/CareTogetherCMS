@@ -11,19 +11,11 @@ import {
 } from '../../../GeneratedClient';
 import { organizationConfigurationEdited } from '../../../Model/ConfigurationModel';
 import { useBackdrop } from '../../../Hooks/useBackdrop';
+import { TimeZoneField } from '../TimeZone/TimeZoneField';
 
 export type ConfigurationData = {
   name: string;
-  // timeZone?: string;
-  ethnicities: string[];
-  adultFamilyRelationships: string[];
-  arrangementReasons: string[];
-  caseCloseReasons: string[];
-  referralCloseReasons: string[];
-};
-
-export type AvailableOptions = {
-  timezones: string[];
+  timeZone: string;
   ethnicities: string[];
   adultFamilyRelationships: string[];
   arrangementReasons: string[];
@@ -58,6 +50,7 @@ export default function BasicConfiguration({
       const { caseCloseReasons, referralCloseReasons, ...locationData } = data;
       const locationFieldsDirty = Boolean(
         dirtyFields.name ||
+          dirtyFields.timeZone ||
           dirtyFields.ethnicities ||
           dirtyFields.adultFamilyRelationships ||
           dirtyFields.arrangementReasons
@@ -94,6 +87,8 @@ export default function BasicConfiguration({
       if (updatedOrgConfig) {
         storeEdits(updatedOrgConfig);
       }
+
+      reset(data);
     });
   };
 
@@ -123,31 +118,7 @@ export default function BasicConfiguration({
             )}
           />
 
-          {/* <TextField
-            label="Timezone"
-            select
-            // value={localData.timezone}
-            // onChange={(e) => handleChange('timezone', e.target.value)}
-            helperText="This affects date calculations throughout the app"
-          >
-            {options.timezones.map((tz) => (
-              <MenuItem key={tz} value={tz}>
-                {tz}
-              </MenuItem>
-            ))}
-          </TextField> */}
-
-          <TextField
-            label="Time zone"
-            value={currentLocationDefinition.timeZone?.id ?? ''}
-            helperText={
-              currentLocationDefinition.timeZone
-                ? currentLocationDefinition.timeZone.displayName
-                : 'Not configured'
-            }
-            size="small"
-            disabled
-          />
+          <TimeZoneField name="timeZone" control={control} />
         </Stack>
         <Typography variant="h6">Ethnicities</Typography>
         <Typography variant="body2">

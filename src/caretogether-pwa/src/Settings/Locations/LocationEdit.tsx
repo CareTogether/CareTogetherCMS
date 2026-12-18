@@ -54,6 +54,7 @@ export function LocationEdit() {
     );
   const data = {
     name: location.name,
+    timeZone: location.timeZone ?? '',
     ethnicities: location.ethnicities ?? [],
     adultFamilyRelationships: location.adultFamilyRelationships ?? [],
     arrangementReasons: location.arrangementReasons ?? [],

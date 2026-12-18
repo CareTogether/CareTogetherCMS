@@ -20,6 +20,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useAppNavigate } from '../../Hooks/useAppNavigate';
 import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
+import { TimeZoneField } from './TimeZone/TimeZoneField';
 
 interface DrawerProps {
   onClose: () => void;
@@ -64,7 +65,7 @@ export function AddLocation({ onClose }: DrawerProps) {
           ethnicities: [],
           smsSourcePhoneNumbers: [],
           accessLevels: [],
-          timeZone: undefined, // TODO: Implement timezone
+          timeZone: data.timeZone,
         });
 
         const updated = await api.configuration.putLocationDefinition(
@@ -172,31 +173,9 @@ export function AddLocation({ onClose }: DrawerProps) {
           )}
         />
       </Grid>
-      {/* TODO: Implement timezone */}
-      {/* <Grid size={12}>
-        <Controller
-          name="timeZone"
-          control={control}
-          rules={{ required: 'Timezone is required' }}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              select
-              fullWidth
-              required
-              label="Timezone"
-              error={!!errors.timeZone}
-              helperText={errors.timeZone?.message}
-            >
-              {availableTimezones.map((tz) => (
-                <MenuItem key={tz} value={tz}>
-                  {tz}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
-        />
-      </Grid> */}
+      <Grid size={12}>
+        <TimeZoneField name="timeZone" control={control} fullWidth />
+      </Grid>
       <Grid
         size={12}
         sx={{

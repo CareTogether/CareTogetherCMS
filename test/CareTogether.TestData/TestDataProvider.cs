@@ -2367,7 +2367,8 @@ namespace CareTogether.TestData
                                     OrganizationRoles: [SystemConstants.ORGANIZATION_ADMINISTRATOR],
                                     ApprovalRoles: []
                                 ),
-                            ]
+                            ],
+                            "America/New_York"
                         ),
                         new LocationConfiguration(
                             guid3,
@@ -2387,7 +2388,8 @@ namespace CareTogether.TestData
                             ],
                             ["Crisis", "Assistance", "Respite"],
                             sourcePhoneNumbers,
-                            null
+                            null,
+                            "America/New_York"
                         ),
                     ],
                     [

@@ -15,7 +15,6 @@ export const organizationConfigurationEdited =
   jotaiAtom<OrganizationConfiguration | null>(null);
 
 export type ExtendedOrganizationConfiguration = OrganizationConfiguration & {
-  availableTimeZones?: string[];
   ethnicities?: string[];
   adultFamilyRelationships?: string[];
   arrangementReasons?: string[];

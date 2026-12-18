@@ -455,8 +455,7 @@ namespace CareTogether.Engines.PolicyEvaluation
             var config = await policiesResource.GetConfigurationAsync(organizationId);
 
             var location = config.Locations.Find(item => item.Id == locationId);
-            TimeZoneInfo locationTimeZone =
-                location?.timeZone ?? TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+            TimeZoneInfo locationTimeZone = LocationTimeZones.Resolve(location);
 
             var v1CaseEntryForCalculation = ToV1CaseEntryForCalculation(
                 v1CaseEntry,
@@ -485,8 +484,7 @@ namespace CareTogether.Engines.PolicyEvaluation
             var config = await policiesResource.GetConfigurationAsync(organizationId);
 
             var location = config.Locations.Find(item => item.Id == locationId);
-            TimeZoneInfo locationTimeZone =
-                location?.timeZone ?? TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+            TimeZoneInfo locationTimeZone = LocationTimeZones.Resolve(location);
 
             var completedRequirements = v1Referral
                 .CompletedRequirements.Select(item =>

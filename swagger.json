@@ -1664,12 +1664,8 @@
             }
           },
           "timeZone": {
-            "nullable": true,
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/TimeZoneInfo"
-              }
-            ]
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -1717,43 +1713,6 @@
             "items": {
               "type": "string"
             }
-          }
-        }
-      },
-      "TimeZoneInfo": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "Id",
-          "HasIanaId",
-          "DisplayName",
-          "StandardName",
-          "DaylightName",
-          "BaseUtcOffset",
-          "SupportsDaylightSavingTime"
-        ],
-        "properties": {
-          "Id": {
-            "type": "string"
-          },
-          "HasIanaId": {
-            "type": "boolean"
-          },
-          "DisplayName": {
-            "type": "string"
-          },
-          "StandardName": {
-            "type": "string"
-          },
-          "DaylightName": {
-            "type": "string"
-          },
-          "BaseUtcOffset": {
-            "type": "string",
-            "format": "duration"
-          },
-          "SupportsDaylightSavingTime": {
-            "type": "boolean"
           }
         }
       },
