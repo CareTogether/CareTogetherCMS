@@ -8,7 +8,10 @@ import {
   V1Case,
 } from '../../../GeneratedClient';
 import { usePolicy } from '../../../Model/PolicyModel';
-import { ArrangementsDataGridV2 } from '../ArrangementsDataGridV2';
+import {
+  ArrangementsDataGridV2,
+  type ArrangementView,
+} from '../ArrangementsDataGridV2';
 import { ArrangementBrowserRowV2 } from '../arrangementViewModel';
 import { CreateArrangementDialog } from '../CreateArrangementDialog';
 import { isArrangementPolicyAvailable } from '../arrangementPolicyVersions';
@@ -30,6 +33,9 @@ export function ArrangementsSection({
   onArrangementRowClick,
   scrollToArrangementId,
 }: ArrangementSectionProps) {
+  const [viewOverride, setViewOverride] = useState<ArrangementView | null>(
+    null
+  );
   const [
     createArrangementDialogParameter,
     setCreateArrangementDialogParameter,
@@ -101,6 +107,8 @@ export function ArrangementsSection({
           highlightedArrangementId={scrollToArrangementId}
           rows={arrangementRows}
           onRowClick={onArrangementRowClick}
+          viewOverride={viewOverride}
+          onViewOverrideChange={setViewOverride}
         />
       ) : (
         <Box

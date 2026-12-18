@@ -82,8 +82,11 @@ test('pivot field scope chooses one record per entity being counted', () => {
 
 test('organization is the final client grid column and supports empty filtering', () => {
   const rows = [
-    { organizationNames: ['Downtown Church'] },
-    { organizationNames: [] },
+    {
+      organizationNames: ['Downtown Church'],
+      arrangementFunctionAssignments: [],
+    },
+    { organizationNames: [], arrangementFunctionAssignments: [] },
   ] as ClientBrowserRowV2[];
   const columns = buildClientsColumns(rows, [], [], [], [], [], []);
   const organizationColumn = columns.find(
@@ -260,6 +263,7 @@ test('individual rows show their own values without repeating family cells', () 
     rowKind: 'family',
     family: 'Smith',
     customFieldValues: { Region: 'North' },
+    arrangementFunctionAssignments: [],
   } as ClientBrowserRowV2;
   const adult = {
     id: 'adult',
@@ -267,6 +271,7 @@ test('individual rows show their own values without repeating family cells', () 
     family: 'Smith',
     customFieldValues: { Region: 'North' },
     adultCustomFieldValues: { Interest: true },
+    arrangementFunctionAssignments: [],
     arrangementRows: [
       {
         id: 'adult-arrangement',

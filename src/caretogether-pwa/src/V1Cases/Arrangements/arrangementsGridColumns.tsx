@@ -156,7 +156,7 @@ function assignmentSummary(row: ArrangementBrowserRowV2) {
     );
 }
 
-function usesChildLocation(arrangementPolicy?: ArrangementPolicy) {
+export function usesChildLocation(arrangementPolicy?: ArrangementPolicy) {
   return (
     arrangementPolicy?.childInvolvement === ChildInvolvement.ChildHousing ||
     arrangementPolicy?.childInvolvement ===

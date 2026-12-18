@@ -7,7 +7,10 @@ import {
   ChildInvolvement,
   CombinedFamilyInfo,
   Family,
+  FamilyRecordsAggregate,
   FunctionRequirement,
+  Permission,
+  RecordsAggregate,
   V1Case,
 } from '../src/GeneratedClient';
 import type { GridColDef } from '@mui/x-data-grid-premium';
@@ -25,6 +28,112 @@ import {
   buildArrangementRowsV2,
   type ArrangementBrowserRowV2,
 } from '../src/V1Cases/Arrangements/arrangementViewModel';
+import { ATLANTIS_LOCATION_ID, ATLANTIS_ROUTE } from './support/constants';
+import { test as appTest } from './support/fixtures';
+
+appTest(
+  'Arrangements preserves grid state and read-only navigation in List View',
+  async ({ page }) => {
+    const familyId = '11111111-1111-1111-1111-111111111111';
+    const familyPath = `${ATLANTIS_ROUTE}families/${familyId}`;
+    const fixtureType = 'ZZZ Arrangement Fixture';
+    await page.route('**/api/**', (route) =>
+      ['GET', 'OPTIONS'].includes(route.request().method())
+        ? route.fallback()
+        : route.abort()
+    );
+    await page.route(`**/${ATLANTIS_LOCATION_ID}/Records`, async (route) => {
+      const response = await route.fetch();
+      const records: RecordsAggregate[] = (await response.json()).map(
+        RecordsAggregate.fromJS
+      );
+      const record = records.find(
+        (candidate): candidate is FamilyRecordsAggregate =>
+          candidate instanceof FamilyRecordsAggregate &&
+          candidate.family?.family?.id === familyId
+      );
+      const family = record?.family;
+      const openCase = family?.partneringFamilyInfo?.openV1Case;
+      const arrangement = openCase?.arrangements?.[0];
+      if (!family || !openCase || !arrangement) {
+        throw new Error('Seeded arrangement is missing');
+      }
+      family.userPermissions = (family.userPermissions ?? []).filter(
+        (permission) =>
+          permission !== Permission.CreateArrangement &&
+          permission !== Permission.EditArrangement &&
+          permission !== Permission.DeleteArrangement
+      );
+      openCase.arrangements = [
+        arrangement,
+        new Arrangement({
+          ...arrangement,
+          id: '11111111-0000-0000-0000-000000000003',
+          arrangementType: fixtureType,
+        }),
+      ];
+      await route.fulfill({ response, json: records });
+    });
+
+    await page.setViewportSize({ width: 599, height: 850 });
+    await page.goto(familyPath);
+    await page.getByRole('combobox', { name: 'Section' }).click();
+    await page.getByRole('option', { name: /^Arrangements/ }).click();
+    const view = page.getByRole('group', { name: 'Arrangement view' });
+    const list = view.getByRole('button', { name: 'List' });
+    const table = view.getByRole('button', { name: 'Grid' });
+    const grid = page.getByRole('grid');
+    const typeHeader = grid.getByRole('columnheader', {
+      name: /^Type(?: Sort)?$/,
+    });
+    await expect(list).toHaveAttribute('aria-pressed', 'true');
+    await expect(typeHeader).toHaveCount(0);
+    await page.setViewportSize({ width: 600, height: 850 });
+    await expect(table).toHaveAttribute('aria-pressed', 'true');
+    await expect(typeHeader).toBeVisible();
+    await list.press('Enter');
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.setViewportSize({ width: 1100, height: 850 });
+    await expect(list).toHaveAttribute('aria-pressed', 'true');
+
+    const rows = grid.getByRole('row');
+    await page.getByRole('combobox', { name: 'Sort arrangements' }).click();
+    await page.getByRole('option', { name: 'Type (descending)' }).click();
+    await expect(rows.first()).toContainText(fixtureType);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const search = page.getByRole('searchbox', { name: /^Search/ });
+    await search.fill(fixtureType);
+    await expect(rows).toHaveCount(1);
+    const fixtureRow = rows.filter({ hasText: fixtureType });
+    await fixtureRow.getByRole('gridcell').press('Shift+Space');
+    await expect(fixtureRow).toHaveAttribute('aria-selected', 'true');
+    await table.click();
+    await expect(typeHeader).toHaveAttribute('aria-sort', 'descending');
+    await expect(fixtureRow).toHaveAttribute('aria-selected', 'true');
+
+    await page.reload();
+    await page.getByRole('tab', { name: /^Arrangements/ }).click();
+    await expect(table).toHaveAttribute('aria-pressed', 'true');
+    await expect(search).toHaveValue(fixtureType);
+    await expect(
+      grid.getByRole('gridcell', { name: fixtureType })
+    ).toBeVisible();
+    await search.fill('');
+    await list.click();
+    const originalRow = rows.filter({ hasNotText: fixtureType });
+    await originalRow
+      .getByRole('button', { name: /^Open arrangement for/ })
+      .press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'close arrangement details' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /^(Change Type|Start|End|Cancel|Reopen|Delete)$/,
+      })
+    ).toHaveCount(0);
+  }
+);
 
 const sourceArrangement = new Arrangement({
   id: 'arrangement-1',
@@ -234,6 +343,9 @@ test('uses the configured arrangement type instead of child involvement for Type
 
   expect(arrangementRow.arrangementType).toBe('Day Hosting');
   expect(arrangementRow.searchableText).toContain('Day Hosting');
+  if (typeColumn.type !== 'singleSelect' || !('valueOptions' in typeColumn)) {
+    throw new Error('Expected Type to use a single-select column');
+  }
   expect(typeColumn.valueOptions).toEqual(['Day Hosting']);
 });
 
