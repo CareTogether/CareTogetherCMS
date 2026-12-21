@@ -17,6 +17,9 @@ export const useSyncV1CaseIdInURL = ({
   const memoizedNavigate = useMemo(() => navigate, []);
 
   useEffect(() => {
+    // The user may have left this page before the effect ran.
+    if (window.location.pathname !== location.pathname) return;
+
     if (v1CaseIdFromQuery !== selectedV1CaseId) {
       const searchParams = new URLSearchParams(location.search);
 

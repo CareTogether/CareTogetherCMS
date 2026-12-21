@@ -106,7 +106,7 @@ test.describe('without the actionable dashboard flag @smoke @pr', () => {
       })
     ).toHaveCount(0);
     await expect(
-      page.getByRole('region', { name: 'Past-due requirements' })
+      page.getByRole('tablist', { name: 'Dashboard sections' })
     ).toHaveCount(0);
     await expectNoFatalErrorUi(page);
   });
